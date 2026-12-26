@@ -310,6 +310,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   the films, "go with b"): he turns onto the hero with weight, steps into a blow, drives from the hips, steps back when he is
   knocked back. `a` is the same with about half the lean, `0` the motion before. Drawn only: a blow's moment, place and
   damage are the move's. Nobody is bigger in `b` (the page said "a bigger body", which misled the owner: say "leans further").
+- **[owner, 2026-12-25] All eleven bosses are drawn on a body of their own for the eye: `a`** (ADR-boss-anatomy, `?anatomy=a`, the default; after the
+  review of every move beside the game before: "i accept all the changes"; `0` the bosses before it). The fight is played on the old pose on purpose, so a hurt sphere or a shot may sit a few centimetres beside what is drawn: never
+  let the fight read the drawn body (`anatomy.mjs . fight`, `parity.mjs --aside=1`). Kept on purpose in it: the held tells (blue cut high, blue thrust
+  aimed, red coiled; the full turns of Shen Hui and Varr Nihil follow them round, so they whirl to the other side than on the old body), Lu Wusheng's draws told in one frame, Varr Nihil's glide, Bai Wuji's stillness, the owner's model clips, every pick below.
 - **[owner, 2026-12-05] The wyrm is the owner's own GLB model in its own texture** (ADR-wyrm-glb, `?wyrmModel=0`
   the drake, `tripo` the model in the wyrm's letters, which they liked less). The drake's rig still drives it: keep
   the GLB's points on the rig's (mouth, finger tips, feet, tail). Before it, **[owner, 2026-11-20] build C** of the
@@ -538,4 +542,4 @@ measurement and say so in the PR.
 | Wyrm bite contact | `biteEarly` 0.06 s | `dragon/tuning.js` | the motion fixes moved bites 100-133 ms early; `integ timing` holds ±85 ms |
 | Fight length | ≤ 180 s | `bench.mjs` (every suite's `bench`) | owner: 3-minute fights; why the Saint has 5400 HP and Halcyon 7000 |
 | Cost per level | +3 % max | `tests/cost-baseline.json` | 60 fps on every device (ADR-206) |
-| Garbage a frame leaves (one Ashfall fight, no picture) | 690 KB and 471 of the hero's objects, fails over +45 % / +25 % | `tests/garbage-baseline.json`, `ROOM` in `garbage.mjs` | wide on purpose: ordinary changes pass, the one line that brings back a megabyte does not (ADR-206) |
+| Garbage a frame leaves (one Ashfall fight, no picture) | 690 KB (841 with the body Shen Hui is drawn with, counted since 2026-12-25, the baseline not moved) and 471 of the hero's objects, fails over +45 % / +25 % | `tests/garbage-baseline.json`, `ROOM` in `garbage.mjs` | wide on purpose: ordinary changes pass, the one line that brings back a megabyte does not (ADR-206) |

@@ -143,8 +143,8 @@ class RigidBones {
           const src = sources[i], at = slots[i] * 16;
           const mask = src.layers.mask;
           if (mask & 1) world = true;
-          let vis = true;
-          for (let o = src; o !== root; o = o.parent) {
+          let vis = src.userData.soft !== true; // (drawn as cloth in its place: duelist/drawnCloth.js)
+          for (let o = src; vis && o !== root; o = o.parent) {
             if (!o || o.visible === false) {
               vis = false; // hidden, or no longer under the actor
               break;

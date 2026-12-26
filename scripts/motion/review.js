@@ -179,7 +179,7 @@ export function skeleton(p,m,preview) {
   }
   return out;
 }
-export function overlay(frame,actor,key,{actual,solved,pointer}) {
+export function overlay(frame,actor,key,{actual,solved,pointer,names}) {
   const pose=frame[actor], matrix=frame.view;
   const preview=solved && pose.ik.supported;
   let out='<g opacity=".95">';
@@ -195,7 +195,9 @@ export function overlay(frame,actor,key,{actual,solved,pointer}) {
     return out + label(20,510,!a ? 'Point unavailable' : 'Outside camera',orange);
   }
   const [x,y]=a, dir=x>380 ? -1 : 1;
-  const h=b ? 74 : 43, w=Math.max(183,Math.min(300,30+name.length*10));
+  const words=[names?.[0]??'Game',names?.[1]??(pose.ik?.metrics?'New':pose.ik?.guide?'Rig':'IK')];
+  const second=Math.max(103,46+words[0].length*9.4); // The other version starts after the first one's name.
+  const h=b ? 74 : 43, w=Math.max(183,b?second+22+words[1].length*9.4:0,Math.min(300,30+name.length*10));
   const left=x+(dir>0 ? 112 : -112-w), top=Math.max(60,Math.min(520-h,y+(y>250?-122:52)));
   const tail=left+(dir>0?0:w), mid=top+h/2;
   const route=[[x,y],[x+dir*68,mid],[tail,mid]];
@@ -204,8 +206,8 @@ export function overlay(frame,actor,key,{actual,solved,pointer}) {
   out+=label(left+14,top+27,name,'#f4f9ff')+circle(a,14,'#07121b','none',6)+circle(a,14,orange)+circle(a,4,'#111',orange,1);
   if (b) {
     out+=circle(b,8,'#06131b','none',5)+circle(b,8,cyan,'none',2.8);
-    out+=circle([left+19,top+51],5,orange,orange)+label(left+33,top+57,'Game',orange);
-    out+=circle([left+103,top+51],5,cyan)+label(left+117,top+57,pose.ik.metrics?'New':pose.ik.guide?'Rig':'IK',cyan);
+    out+=circle([left+19,top+51],5,orange,orange)+label(left+33,top+57,words[0],orange);
+    out+=circle([left+second,top+51],5,cyan)+label(left+second+14,top+57,words[1],cyan);
     if(pose.ik.guide && key==='palmL' && pose.ik.points.offGrip) {
       const target=project(pose.ik.points.offGrip,matrix);
       if(target) out+=path([b,target],'#fff',2,'4 3')+circle(target,4,cyan,'#060b12');

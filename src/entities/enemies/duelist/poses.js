@@ -2,6 +2,7 @@ import { P, N, v3, to3, dirLerp, loco, turnTwist } from '../../player/anim.js';
 import { DIM } from '../../player/model.js';
 import { clamp, lerp, smoothstep, TAU } from '../../../core/math.js';
 import { overlapOn, BOSS_OVERLAP } from './bossMotion.js';
+import { walkPose, turnBody, standLife } from './walk.js';
 
 // A duelist's own animation on the hero's skeleton and animator (anim.js HeroAnimator with a
 // per-instance pose table: { loco, duel }). Nothing here mirrors the hero: each duelist has a guard
@@ -254,6 +255,9 @@ export function createDuelPoses(GUARD, opt = {}) {
     o.el = el;
   };
 
+  /** What walk.js needs of him. */
+  const FOOTWORK = { GUARD, RUN, OFF, setOff, setSw, arcHand };
+
   /** Write the guard into p (with a slow breath when `A` has a time). */
   function duelStance(p, A) {
     const G = GUARD;
@@ -280,6 +284,16 @@ export function createDuelPoses(GUARD, opt = {}) {
    */
   function duelLoco(p, A) {
     duelStance(p, A);
+    // (`?anatomy=walk|stand`, the animator he is drawn with: walk.js)
+    const own = A.pieces;
+    if (own?.stand) standLife(p, A, FOOTWORK);
+    if (own?.walk) {
+      walkPose(p, A, FOOTWORK);
+      raiseWard(p, A);
+      turnBody(p, A);
+      jolt(p, A);
+      return;
+    }
     const w = A.moveW;
     if (w < 0.002 && A.swordW < 0.002) {
       raiseWard(p, A);
@@ -371,23 +385,24 @@ export function createDuelPoses(GUARD, opt = {}) {
   /**
    * Compile keys into tracks. `keys`: [{ t, e?, ...fields }] (any order; t in seconds), `dur` the clip's
    * length, `hold` (default false): the fields keep their last keyed value to the end instead of
-   * returning to the guard by `dur`. Build time only (allocates).
+   * returning to the guard by `dur`. A field given as `undefined` is not keyed (a key made from another
+   * one that never named it). Build time only (allocates).
    */
   function compileClip(keys, dur, { hold = false } = {}) {
     const list = keys.filter((k) => k && Number.isFinite(k.t)).sort((a, b) => a.t - b.t);
     const fields = new Set();
-    for (const k of list) for (const f of Object.keys(k)) if (f !== 't' && f !== 'e' && (f in SCALAR || f in VEC || f in ARM || f === 'sw' || f === 'lsw')) fields.add(f);
+    for (const k of list) for (const f of Object.keys(k)) if (f !== 't' && f !== 'e' && k[f] !== undefined && (f in SCALAR || f in VEC || f in ARM || f === 'sw' || f === 'lsw')) fields.add(f);
     const tracks = [];
     for (const f of fields) {
       const T = [], V = [], E = [];
-      const first = list.find((k) => f in k);
+      const first = list.find((k) => k[f] !== undefined);
       if (first.t > 1e-4) {
         T.push(0);
         V.push(guardValue(f));
         E.push('s');
       }
       for (const k of list) {
-        if (!(f in k)) continue;
+        if (k[f] === undefined) continue;
         T.push(k.t);
         V.push(normValue(f, k[f]));
         E.push(k.e ?? 's');
@@ -413,7 +428,7 @@ export function createDuelPoses(GUARD, opt = {}) {
   function completeBeat(keys) {
     if (!keys.length) return keys;
     const has = new Set();
-    for (const k of keys) for (const f in k) has.add(f);
+    for (const k of keys) for (const f in k) if (k[f] !== undefined) has.add(f);
     const first = keys[0], last = keys[keys.length - 1];
     for (const f of BEAT_FIELDS) {
       if (has.has(f)) continue;

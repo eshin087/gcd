@@ -2,6 +2,7 @@ import { TELL, RESULT } from '../../../combat/rules.js';
 import { turnToward } from '../../../core/math.js';
 import { K_FIRE, K_STEEL, GROUND_Y, GROUND_GAIN } from '../duelist/fx.js';
 import { TUNING_TERRAIN } from './tuningTerrain.js';
+import { anatomy } from '../duelist/anatomy.js';
 
 // FsTerrain: the False Saint's use of the foundry (the TERRAIN AGENT's file; its moves: moves/terrain.js;
 // its numbers: tuningTerrain.js, TUNING.terrain; its poses: posesTerrain.js). A HANDLER on the routing
@@ -508,7 +509,7 @@ export class FsTerrain {
     if (u > 0.1) {
       const s = clamp((u - 0.1) / 0.25, 0, 1), e = s * s * (3 - 2 * s);
       const fx0 = me.x + Math.sin(d.yaw) * 3, fz0 = me.z + Math.cos(d.yaw) * 3;
-      d.fx?.aimLaser?.(g.x, g.y, g.z, fx0 + (L.x - fx0) * e, 0.1 + (cy - 0.1) * e, fz0 + (L.z - fz0) * e, clamp((u - 0.1) / 0.1, 0, 1), u > 0.8);
+      this._aimingLight(g, fx0 + (L.x - fx0) * e, 0.1 + (cy - 0.1) * e, fz0 + (L.z - fz0) * e, u);
     }
     if (!P.fixed && u >= K.fix) {
       P.fixed = true;
@@ -538,7 +539,8 @@ export class FsTerrain {
     d.fx?.sightLine?.(me.x, me.z, c.x, c.z, clamp(u, 0, 1), true);
     if (u >= 1 - K.laser) {
       const e = d.eyePoint?.(this._v3()) ?? null;
-      if (e) d.fx?.laser?.(e.x, e.y, e.z, c.x, K.footY, c.z, clamp((u - (1 - K.laser)) / K.laser, 0, 1));
+      const S = e && (d.seenAt?.('eye', e) ?? e);
+      if (S) d.fx?.laser?.(S.x, S.y, S.z, c.x, K.footY, c.z, clamp((u - (1 - K.laser)) / K.laser, 0, 1));
     }
   }
 
@@ -552,8 +554,17 @@ export class FsTerrain {
     if (u > 0.1) {
       const s = clamp((u - 0.1) / 0.25, 0, 1), e = s * s * (3 - 2 * s);
       const fx0 = me.x + Math.sin(d.yaw) * 3, fz0 = me.z + Math.cos(d.yaw) * 3;
-      d.fx?.aimLaser?.(g.x, g.y, g.z, fx0 + (hd.x - fx0) * e, 0.1 + (K.aimY - 0.1) * e, fz0 + (hd.z - fz0) * e, clamp((u - 0.1) / 0.1, 0, 1), u > 0.8);
+      this._aimingLight(g, fx0 + (hd.x - fx0) * e, 0.1 + (K.aimY - 0.1) * e, fz0 + (hd.z - fz0) * e, u);
     }
+  }
+
+  /** The aiming light, from the gun as it is drawn to where it rests now (`aimed`: his drawn gun arm goes with it, drawnGuns.js). */
+  _aimingLight(g, x, y, z, u) {
+    const d = this.d, S = d.seenAt?.('gunR', g) ?? g, A = (this.aimed ??= { x: 0, y: 0, z: 0 });
+    A.x = x;
+    A.y = y;
+    A.z = z;
+    d.fx?.aimLaser?.(S.x, S.y, S.z, x, y, z, clamp((u - 0.1) / 0.1, 0, 1), u > 0.8);
   }
 
   /** His forearm gun out (the body draws d.fsGunK). */
@@ -729,9 +740,10 @@ export class FsTerrain {
     this.stats.shots++;
     const g = this._gunAt(), cy = L.h + 1.5;
     const dx = L.x - g.x, dz = L.z - g.z, l = Math.hypot(dx, dz) || 1;
-    d.fx?.gunFlash?.(g.x, g.y, g.z, dx / l, dz / l);
+    const S = d.seenAt?.('gunR', g) ?? g;
+    d.fx?.gunFlash?.(S.x, S.y, S.z, dx / l, dz / l);
     const T = Math.max(0.05, Math.hypot(dx, cy - g.y, dz) / K.bolt);
-    const fl = d.fx?.fly?.({ kind: 'bolt', x: g.x, y: g.y, z: g.z, tx: L.x, ty: cy, tz: L.z, T, tell: TELL.RED, attack: 'crucible', expect: false, power: 0.8, onLand: () => this._spill(P) });
+    const fl = d.fx?.fly?.({ kind: 'bolt', from: S, x: g.x, y: g.y, z: g.z, tx: L.x, ty: cy, tz: L.z, T, tell: TELL.RED, attack: 'crucible', expect: false, power: 0.8, onLand: () => this._spill(P) });
     if (fl) this._armBolt(P, fl);
     else this._spill(P);
   }
@@ -797,7 +809,8 @@ export class FsTerrain {
     // the ledger: the strip lands when its fall ends (the world's own cue goes out as it starts)
     P.h?.retime?.(Math.max(0.05, fin(c.T, 1.3) - fin(c.t)));
     const e = d.eyePoint?.(this._v3()) ?? null;
-    if (e) d.fx?.laser?.(e.x, e.y, e.z, c.x, K.footY, c.z, 1);
+    const S = e && (d.seenAt?.('eye', e) ?? e);
+    if (S) d.fx?.laser?.(S.x, S.y, S.z, c.x, K.footY, c.z, 1);
     const arena = d.game.fx?.astra?.pass('@chain')?.arena;
     if (arena?.current) {
       arena.chainStart = this.game.time;
@@ -819,9 +832,10 @@ export class FsTerrain {
     this.stats.shots++;
     const g = this._gunAt();
     const dx = hd.x - g.x, dz = hd.z - g.z, l = Math.hypot(dx, dz) || 1;
-    d.fx?.gunFlash?.(g.x, g.y, g.z, dx / l, dz / l);
+    const S = d.seenAt?.('gunR', g) ?? g;
+    d.fx?.gunFlash?.(S.x, S.y, S.z, dx / l, dz / l);
     const T = Math.max(0.05, Math.hypot(dx, K.aimY - g.y, dz) / K.bolt);
-    const fl = d.fx?.fly?.({ kind: 'bolt', x: g.x, y: g.y, z: g.z, tx: hd.x, ty: K.aimY, tz: hd.z, T, tell: TELL.RED, attack: 'diesIrae', expect: false, power: 1, onLand: () => this._slam(P) });
+    const fl = d.fx?.fly?.({ kind: 'bolt', from: S, x: g.x, y: g.y, z: g.z, tx: hd.x, ty: K.aimY, tz: hd.z, T, tell: TELL.RED, attack: 'diesIrae', expect: false, power: 1, onLand: () => this._slam(P) });
     if (fl) this._armBolt(P, fl);
     else this._slam(P);
   }
@@ -992,8 +1006,10 @@ export class FsTerrain {
       if (d.fsHandR === 'reach' || d.fsHandR === 'guard') d.fsHandR = undefined;
       if (d.fsHandL === 'reach' || d.fsHandL === 'guard') d.fsHandL = undefined;
     }
-    if (this._gunK > 0 && !(act && FILE_MOVES.has(act.name) && (act.name === 'crucible' || act.name === 'diesIrae'))) {
-      this._gunK = Math.max(0, this._gunK - dt * 3);
+    // (drawn anew it folds as his arm comes home, not after)
+    const fold = !!d.drawn && anatomy().poses, home = fold && !!act && !act.next && act.t > act.recoveryStart + 0.08;
+    if (this._gunK > 0 && (home || !(act && FILE_MOVES.has(act.name) && (act.name === 'crucible' || act.name === 'diesIrae')))) {
+      this._gunK = Math.max(0, this._gunK - dt * (fold ? 12 : 3));
       d.fsGunK = this._gunK;
     }
     // out past his circle after a fetch: through his recovery he walks back in (footwork does it after)
@@ -1025,6 +1041,11 @@ export class FsTerrain {
     const hx = Number.isFinite(H.hx) ? H.hx : d.position.x, hy = Number.isFinite(H.hy) ? H.hy : 1.6, hz = Number.isFinite(H.hz) ? H.hz : d.position.z;
     const y = Math.max(0.15, hy - fin(pc.h, 0.6) * 0.5 - fin(pc.y0)) * k;
     W?.carry?.(pc, H.x0 + (hx - H.x0) * k, y, H.z0 + (hz - H.z0) * k, 0.25 * k, d.yaw + Math.PI / 2);
+  }
+
+  /** (where his hands hold a piece is where it is thrown from: read off the body the fight is played on) */
+  get reads() {
+    return true;
   }
 
   afterPose(dt, a) {

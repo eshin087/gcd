@@ -48,11 +48,14 @@ export function reactEnv(a, s0, rise, back) {
 // scratch (module level: one duelist poses at a time)
 const _qR = new THREE.Quaternion(), _qP = new THREE.Quaternion(), _qI = new THREE.Quaternion(), _qJ = new THREE.Quaternion();
 const _ax = new THREE.Vector3(), _v = new THREE.Vector3(), _S = new THREE.Vector3(), _T = new THREE.Vector3(), _pole = new THREE.Vector3(), _end = new THREE.Vector3();
+const _go = new THREE.Vector3();
 const _mOld = new THREE.Matrix4(), _mNew = new THREE.Matrix4(), _mD = new THREE.Matrix4();
 const ACC = { b: [0, 0, 0], p: [0, 0, 0], s: [0, 0, 0], h: [0, 0, 0], t: [0, 0, 0] };
 const NO_LEGS = [];
 const R_LOW = 0.26; // a foot no higher than this stands, or is about to (its ankle, model m)
 const KEYS = ['b', 'p', 'pl', 's', 'h', 't'];
+/** How much of the reach a foot whose ankle is `y` m over the floor goes with (`legsGo`): none on a step, all of it in a kick. */
+export const kickGoes = (y) => smooth(0.2, 0.5, y);
 
 const slot = () => ({ on: false, fresh: false, age: 0, s0: 0.4, rise: 0.07, back: 0.3, lag: 0, b: [0, 0, 0], p: [0, 0, 0], pl: [0, 0, 0], s: [0, 0, 0], h: [0, 0, 0], t: [0, 0, 0] });
 const xf = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1) });
@@ -68,11 +71,15 @@ export class HitReact {
     this._save = { body: xf(), pelvis: new THREE.Quaternion(), spine: new THREE.Quaternion(), head: new THREE.Quaternion(), legs: [0, 1].map(() => ({ thigh: new THREE.Quaternion(), shin: new THREE.Quaternion(), foot: new THREE.Quaternion() })), kids: [], kidSave: [] };
     this._footW = [new THREE.Vector3(), new THREE.Vector3()];
     this._kneeW = [new THREE.Vector3(), new THREE.Vector3()];
+    this._bendW = [new THREE.Vector3(), new THREE.Vector3()]; // the way each knee bends, and its leg's line (foot to hip), before (`legsGo`)
+    this._lineW = [new THREE.Vector3(), new THREE.Vector3()];
     this._footQ = [new THREE.Quaternion(), new THREE.Quaternion()];
     this.last = null; // the last hit as read (the tests, the Lab): { part, side, thrust, K }
     // CONTACT's reach (combat/contact.js `b`; duelist._reachStep): his body shifted toward the hero, root
     // frame, model m, on top of the slots (its own cap, set every frame)
     this.reach = [0, 0, 0];
+    this.legsGo = false; // the foot of a kick goes with that shift (the body he is drawn with: drawnBody.js)
+    this._went = [0, 1].map(() => ({ w: 0, v: new THREE.Vector3(), down: false })); // … how much of it each goes with since it was up there, where to (world), and has it come down there
   }
 
   /** CONTACT's reach this frame (root frame: +x his left, +z the way he faces; model m). */
@@ -413,6 +420,10 @@ export class HitReact {
         legs[i].foot.updateWorldMatrix(true, false);
         this._footW[i].setFromMatrixPosition(legs[i].foot.matrixWorld);
         this._kneeW[i].setFromMatrixPosition(legs[i].shin.matrixWorld);
+        if (this.legsGo) {
+          this._bendW[i].set(0, 0, 1).transformDirection(legs[i].thigh.matrixWorld);
+          this._lineW[i].setFromMatrixPosition(legs[i].thigh.matrixWorld).sub(this._footW[i]).normalize();
+        }
         legs[i].foot.matrixWorld.decompose(_v, this._footQ[i], _S);
       }
     }
@@ -459,15 +470,48 @@ export class HitReact {
     if (legs) {
       r.pelvis.updateWorldMatrix(true, false);
       r.pelvis.getWorldQuaternion(_qI);
+      // (`legsGo`: a foot that is up goes on toward the hero with him. Solved back to where it had been, a kick that would have
+      // fallen short was brought no nearer: his hips came on under it and its knee folded at the contact, to 97 degrees)
+      const go = this.legsGo && this.reaching, HS = fin(this.d.drawScale, 1);
+      if (go) r.root.localToWorld(_go.set(this.reach[0], this.reach[1], this.reach[2])).sub(r.root.localToWorld(_v.set(0, 0, 0)));
       for (let i = 0; i < 2; i++) {
-        const lg = legs[i];
+        // (it comes down as far on as it went, and stands there. The shift is still whole when a kick drops: taken by its height
+        // alone the foot was drawn back by all of it in the one frame it fell in)
+        const lg = legs[i], W = this._went[i], up = go ? kickGoes(this._footW[i].y) : 0;
+        if (up > 0 || !(W.w > 0)) W.v.copy(_go).multiplyScalar((W.w = Math.max(up, W.w))); // (near the floor it is kept as it was)
+        const F = go ? this.d.anim?.feet?.[i] : null;
+        if (go && W.w > 0) {
+          this._footW[i].add(W.v);
+          this._kneeW[i].add(W.v);
+          if (F?.lock) {
+            W.v.multiplyScalar(HS); // (where it stands is counted in the world he is drawn in)
+            F.wx += W.v.x;
+            F.wz += W.v.z;
+            this.d.anim.trunk?.moved(i, W.v);
+            W.w = 0;
+          }
+          W.down = !!F?.lock;
+        } else if (!F?.lock) W.down = false;
+        else if (W.down) {
+          // (it stands where it came down with that shift. The pose, on which the shift is laid last, had the leg too short for it and drew it
+          // up. One on its toes is where it belongs: its ankle is over them, not over the spot of the flat foot)
+          const at = r.root.position, x = at.x + (F.wx - at.x) / HS - this._footW[i].x, z = at.z + (F.wz - at.z) / HS - this._footW[i].z, w = this._footW[i];
+          const flat = 1 - smooth(0.08, 0.3, -_v.set(0, 0, 1).applyQuaternion(this._footQ[i]).y);
+          if (flat > 0 && Math.abs(x) + Math.abs(z) > 0.01) w.set(w.x + x * flat, w.y + Math.min(0, at.y + DIM.ankle - w.y) * flat, w.z + z * flat);
+        }
         // (`?bossBody=ground`: a foot on the floor that his leg no longer reaches goes up on its toes: it does not hang)
-        if (this._footW[i].y - r.root.position.y < R_LOW) onToe(r.pelvis.localToWorld(_S.copy(lg.thigh.position)), this._footW[i], this._footQ[i]);
+        if (this._footW[i].y - r.root.position.y < R_LOW) onToe(r.pelvis.localToWorld(_S.copy(lg.thigh.position)), this._footW[i], this._footQ[i], this.legsGo, i);
         _S.copy(lg.thigh.position);
         _T.copy(this._footW[i]);
         r.pelvis.worldToLocal(_T);
         _pole.copy(this._kneeW[i]);
         r.pelvis.worldToLocal(_pole).sub(_S);
+        // (`legsGo`: the side its thigh had it bend to, round with the leg's line. Hips that come on over a leg that is nearly straight
+        // have the knee, where it was, behind that line: it bent the other way, and stood a hand's length out to the side in one frame)
+        if (this.legsGo) {
+          r.pelvis.localToWorld(_v.copy(_S)).sub(this._footW[i]).normalize();
+          _pole.copy(this._bendW[i]).applyQuaternion(_qJ.setFromUnitVectors(this._lineW[i], _v)).applyQuaternion(_qJ.copy(_qI).invert());
+        }
         if (!Number.isFinite(_T.x + _T.y + _T.z + _pole.x + _pole.y + _pole.z)) continue;
         _qJ.copy(lg.thigh.quaternion);
         const beta = solveTwoBone(_S, _T, _pole, DIM.thigh, DIM.shin, -1, lg.thigh.quaternion, _end);

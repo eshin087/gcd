@@ -9,6 +9,7 @@ import { FORM_POSES, FORM_POSES_REF, GUARDS } from './poses.js';
 import { refMove } from './refLook.js';
 import { TUNING } from './tuning.js';
 import { buildPace, paceOn, paceCue } from './pace.js';
+import { DRAWN, drawnRecovery, kind, twinClips } from './drawnKeys.js';
 
 // The Starless Lord's moves and reaction clips, as data (COMBAT.md → "The Starless Lord"). The format
 // is the duelist's (ashDisciple/moves.js header; duelist/realise.js: `pick` alternatives, `fixed`
@@ -58,13 +59,13 @@ const w2b = (w, y) => [w[0] - y, w[1]];
 /** Thrust keys: the blade drawn back along the body at the cock, driven home on a long lunge. */
 const thrustKeys = (two = 0, cock = 0.74) => {
   const T = two ? { two: 1 } : {};
-  return [
+  return kind([
     [cock * 0.5, { gather: true, ...COIL, ...T, bY: -0.18, rH: [-0.04, -0.18, 0.12] }],
     [cock, { ...COIL, ...T, rH: [-0.08, -0.24, -0.02], bY: -0.24 }],
     [1.0, { ...LUNGE, ...T, e: 'i', bZ: 0.16, rH: [0.04, -0.05, 0.49] }],
     [1.6, { ...LUNGE, ...T, e: 'o', bZ: 0.27, rH: [0.05, -0.03, 0.58] }],
     [2.0, { settle: true, ...LUNGE, ...T, bZ: 0.2 }],
-  ];
+  ], 'thrust', { two, cock });
 };
 
 /**
@@ -74,7 +75,7 @@ const thrustKeys = (two = 0, cock = 0.74) => {
  * points. `two`: both hands on the hilt.
  */
 function slash(o) {
-  return withForm(slash0(o, FREE_0), slash0(o, FREE_F));
+  return kind(withForm(slash0(o, FREE_0), slash0(o, FREE_F)), 'cut', o); // (`kind`: what it is, for its twin: drawnKeys.js)
 }
 // (the form pass, ADR-251: each key helper pairs its keys with the form's through FORM; a beat's
 // `formKeys` is made from them after the table is built, played while `?lordForm` is on)
@@ -106,13 +107,13 @@ function slash0({ from, through, to, yaw: [y0, y1, y2], cock = 0.7, sink = 0, tw
 function slashL({ from, through, to, yaw: [y0, y1, y2], cock = 0.7, sink = 0 }) {
   const dir = Math.sign(to[0] - from[0]) || 0;
   const gy = (y0 + 0.22) / 2;
-  return [
+  return kind([
     [cock * 0.45, { gather: true, larm: 0.7, lext: 0.6, llead: 0.05 * dir, yaw: gy, lsw: w2b([from[0] * 0.55, from[1] * 0.55 + 0.08], gy), bY: -0.2 - sink * 0.5, bZ: -0.03 }],
     [cock, { larm: 1, lext: 0.5, llead: 0.22 * dir, yaw: y0, lsw: w2b(from, y0), bY: -0.24 - sink, bZ: -0.06, pitch: 0.08, hip: 0.1 * dir }],
     [1.0, { e: 'i', larm: 1, lext: 1, llead: 0, yaw: y1, lsw: w2b(through, y1), bY: -0.28 - sink, bZ: 0.1, pitch: 0.1, hip: -0.06 * dir, ...STEP_L }],
     [1.6, { e: 'o', larm: 1, lext: 0.88, llead: -0.32 * dir, yaw: y2, lsw: w2b(to, y2), bY: -0.24 - sink, bZ: 0.08, pitch: 0.04, hip: -0.12 * dir, ...STEP_L }],
     [2.0, { settle: true, larm: 1, lext: 0.84, llead: -0.26 * dir, yaw: y2, lsw: w2b([to[0] * 0.94, to[1] * 0.9], y2), bY: -0.22 - sink, bZ: 0.06, ...STEP_L }],
-  ];
+  ], 'cutL', { from, through, to, yaw: [y0, y1, y2], cock, sink });
 }
 
 /** The blade paths strings are made of (world-relative, see slash). */
@@ -132,7 +133,7 @@ const CHOPS = new WeakSet(); // (the form pass: keys whose two-handed raise and 
 const overKeys = (cock = 0.7) => {
   const k = overKeys0(cock);
   CHOPS.add(k);
-  return k;
+  return kind(k, 'over', { cock });
 };
 const overKeys0 = (cock = 0.7) => [
   [cock * 0.5, { gather: true, ...RAISED, rH: [0.1, 0.3, 0.14], sw: [-0.2, 1.5], bY: -0.1, ...SET }],
@@ -151,7 +152,7 @@ const spinFeet = (ph, y = ANK) => {
   const r = rotXZ(-0.13, 0.3, ph), l = rotXZ(0.2, -0.28, ph);
   return { rF: [r[0], y, r[1]], lF: [l[0], y, l[1]], rFy: -0.25 + ph, lFy: 0.9 + ph };
 };
-const spinKeys = (cock = 0.66, o = {}) => (o.low ? withForm(spinKeys0(cock, o), sweepKeysF(cock, o)) : spinKeys0(cock, o));
+const spinKeys = (cock = 0.66, o = {}) => kind(o.low ? withForm(spinKeys0(cock, o), sweepKeysF(cock, o)) : spinKeys0(cock, o), o.low ? 'sweep' : 'spin', { ...o, cock });
 const spinKeys0 = (cock = 0.66, { low = false, twin = false, two = 0 } = {}) => {
   const Bd = low ? { ...CROUCH } : { bY: -0.22 };
   const T = two ? { two: 1 } : {};
@@ -187,7 +188,7 @@ const flipFoot = (th, x, L = 0.5) => [x, PIV - 0.12 - L * Math.cos(th), -L * Mat
 function flipKeys(o = {}) {
   const k = flipKeys0(o);
   CHOPS.add(k);
-  return k;
+  return kind(k, 'flip', { cock: 0.36, ...o });
 }
 function flipKeys0({ cock = 0.36 } = {}) {
   const air = (u, th, sw, e = 'l') => [u, { e, two: 1, pitch: th, bY: -0.08, rH: [0.1, 0.2, 0.16], sw, rF: flipFoot(th, -0.1), lF: flipFoot(th, 0.12), rK: [-0.2, 0.4, 1], lK: [0.2, 0.4, 1], flat: 0 }];
@@ -223,7 +224,7 @@ function aerialKeys({ cock = 0.34, two = 0, twin = false } = {}) {
     return [u(k), { e, ...T, arm: 0, roll: ro, bY: -0.1, pitch: 0.1, yaw: 0.35, rH: [-0.24, 0.28, 0.06], rP: [-0.9, 0.4, -0.2], sw: [-0.4, 1.25], ...L, rF: rollFoot(ro, -1), lF: rollFoot(ro, 1, 0.5), rK: [-0.2, 0.2, 1], lK: [0.2, 0.2, 1], flat: 0, hdY: -0.2 }];
   };
   const P = PATHS.diag, land = { ...T, arm: 1, ext: 1, lead: 0, yaw: P.yaw[1], sw: w2b(P.through, P.yaw[1]), bY: -0.36, bZ: 0.1, pitch: 0.16, ...STEP_IN, flat: 0.95, ...(twin ? { larm: 1, lext: 0.7, lsw: [1.5, 0.3] } : two ? {} : { lH: [0.3, 0.06, -0.24] }) };
-  return [
+  return kind([
     [cock * 0.6, { ...T, bY: -0.44, pitch: 0.16, yaw: 0.3, roll: -0.12, rH: [-0.16, -0.2, 0.2], sw: [-1.2, 0.5], rF: [-0.16, 0.24], lF: [0.18, -0.22], rK: [-0.3, 0.1, 1], lK: [0.4, 0.1, 1] }],
     air(0, 'o'),
     air(0.28),
@@ -233,7 +234,7 @@ function aerialKeys({ cock = 0.34, two = 0, twin = false } = {}) {
     [1.001, { e: 'h', roll: 0 }],
     [1.6, { ...land, e: 'o', lead: -0.3, yaw: P.yaw[2], sw: w2b(P.to, P.yaw[2]), bY: -0.3, pitch: 0.08 }],
     [2.0, { ...land, lead: -0.26, yaw: P.yaw[2], sw: w2b([P.to[0] * 0.94, P.to[1] * 0.9], P.yaw[2]), bY: -0.26 }],
-  ];
+  ], 'aerial', { cock, two, twin });
 }
 /** The backflip (he throws himself away from the opponent: the beat's `travel` and `lift`), and a
  *  level cut as he lands that lets fly whatever the beat releases. */
@@ -245,7 +246,7 @@ function backflipKeys({ cock = 0.3, two = 0 } = {}) {
     return [u(k), { e, ...T, arm: 0, pitch: th, bY: -0.1, yaw: 0.2, rH: [-0.2, 0.0, 0.26], rP: [-0.8, -0.2, -0.3], sw: [-1.5, 0.2], ...(two ? {} : { lH: [0.26, 0.04, 0.2] }), rF: flipFoot(th, -0.11, 0.46), lF: flipFoot(th, 0.13, 0.4), rK: [-0.2, 0.4, 1], lK: [0.2, 0.4, 1], flat: 0 }];
   };
   const cutPose = { ...T, arm: 1, ext: 1, lead: 0, yaw: 0.5, sw: w2b([0.0, 0.04], 0.5), bY: -0.32, bZ: 0.06, pitch: 0.12, rF: [-0.12, 0.3], lF: [0.2, -0.4], flat: 0.95, ...(two ? {} : { lH: [0.3, 0.06, -0.24] }) };
-  return [
+  return kind([
     [cock * 0.55, { ...T, bY: -0.42, pitch: 0.12, yaw: 0.3, rH: [-0.1, -0.24, 0.26], sw: [-0.4, 0.3], rF: [-0.13, 0.22], lF: [0.17, -0.1], rK: [-0.2, 0.2, 1], lK: [0.3, 0.2, 1] }],
     air(0, 'o'),
     air(0.3),
@@ -255,7 +256,7 @@ function backflipKeys({ cock = 0.3, two = 0 } = {}) {
     [1.001, { e: 'h', pitch: 0.12 }],
     [1.6, { ...cutPose, e: 'o', lead: -0.3, yaw: 0.9, sw: w2b([1.7, 0.06], 0.9), bY: -0.28 }],
     [2.0, { ...cutPose, lead: -0.26, yaw: 0.9, sw: w2b([1.6, 0.05], 0.9), bY: -0.26 }],
-  ];
+  ], 'backflip', { cock, two });
 }
 
 /** The perilous thrust (red; a mikiri answers it): a deep coil, held a beat, then a long lunge. */
@@ -263,7 +264,7 @@ const PERIL_COIL = { ...COIL, bY: -0.34, bZ: -0.14, yaw: 0.95, rH: [-0.12, -0.32
 const PERIL_LUNGE = { ...LUNGE, bZ: 0.3, bY: -0.34, rF: [-0.08, 1.05], lF: [0.22, -0.68], lH: [0.2, 0.08, -0.44] };
 const perilKeys = (two = 0) => {
   const T = two ? { two: 1 } : {};
-  return [[0.4, { gather: true, ...PERIL_COIL, ...T }], [0.84, { ...PERIL_COIL, ...T, bY: -0.36, rH: [-0.14, -0.33, -0.1] }], [1.0, { ...PERIL_LUNGE, ...T, e: 'i' }], [1.6, { ...PERIL_LUNGE, ...T, e: 'o', bZ: 0.34 }], [2.0, { ...PERIL_LUNGE, ...T }]];
+  return kind([[0.4, { gather: true, ...PERIL_COIL, ...T }], [0.84, { ...PERIL_COIL, ...T, bY: -0.36, rH: [-0.14, -0.33, -0.1] }], [1.0, { ...PERIL_LUNGE, ...T, e: 'i' }], [1.6, { ...PERIL_LUNGE, ...T, e: 'o', bZ: 0.34 }], [2.0, { ...PERIL_LUNGE, ...T }]], 'peril', { two });
 };
 
 // ---------------------------------------------------------------- the form pass (ADR-251): fragments
@@ -323,65 +324,65 @@ const CHOP_FOLLOW = { yaw: 0.55, sw: [W2B(1.0, 0.55), -0.85], rH: [0.12, -0.34, 
 
 // ---------------------------------------------------------------- the casting hand
 /** The Void push: the free hand drawn back to the hip, then the palm thrown forward. */
-const pushKeys = () => [
+const pushKeys = () => kind([
   [0.55, { two: 0, yaw: 0.7, bY: -0.22, bZ: -0.06, lH: [0.16, -0.3, 0.02], lP: [0.9, -0.3, -0.5], rH: [-0.1, -0.24, 0.12], sw: [-1.3, 0.2], hdY: -0.6, ...SET }],
   [1.0, { e: 'i', two: 0, yaw: 0.05, bY: -0.26, bZ: 0.12, pitch: 0.12, lH: [0.0, -0.02, 0.54], lP: [0.7, -0.5, 0.2], rH: [-0.16, -0.28, -0.05], sw: [-1.9, -0.1], hdY: -0.05, ...STEP_L }],
   [2.0, { two: 0, yaw: 0.05, bY: -0.24, bZ: 0.1, lH: [0.0, 0.0, 0.52], rH: [-0.16, -0.28, -0.05], sw: [-1.9, -0.1], ...STEP_L }],
-];
+], 'push');
 /** Void lightning: the hand raised by the shoulder, crackling, then levelled at the hero. */
-const boltKeys = (cock = 0.7) => [
+const boltKeys = (cock = 0.7) => kind([
   [cock, { two: 0, yaw: 0.55, bY: -0.16, pitch: -0.04, lH: [0.22, 0.14, 0.16], lP: [0.9, 0.1, -0.4], rH: [-0.08, -0.26, 0.16], sw: [-1.2, -0.3], hdY: -0.5 }],
   [1.0, { e: 'i', two: 0, yaw: 0.12, bY: -0.2, bZ: 0.06, pitch: 0.06, lH: [0.02, 0.03, 0.54], lP: [0.7, -0.4, 0.1], rH: [-0.12, -0.28, 0.05], sw: [-1.5, -0.3], hdY: -0.1 }],
   [2.0, { two: 0, yaw: 0.12, bY: -0.2, bZ: 0.06, lH: [0.02, 0.03, 0.54], rH: [-0.12, -0.28, 0.05], sw: [-1.5, -0.3] }],
-];
+], 'bolt', { cock });
 /** The Void pull: the hand reaches out, closes, and is wrenched back to his chest. */
-const pullKeys = () => [
+const pullKeys = () => kind([
   [0.6, { two: 0, yaw: 0.15, bY: -0.2, bZ: 0.08, lH: [0.02, 0.02, 0.54], lP: [0.7, -0.4, 0.1], rH: [-0.1, -0.2, 0.2], sw: [-1.1, 0.5], hdY: -0.1 }],
   [0.9, { two: 0, yaw: 0.15, bY: -0.22, bZ: 0.1, lH: [0.02, 0.0, 0.55], rH: [-0.1, -0.2, 0.2], sw: [-1.1, 0.5] }],
   [1.0, { e: 'i', two: 0, yaw: 0.6, bY: -0.2, bZ: -0.1, pitch: -0.1, lH: [0.12, -0.12, 0.12], lP: [0.9, -0.2, -0.5], rH: [-0.04, 0.0, 0.3], sw: [-0.5, 1.3], hdY: -0.5, ...STEP_BACK }],
   [2.0, { two: 0, yaw: 0.6, bY: -0.2, bZ: -0.1, lH: [0.12, -0.12, 0.12], rH: [-0.04, 0.0, 0.3], sw: [-0.5, 1.3], ...STEP_BACK }],
-];
+], 'pull');
 /** Hurled stones: the hand sweeps up from the floor (they rise with it), then is flung forward. */
-const hurlKeys = () => [
+const hurlKeys = () => kind([
   [0.3, { two: 0, yaw: 0.4, bY: -0.34, pitch: 0.14, lH: [0.2, -0.46, 0.2], lP: [0.9, -0.4, 0], rH: [-0.1, -0.24, 0.16], sw: [-1.2, 0.1], hdX: 0.2 }],
   [0.85, { two: 0, yaw: 0.5, bY: -0.12, pitch: -0.1, lH: [0.2, 0.42, 0.14], lP: [0.9, 0.3, -0.3], rH: [-0.1, -0.24, 0.16], sw: [-1.2, 0.1], hdX: -0.12 }],
   [1.0, { e: 'i', two: 0, yaw: 0.05, bY: -0.24, bZ: 0.1, pitch: 0.12, lH: [0.0, 0.0, 0.54], lP: [0.7, -0.5, 0.2], rH: [-0.14, -0.26, 0.0], sw: [-1.7, -0.1], ...STEP_L }],
   [2.0, { two: 0, yaw: 0.05, bY: -0.22, bZ: 0.08, lH: [0.0, 0.0, 0.52], rH: [-0.14, -0.26, 0.0], sw: [-1.7, -0.1], ...STEP_L }],
-];
+], 'hurl');
 /** Called lightning: the blade and the free hand both thrown up to the sky. */
-const stormKeys = () => [
+const stormKeys = () => kind([
   [0.5, { two: 0, yaw: 0.2, bY: -0.3, pitch: 0.12, lH: [0.14, -0.3, 0.2], rH: [-0.1, -0.3, 0.2], sw: [-0.6, -0.4], hdX: 0.2 }],
   [1.0, { e: 'i', two: 0, yaw: 0.1, bY: -0.04, pitch: -0.16, lH: [0.2, 0.5, 0.02], lP: [0.9, 0.5, -0.2], rH: [-0.16, 0.46, 0.06], rP: [-0.9, 0.4, -0.2], sw: [-0.1, 1.5], hdX: -0.3, spX: -0.1 }],
   [2.0, { two: 0, yaw: 0.1, bY: -0.04, pitch: -0.16, lH: [0.2, 0.5, 0.02], rH: [-0.16, 0.46, 0.06], sw: [-0.1, 1.5], hdX: -0.3 }],
-];
+], 'storm');
 /** The Crushing Dark: the open hand lifts toward the opponent, holds him in it, and closes: the
  *  fist is wrenched down. */
-const gripKeys = () => [
+const gripKeys = () => kind([
   [0.3, { two: 0, yaw: 0.2, bY: -0.1, lH: [0.06, -0.02, 0.46], lP: [0.7, -0.4, 0.1], rH: [-0.08, -0.42, 0.02], sw: [-1.4, -0.7], hdX: 0.06, hdY: -0.1 }],
   [0.86, { two: 0, yaw: 0.14, bY: -0.07, pitch: -0.05, lH: [0.04, 0.13, 0.5], lP: [0.7, -0.2, 0.2], rH: [-0.1, -0.42, 0.0], sw: [-1.5, -0.7], hdX: 0.0, hdY: -0.06 }],
   [1.0, { e: 'i', two: 0, yaw: 0.32, bY: -0.18, pitch: 0.1, lH: [0.1, -0.2, 0.32], lP: [0.9, -0.3, -0.2], rH: [-0.1, -0.4, 0.0], sw: [-1.5, -0.6], hdX: 0.16, hdY: -0.2 }],
   [2.0, { two: 0, yaw: 0.32, bY: -0.18, pitch: 0.1, lH: [0.1, -0.2, 0.32], rH: [-0.1, -0.4, 0.0], sw: [-1.5, -0.6], hdX: 0.16 }],
-];
+], 'grip');
 /** The Rift: the staff raised upright in both hands, then driven point-down into the floor. */
-const riftKeys = () => [
+const riftKeys = () => kind([
   [0.45, { two: 1, yaw: 0.1, bY: -0.05, pitch: -0.08, rH: [0.1, 0.22, 0.2], rP: [-0.8, 0.3, -0.3], sw: [0.0, 1.5], hdX: -0.08, ...SET }],
   [0.82, { two: 1, yaw: 0.08, bY: 0.0, pitch: -0.14, rH: [0.1, 0.3, 0.16], sw: [0.0, 1.62], hdX: -0.14 }],
   [1.0, { e: 'i', two: 1, yaw: 0.05, bY: -0.42, pitch: 0.3, spX: 0.16, rH: [0.1, -0.22, 0.36], rP: [-0.8, -0.3, 0], sw: [0.0, -1.3], hdX: 0.3, rF: [-0.14, 0.42], lF: [0.2, -0.38], rK: [-0.2, 0, 1], lK: [0.4, -0.4, 0.8] }],
   [2.0, { two: 1, yaw: 0.05, bY: -0.4, pitch: 0.28, rH: [0.1, -0.22, 0.36], sw: [0.0, -1.3], hdX: 0.26, rF: [-0.14, 0.42], lF: [0.2, -0.38] }],
-];
+], 'rift');
 /** The Dark Star: the free hand cupped before the chest while it gathers, then thrown up and out. */
-const starKeys = () => [
+const starKeys = () => kind([
   [0.55, { two: 0, yaw: 0.12, bY: -0.18, pitch: 0.1, lH: [-0.03, -0.14, 0.3], lP: [0.9, -0.5, 0.1], rH: [-0.2, -0.32, 0.14], sw: [-1.5, 0.3], hdX: 0.16 }],
   [0.85, { two: 0, yaw: 0.12, bY: -0.2, pitch: 0.12, lH: [-0.03, -0.12, 0.31], rH: [-0.2, -0.32, 0.14], sw: [-1.5, 0.3], hdX: 0.18 }],
   [1.0, { e: 'i', two: 0, yaw: 0.0, bY: -0.05, pitch: -0.12, spX: -0.08, lH: [0.06, 0.36, 0.34], lP: [0.9, 0.3, 0], rH: [-0.3, -0.2, 0.0], rP: [-0.9, 0.1, -0.3], sw: [-1.9, 0.5], hdX: -0.18 }],
   [2.0, { two: 0, yaw: 0.0, bY: -0.05, pitch: -0.12, lH: [0.06, 0.36, 0.34], rH: [-0.3, -0.2, 0.0], sw: [-1.9, 0.5], hdX: -0.18 }],
-];
+], 'star');
 /** The thrown blade: wound far back across the body, then flung flat. */
-const throwKeys = () => [
+const throwKeys = () => kind([
   [0.7, { two: 0, arm: 1, ext: 0.5, lead: 0.2, yaw: 1.15, bY: -0.24, bZ: -0.08, sw: w2b([2.4, 0.1], 1.15), hdY: -1.0, ...SET }],
   [1.0, { e: 'i', two: 0, arm: 1, ext: 1, lead: 0, yaw: 0.0, bY: -0.26, bZ: 0.14, pitch: 0.12, sw: w2b([0.0, 0.0], 0.0), hdY: 0, ...STEP_IN }],
   [2.0, { two: 0, arm: 0.6, ext: 0.8, yaw: -0.2, bY: -0.22, bZ: 0.1, sw: w2b([-0.9, -0.2], -0.2), ...STEP_IN }],
-];
+], 'throw');
 
 // ---------------------------------------------------------------- beat builders
 /** The reach of each form's blade: sector / ring radius, a thrust's line. */
@@ -457,11 +458,11 @@ const parting = (count, o = {}) => {
 /** The crossing cut (form 2): both blades drawn wide and crossed before him; two crescents fly. */
 const crossCut = (windup, o = {}) => ({
   tell: N, windup, active: 0.1, damage: 14, knockback: 1.2, release: { style: 'crescent', count: 2, spread: 0.46 }, close: 0, track: 0.8,
-  keys: [
+  keys: kind([
     [0.7, { yaw: 0.1, bY: -0.2, bZ: -0.04, pitch: -0.04, arm: 1, ext: 0.5, sw: [-1.7, 0.5], larm: 1, lext: 0.5, lsw: [1.7, 0.5], hdY: -0.1, ...SET }],
     [1.0, { e: 'i', yaw: 0.06, bY: -0.32, bZ: 0.12, pitch: 0.16, arm: 1, ext: 1, sw: [0.9, -0.36], larm: 1, lext: 1, lsw: [-0.9, -0.36], hdY: 0, ...STEP_IN }],
     [2.0, { yaw: 0.06, bY: -0.3, bZ: 0.1, pitch: 0.12, arm: 1, ext: 0.9, sw: [1.1, -0.5], larm: 1, lext: 0.9, lsw: [-1.1, -0.5], ...STEP_IN }],
-  ],
+  ], 'cross'),
   ...o,
 });
 
@@ -470,7 +471,7 @@ const crossCut = (windup, o = {}) => ({
  *  blade comes instead, out of the next beat. */
 const feintHand = (windup, o = {}) => ({
   feint: true, tell: N, windup, active: 0.04, damage: 0, knockback: 0, close: 0, track: 0.9,
-  keys: [[0.75, { two: 0, yaw: 0.5, bY: -0.17, pitch: -0.04, lH: [0.22, 0.16, 0.18], lP: [0.9, 0.1, -0.4], hdY: -0.4 }], [1.0, { two: 0, yaw: 0.42, bY: -0.19, lH: [0.2, 0.1, 0.26], lP: [0.9, 0.0, -0.3] }]],
+  keys: kind([[0.75, { two: 0, yaw: 0.5, bY: -0.17, pitch: -0.04, lH: [0.22, 0.16, 0.18], lP: [0.9, 0.1, -0.4], hdY: -0.4 }], [1.0, { two: 0, yaw: 0.42, bY: -0.19, lH: [0.2, 0.1, 0.26], lP: [0.9, 0.0, -0.3] }]], 'feintHand'),
   ...o,
 });
 /** The perilous thrust (red; a mikiri answers it) as a string's last word, any form. */
@@ -481,11 +482,11 @@ const peril = (form, damage = 26, o = {}) => ({
 /** The twin thrust on a dash (form 2; Scissor's blow): blue, a parry moment. */
 const twinThrust = (windup = 0.52, o = {}) => ({
   tell: B, flare: true, windup, active: 0.1, damage: 22, knockback: 1.6, zone: { kind: 'line', r: 2.1, w: 0.9 }, dash: { from: 0.7, to: 1.0, stop: 1.0, max: 5.0 }, close: 0, lock: true,
-  keys: [
+  keys: kind([
     [0.72, { yaw: 0.2, bY: -0.3, bZ: -0.1, arm: 1, ext: 0.3, sw: [-1.2, 0.0], larm: 1, lext: 0.3, lsw: [1.2, 0.0], hdY: -0.2, ...SET }],
     [1.0, { e: 'i', yaw: 0.05, bY: -0.32, bZ: 0.24, pitch: 0.14, arm: 1, ext: 1, sw: [0.12, 0.02], larm: 1, lext: 1, lsw: [-0.12, 0.02], hdY: 0, ...LUNGE_FEET }],
     [2.0, { yaw: 0.05, bY: -0.3, bZ: 0.2, arm: 1, ext: 0.95, sw: [-0.5, 0.05], larm: 1, lext: 0.95, lsw: [0.5, 0.05], ...LUNGE_FEET }],
-  ],
+  ], 'thrustBoth'),
   ...o,
 });
 /** The wheeling blade (form 2): the main blade flung wide, mid-string; it comes in on the hero from
@@ -494,7 +495,7 @@ const wheelThrow = (windup, o = {}) => ({ tell: N, windup, active: 0.1, damage: 
 /** The catch: the open sword hand out to his side and the blade back in it (no blow: a feint beat). */
 const catchBeat = (windup, o = {}) => ({
   feint: true, catch: true, tell: N, windup, active: 0.06, damage: 0, knockback: 0, close: 0, track: 0.8,
-  keys: [[0.6, { two: 0, arm: 0, yaw: 0.55, bY: -0.2, rH: [-0.44, 0.06, 0.26], rP: [-0.9, 0.3, -0.3], sw: [-1.9, 0.5], hdY: -0.5 }], [1.0, { two: 0, arm: 0, yaw: 0.45, bY: -0.22, rH: [-0.34, 0.02, 0.3], rP: [-0.9, 0.2, -0.3], sw: [-1.5, 0.9], hdY: -0.3 }]],
+  keys: kind([[0.6, { two: 0, arm: 0, yaw: 0.55, bY: -0.2, rH: [-0.44, 0.06, 0.26], rP: [-0.9, 0.3, -0.3], sw: [-1.9, 0.5], hdY: -0.5 }], [1.0, { two: 0, arm: 0, yaw: 0.45, bY: -0.22, rH: [-0.34, 0.02, 0.3], rP: [-0.9, 0.2, -0.3], sw: [-1.5, 0.9], hdY: -0.3 }]], 'catch'),
   ...o,
 });
 /** Torn stones that turn round him and fly into the gaps of the string (form 3; spells.js). */
@@ -880,14 +881,14 @@ export const MOVES = {
     beats: [{
       tell: R, windup: 1.15, active: 0.12, damage: 30, knockback: 4, knockdown: true, zone: { kind: 'ring', r: 2.8 }, ring: 2.8, part: 'feet',
       leap: { from: 0.36, lock: 0.66, apex: 3.8 }, track: 0.36, close: 0,
-      keys: [
+      keys: kind([
         [0.26, { two: 1, bY: -0.44, pitch: 0.18, yaw: 0.1, rH: [0.1, -0.22, 0.32], sw: [0.0, 0.35], rF: [-0.12, 0.25], lF: [0.15, -0.25], rK: [-0.2, 0.2, 1], lK: [0.3, 0.2, 1], hdY: -0.1 }],
         [0.36, { two: 1, bY: -0.1, pitch: -0.1, yaw: 0.1, rH: [0.1, 0.1, 0.22], sw: [0.0, 1.2], rF: [-0.1, 0.12], lF: [0.15, -0.12] }],
         [0.75, { ...RAISED, yaw: 0.1, bY: 0.05, sw: [0.0, 2.45], rF: [-0.1, 0.25], lF: [0.15, -0.05], rK: [-0.2, 0.3, 1], lK: [0.3, 0.3, 1] }],
         [0.9, { ...RAISED, yaw: 0.1, bY: 0.0, sw: [0.0, 2.6], rF: [-0.1, 0.2], lF: [0.15, -0.15] }],
         [1.0, { ...CHOP, e: 'i', bY: -0.36, pitch: 0.38, rF: [-0.12, 0.45], lF: [0.2, -0.42] }],
         [2.0, { ...CHOP, bY: -0.36, pitch: 0.38, rF: [-0.12, 0.45], lF: [0.2, -0.42] }],
-      ],
+      ], 'fall'),
     }],
     recoveryKeys: [[0.5, { ...CHOP, bY: -0.3, sw: [-0.2, -0.6] }]],
   },
@@ -1151,7 +1152,7 @@ export const MOVES = {
     label: 'Starless Night', phase: 4, weight: [0, 0, 0, 1.3], cooldown: 32, band: [0, 16], recovery: 2.0, cat: 'hazard',
     beats: [
       { tell: R, windup: 1.2, fixed: true, active: 0.15, damage: 24, knockback: 4, knockdown: true, zone: { kind: 'ring', r: 3.0 }, ring: 3.0, part: 'feet', close: 0, track: 0.3, keys: riftKeys() },
-      { tell: R, windup: 0.42, fixed: true, active: 0.1, damage: 22, knockback: 3.5, cast: { kind: 'night', selfCue: true }, part: 'feet', close: 0, track: 0, keys: [[1.0, { ...riftKeys()[3][1] }], [2.0, { ...riftKeys()[3][1] }]] },
+      { tell: R, windup: 0.42, fixed: true, active: 0.1, damage: 22, knockback: 3.5, cast: { kind: 'night', selfCue: true }, part: 'feet', close: 0, track: 0, keys: kind([[1.0, { ...riftKeys()[3][1] }], [2.0, { ...riftKeys()[3][1] }]], 'night') },
     ],
     recoveryKeys: [[0.6, { ...riftKeys()[3][1] }]],
   },
@@ -1316,6 +1317,7 @@ for (const def of Object.values(MOVES)) {
   def.formRecovery = R.map(([r, k]) => (Array.isArray(k.rF) && k.rF[k.rF.length - 1] > 0.8 ? [r, { ...k, ...lungeF(k, 1.6, mik), bY: -0.28 }] : [r, k]));
 }
 export const MOVE_NAMES = Object.keys(MOVES);
+for (const m of Object.values(MOVES)) Object.defineProperty(m, 'drawnRecovery', { value: drawnRecovery }); // (how each ends for the eye: drawnKeys.js)
 /** Each form's flurry (the kit's `streakMove`). */
 export const STREAKS = Object.freeze(['streakFlurry', 'streakFlurry2', 'streakFlurry3', 'streakFlurry4']);
 /** The transition that begins each later form, and each form's counter out of his guard. */
@@ -1446,6 +1448,7 @@ const compileClips = (K, edit = null) => {
   return out;
 };
 export const CLIPS_BY_FORM = FORM_POSES.map((K) => compileClips(K));
+twinClips(CLIPS, CLIPS_BY_FORM); // (for the body he is drawn with, `?anatomy=poses`)
 
 // ---------------------------------------------------------------- after the reference pack (ADR-277)
 // `?lordRefMove=a` (refLook.js; '0' = as shipped): the reference pack's poses over whatever keys the
@@ -1574,6 +1577,7 @@ const makeRealisers = (SETS, ref) => SETS.map((K, i) => makeRealise({
     const R = recoveryNow(def);
     return ref ? (refRecoveryOf(R ?? def.recoveryKeys) ?? null) : R;
   },
+  drawn: ref ? null : DRAWN[i],
 }));
 const REALISERS = makeRealisers(FORM_POSES, false);
 const REALISERS_REF = makeRealisers(FORM_POSES_REF, true);

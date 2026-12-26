@@ -1,5 +1,6 @@
 import { Matrix4, Vector3 } from 'three';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { anatomy } from '../duelist/anatomy.js';
 import { setFill } from '../ashDisciple/bodyArt.js';
 import { DIM } from '../../player/model.js';
 import { spellTone } from './spellTone.js';
@@ -209,7 +210,7 @@ function signing(d) {
  * then d.eyesK, brighter in phase 3, a slow pulse; out when he is dead); the left hand's sword fingers
  * (two fingers raised) through the hand sign.
  */
-export function dressUntouched(d) {
+export function dressUntouched(d, dt = 0) {
   const D = d?.rig?.root?.userData?.dress;
   if (!D || D.kind !== 'wj') return;
   const n = Math.min(3, Math.max(1, fin(d.dressPhase, 1) | 0));
@@ -263,7 +264,8 @@ export function dressUntouched(d) {
       const side = i === 0 ? 'R' : 'L';
       handPoint(d, side, _hp).applyMatrix4(_inv);
       const sx = i === 0 ? -_hp.x : _hp.x;
-      const inP = sx > POCKET_BOX.x[0] && sx < POCKET_BOX.x[1] && _hp.y > POCKET_BOX.y[0] && _hp.y < POCKET_BOX.y[1] && _hp.z > POCKET_BOX.z[0] && _hp.z < POCKET_BOX.z[1];
+      let inP = atPocket(sx, _hp.y, _hp.z, 0);
+      if (d.drawn?.on && d.hands?.built) inP = d.hands.pocketed(i, inP, atPocket(sx, _hp.y, _hp.z, 0.04), dt);
       if (i === 0) {
         if (inP !== D.pocket[0]) for (const m of D.handR) m.visible = !inP;
       } else if (inP && oh) {
@@ -274,10 +276,16 @@ export function dressUntouched(d) {
       D.pocket[i] = inP;
     }
   }
+  if (d.rig.offHand) d.hands?.show(D, !!(d.drawn?.on && d.drawn.B.pieces?.poses), sign);
+  d.skin?.show(!!d.drawn?.on, D.pocket);
 }
 /** The pocket (his pelvis's frame, metres: x out to his side, y up from the pelvis joint, z forward):
- *  a hand whose point is in this box is in its pocket. */
-export const POCKET_BOX = Object.freeze({ x: [0.03, 0.16], y: [0.02, 0.18], z: [-0.06, 0.16] });
+ *  a hand whose point is in this box is in its pocket. `low`: from where up as he is drawn (his hands go deeper: drawnKeys.js). */
+export const POCKET_BOX = Object.freeze({ x: [0.03, 0.16], y: [0.02, 0.18], z: [-0.06, 0.16], low: -0.09 });
+function atPocket(x, y, z, m) {
+  const B = POCKET_BOX;
+  return x > B.x[0] - m && x < B.x[1] + m && y > (anatomy().poses ? B.low : B.y[0]) - m && y < B.y[1] + m && z > B.z[0] - m && z < B.z[1] + m;
+}
 const _inv = new Matrix4(), _hp = new Vector3();
 
 /** His eyes as drawn (world): out a Vector3; finite even before the rig has a matrix. */

@@ -61,7 +61,8 @@ function issueList(take,role,focus){
   const list=highlights(frames,role);
   const other=corrected?highlights(frames.map(r=>({[role]:r[role].skin,frame:r.frame})),role):[];
   $('checks').replaceChildren();
-  for(const [set,kind] of [[list,'Game'],[other,'Astra']]){
+  const [game,next]=corrected&&take.named||['Game','Astra'];
+  for(const [set,kind] of [[list,game],[other,next]]){
     for(const row of set){
       const {index,point,unit,value}=row;
       const amount=unit==='m'?(100*value).toFixed(1)+' cm':value.toFixed(1)+unit;
@@ -156,7 +157,7 @@ export function inspector(take,role,point,mode,seek,focus){
       const isAfter=mode==='after',audit=mode==='audit'||mode==='transfer';
       $('image').src=(isAfter?take.corrected:take.images)[i];
       const solo=isAfter?{...row,[role]:{...pose,...pose.skin,ik:pose.ik}}:row;
-      const guide=overlay(solo,role,key,{actual:shown.actual,solved:audit&&shown.solved,pointer:shown.pointer});
+      const guide=overlay(solo,role,key,{actual:shown.actual,solved:audit&&shown.solved,pointer:shown.pointer,names:take.corrected&&take.named});
       let trail='';
       if(shown.trace){
         if(!isAfter)trail+=jointTrace(take,i,role,key);

@@ -3,6 +3,7 @@ import { limbGeometry, ellipsoidGeometry } from '../../../render/glyphGeometry.j
 import { boxGeometry, sub } from '../../player/heroGeo.js';
 import { facet, merge } from './bodyArt.js';
 import { formsFx, formsFxReset } from './formsFx.js';
+import { anatomy } from '../duelist/anatomy.js';
 
 // THE WEAPON FORMS (ADR-320; `?fsForms=a`, the default; `?fsForms=0` the small weapons as they shipped), rebuilt
 // after the owner's armour references and their heavy-gun sheet (ADR-saint-forms-v2, 2026-11-30: "the types of
@@ -59,8 +60,8 @@ import { formsFx, formsFxReset } from './formsFx.js';
 export const FORM_NAMES = Object.freeze(['shotgun', 'mg', 'launcher', 'palm', 'heavy', 'rifle', 'blade', 'chain', 'grenade', 'flame']);
 /** formation: share of the time from the beat's start to its impact, inside [min, max] s (`firstShare` / `first`
  *  the first time a gun forms in a fight); locked `lead` s before the impact; `retract` s back; `free` s for a
- *  form asked by a value alone. */
-export const FORM_TIME = Object.freeze({ share: 0.75, form: Object.freeze([0.25, 0.7]), firstShare: 1, first: 1.4, lead: 0.1, retract: 0.34, free: 0.45 });
+ *  form asked by a value alone; `home`: the share of the recovery the drawn body (`?anatomy=poses`) lets it go at. */
+export const FORM_TIME = Object.freeze({ share: 0.75, form: Object.freeze([0.25, 0.7]), firstShare: 1, first: 1.4, lead: 0.1, retract: 0.34, free: 0.45, home: 0.3 });
 export const FORM_STAGES = Object.freeze({
   shotgun: Object.freeze([0.3, 0.72]),
   mg: Object.freeze([0.3, 0.74]),
@@ -332,7 +333,7 @@ function put(F, name, pieces) {
 }
 function formsOf(R) {
   if (!R.forms) {
-    R.forms = { list: [], by: {}, pin: null, act: null, actName: '', req: '', free: false, t0: 0, t1: 0, seen: {} };
+    R.forms = { list: [], by: {}, pin: null, act: null, actName: '', req: '', free: false, waits: false, apart: false, arm: 0, t0: 0, t1: 0, seen: {} };
     // (the palm and heavy forms are values only: the palm opens the hands and lights the cores, the heavy
     // drives the arm's module and the shoulder's cannon, `heavyArm` / `cannon`)
     put(R.forms, 'palm', {});
@@ -662,7 +663,7 @@ function formOfBeat(D, ph) {
 /** What is asked now: { name, t0, t1 } on F (act time; t1 the lock) or by value (F.free). */
 function request(d, F, ph) {
   F.req = '';
-  F.free = false;
+  F.free = F.waits = false;
   const a = d.brain?.act;
   if (d.mode === 'act' && a && !a.def?.transition) {
     // the move's first beat that needs a form sets it, its start and its lock
@@ -689,7 +690,11 @@ function request(d, F, ph) {
         F.t1 = Math.min(t0 + dur, imp - T.lead - 0.034);
         if (!(F.t1 > F.t0 + 0.05)) F.t1 = F.t0 + 0.05;
       }
-      F.req = name;
+      // (drawn anew it folds on the way home, not once his hands are back in the guard, the barrel past his chin; what Choir's missiles
+      // wait in stays, and the arm's half goes as the last of them is loaded; Verdict's rifle stays on the mark until its slug is down)
+      const waits = !!first.def.fsMissile, home = d.drawn && !a.next && anatomy().poses && !falls(d) && a.t > a.recoveryStart + (waits ? 0 : FORM_TIME.home) * (a.end - a.recoveryStart);
+      F.req = home && !waits ? '' : name;
+      F.waits = home && waits;
       return;
     }
   }
@@ -701,8 +706,14 @@ function request(d, F, ph) {
   else if (k01(fin(d.fsPetalK)) > 0.05) F.req = ph >= 4 ? 'heavy' : 'launcher';
   else if (k01(fin(d.fsTubeK)) > 0.05 && ph >= 4) F.req = 'heavy';
   else if (k01(fin(d.fsPalmK)) > 0.05) F.req = ph >= 4 ? 'palm' : 'shotgun';
+  // (Choir's missiles leave one after another for two seconds more: drawn anew, what they leave from stays up until the last has gone)
+  else if (ph >= 3 && d.drawn && anatomy().poses && d.parts?.arsenal?.loaded?.()) {
+    F.req = ph >= 4 ? 'heavy' : 'launcher';
+    F.waits = true;
+  } else if (ph >= 4 && d.drawn && anatomy().poses && falls(d)) F.req = 'rifle';
   F.free = !!F.req;
 }
+const falls = (d) => d.parts?.arsenal?.L?.phase === 'fall';
 
 /** One frame of the forms. D the dress record; returns nothing (fields on D). */
 export function formsFrame(d, D, dt) {
@@ -757,7 +768,13 @@ export function formsFrame(d, D, dt) {
   drawForm(by.chain);
   drawForm(by.grenade);
   drawForm(by.flame);
-  drawHeavy(by.heavy, by.heavyArm, by.cannon);
+  // (the heavy form's arm goes back while only the shoulder waits, and comes out again for a shot of its own)
+  const H = by.heavy?.p ?? 0;
+  if (F.waits) F.apart = true;
+  if (!F.apart) F.arm = H;
+  else if (F.waits) F.arm = Math.max(0, F.arm - step / FORM_TIME.retract);
+  else if ((F.arm = Math.min(H, F.arm + step / FORM_TIME.free)) >= H) F.apart = false;
+  drawHeavy(by.heavy, by.heavyArm, by.cannon, F.arm);
   formsFx(d, D, F, dt);
 }
 
@@ -863,14 +880,25 @@ function drawForm(f, p = f?.p, S = FORM_STAGES[f?.name]) {
   if (mv) applyGunMotion(f);
 }
 
-function drawHeavy(f, A, C) {
+const _ge = new THREE.Euler(0, 0, 0, 'YXZ'), _cq = new THREE.Quaternion();
+const laid = (up, side) => _cq.setFromEuler(_ge.set(-up, side, 0));
+/** The cannon's mouth as it is laid (`?anatomy=poses`, drawnGuns.js: `tilt` up and `side` to his left about the head of its post, rad): world, into `out`. */
+export function cannonMouth(C, out) {
+  out.set(0, 0, C.b1N.position.z + C.b2N.position.z + C.muzzle.position.z).applyQuaternion(laid(fin(C.tilt), fin(C.side)));
+  return C.bodyN.localToWorld(out);
+}
+
+function drawHeavy(f, A, C, pA = f?.p) {
   if (!f || !A || !C) return;
-  const p = f.p;
+  const p = f.p, mend = anatomy().any, up = mend ? fin(C.tilt) : 0, side = mend ? fin(C.side) : 0, was = !!(C._up || C._side);
   const mv = moving(A) || moving(C) || !!A._moved || !!C._moved;
-  if (p === f.drawn && !mv) return;
+  if (p === f.drawn && pA === A.at && !mv && up === (C._up ?? 0) && side === (C._side ?? 0)) return;
   f.drawn = p;
+  A.at = pA;
+  C._up = up;
+  C._side = side;
   C._moved = moving(C);
-  drawForm(A, p, FORM_STAGES.heavy);
+  drawForm(A, pA, FORM_STAGES.heavy);
   if (p <= 0) {
     show(C, false);
     return;
@@ -893,11 +921,29 @@ function drawHeavy(f, A, C) {
   C.b2.visible = C.hole.visible = sA > 0.05;
   if (C.lamp) C.lamp.visible = lA > 0.6;
   // (machined: the recoil slams the barrel's meshes back, never its nodes: the muzzle stays where the shots leave)
-  if (gunsMachined()) {
-    const ks = kickShape(fin(C.kick));
-    C.b1.position.z = C.chev.position.z = -GUN_KICK.body * ks;
-    C.b2.position.z = -GUN_KICK.barrel * ks;
-    C.hole.position.z = 0.217 - GUN_KICK.barrel * ks;
+  const ks = gunsMachined() ? kickShape(fin(C.kick)) : 0;
+  C.b1.position.z = C.chev.position.z = -GUN_KICK.body * ks;
+  C.b2.position.z = -GUN_KICK.barrel * ks;
+  C.hole.position.z = 0.217 - GUN_KICK.barrel * ks;
+  // (`?anatomy`: run out, its first section began a hand's length ahead of the housing and the post stopped over the shoulder: the one
+  // reaches back into the housing, the other down onto the cap)
+  const gap = mend ? Math.max(0, C.b1N.position.z - 0.1) : 0, foot = mend ? 0.05 : 0;
+  C.b1.scale.z = 1 + gap / 0.2;
+  C.b1.position.z -= gap;
+  C.strutN.position.y = -foot;
+  C.strutN.scale.y += foot;
+  if (up || side || was) layCannon(C, laid(up, side));
+}
+
+/** Its meshes turned about the head of the post, each in its own node (they stay: the fight's muzzle is on them). */
+function layCannon(C, q) {
+  const z1 = C.b1N.position.z, z2 = z1 + C.b2N.position.z;
+  for (const m of C.meshes) {
+    if (m === C.strut) continue;
+    const o = m === C.b1 || m === C.chev ? z1 : m === C.b2 || m === C.hole ? z2 : 0;
+    m.position.set(0, 0, m.position.z + o).applyQuaternion(q);
+    m.position.z -= o;
+    m.quaternion.copy(q);
   }
 }
 
@@ -946,6 +992,8 @@ export function formsReset(D) {
   }
   F.act = null;
   F.req = '';
+  F.apart = false;
+  F.arm = 0;
   F.pin = null;
   F.seen = {};
   D.bareR = false;

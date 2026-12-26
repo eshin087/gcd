@@ -72,6 +72,7 @@ export class BeamMoves {
     this.game = d.game;
     this._v = new THREE.Vector3();
     this._w = new THREE.Vector3();
+    this._f = new THREE.Vector3(); // (where the beam is seen to leave from: _from)
     this._stations = new Set();
     this._wo = { kind: 'blast', by: 'boss', dx: 0, dz: 0, y: 1.2, src: -1 };
     this._to = { kind: 'blast', by: 'boss', dx: 0, dz: 0, src: -1, scar: true, mark: 'beam', hot: true, len: NaN }; // (its trench: scars.mark `beam`, a station's stretch)
@@ -156,7 +157,7 @@ export class BeamMoves {
       const K = b.def.blink, u0 = K?.sign ? fin(K.signAt, 0.5) + 0.02 : 0;
       if (K?.sign && !b._blinked) return;
       // the light gathering in the drawn-back palm (the cupped hands: between the palms)
-      const p = d.tellPoint(bm.cup ? 'palms' : bm.side === 'L' ? 'fistL' : 'fistR', this._v);
+      const p = d.lightPoint(bm.cup ? 'palms' : bm.side === 'L' ? 'fistL' : 'fistR', this._v);
       const uc = clamp((u - u0) / (0.92 - u0), 0, 1);
       if (bm.cup && d.fx.cupCharge) d.fx.cupCharge(p.x, p.y, p.z, uc, dt, form);
       else d.fx.beamCharge?.(p.x, p.y, p.z, uc, dt, form);
@@ -171,7 +172,7 @@ export class BeamMoves {
       }
       // the line he has fixed: a thread from the lead hand along it
       if (b._fixed) {
-        const h = d.tellPoint(bm.cup ? 'palms' : bm.side === 'L' ? 'fistR' : 'fistL', this._w);
+        const h = d.lightPoint(bm.cup ? 'palms' : bm.side === 'L' ? 'fistR' : 'fistL', this._w);
         const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), L = this._lineLen(d.position.x, d.position.z, fx, fz, C.len, C.w, great);
         d.fx._drawing++;
         try {
@@ -337,6 +338,15 @@ export class BeamMoves {
     }
   }
 
+  /** Where the beam is SEEN to leave from: the fight's own place, or the palm of the body he is drawn with (as far out as _origin asks). */
+  _from() {
+    const d = this.d, B = this.B, f = this._f;
+    if (!d.drawn) return f.set(B.ox, B.oy, B.oz);
+    d.lightPoint(B.cup || B.side === 'both' ? 'palms' : B.side === 'L' ? 'fistL' : 'fistR', f);
+    const push = Math.max(0, 0.35 - (f.x - d.position.x) * B.dx - (f.z - d.position.z) * B.dz);
+    return f.set(f.x + B.dx * push, clamp(fin(f.y, B.oy), 0.6, 2.2), f.z + B.dz * push);
+  }
+
   /** How far the drawn line runs along (fx, fz) from (x, z): its length, or to a butte on it within
    *  reach (then `B.top` notes it: the splash is drawn there and the sweep takes its top). */
   _lineLen(x, z, fx, fz, len, w, great) {
@@ -463,8 +473,8 @@ export class BeamMoves {
     B.ey = ey;
     B.ez = ez;
     // (k under 1 dims the core; the width is kept: fxBeam scales the body's width by sqrt(k))
-    const w = B.w / Math.sqrt(Math.max(0.2, k));
-    d.fx.beam?.(B.ox, B.oy, B.oz, ex, B.top ? Math.max(ey, 1.0) : ey, ez, w, k, dt, B.form);
+    const w = B.w / Math.sqrt(Math.max(0.2, k)), f = this._from();
+    d.fx.beam?.(f.x, f.y, f.z, ex, B.top ? Math.max(ey, 1.0) : ey, ez, w, k, dt, B.form);
     if (splash > 0) d.fx.beamSplash?.(ex, B.top ? Math.max(ey, 1.0) : ey, ez, k * splash, dt, B.form);
   }
 
@@ -576,8 +586,8 @@ export class BeamMoves {
     const end = Math.max(0.6, (cx - B.ox) * B.dx + (cz - B.oz) * B.dz);
     B.len = end;
     // (the body to the contact: drawn level onto the blade)
-    const k = this.T.look.held;
-    d.fx.beam?.(B.ox, B.oy, B.oz, cx, cy, cz, B.w / Math.sqrt(k), k, dt, B.form);
+    const k = this.T.look.held, f = this._from();
+    d.fx.beam?.(f.x, f.y, f.z, cx, cy, cz, B.w / Math.sqrt(k), k, dt, B.form);
     d.fx.beamClash?.(cx, cy, cz, B.dx, B.dz, clamp(fin(L.meter, 0.5), 0, 1), dt, B.form);
     this._keepPair(true);
     if (B.clashT > this.T.clash.dur + 2) this._toFade();

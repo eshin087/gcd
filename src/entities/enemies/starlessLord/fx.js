@@ -961,8 +961,8 @@ export class LordFx extends DuelFx {
         continue;
       }
       if (s.phase === 'back') {
-        // the blade comes home to his hand (it hangs a moment where it turned: time for its cue)
-        const hx = d._hilt.x - s.x, hz = d._hilt.z - s.z, l = Math.hypot(hx, hz);
+        // the blade comes home to his hand (it hangs a moment where it turned: time for its cue): the fight's, for what it cuts on its way
+        const H = d.drawn?.at('_hilt') ?? d._hilt, hx = H.x - s.x, hz = H.z - s.z, l = Math.hypot(hx, hz);
         if (l < 1.1 || d.mode === 'dying' || d.mode === 'dead') {
           s.alive = false;
           d.onGlaiveBack?.();

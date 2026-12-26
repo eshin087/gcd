@@ -7,6 +7,8 @@ import { installTripo } from './tripo.js';
 import { batchRigid } from '../../../render/rigidBatch.js';
 import { perPhase } from '../duelist/realise.js';
 import { pearlLook } from './look.js';
+import { anatomy } from '../duelist/anatomy.js';
+import { DrawnSelves } from './selves.js';
 
 // The paper selves (ADR-147, reworked by ADR-154): Wen Yao's own extra bodies, as the Starless Lord's
 // spells are his own things (starlessLord/spells.js). The game still has ONE boss: this is a fixed pool
@@ -46,6 +48,9 @@ import { pearlLook } from './look.js';
 // swapIn() (a self dropped beside the hero, he trades places with it), assist(), lift(), twin(o),
 // pile() → { x, z } | null (the Burial's pile), fed (bodies that burst into the Pearl), handPoint(i, out),
 // rootOf(i), setBlows(acts) (the hidden self-moves, realised once), seat / tearSeated (the intro).
+//
+// What a self is SEEN in is another body on the same rig while `?anatomy=selves` is on (selves.js): it is off the rigs from
+// stepBegin() to the end of a self's own pose here, so all of this reads and strikes with the one it always had.
 
 // (destructured: a capital const set to a string reads as a glyph to tests/glyphcheck.mjs)
 const [DEAD, SEATED, PACK, ASSIST, LIFT, TWIN, LEFT] = ['dead', 'seated', 'pack', 'assist', 'lifting', 'twin', 'swapped'];
@@ -81,7 +86,20 @@ export class FoxClones {
     /** the hidden self-moves, realised once: { dive, cross, upkick, slam } → { act, clip, B } */
     this.blows = {};
     this.stats = { packs: 0, bodies: 0, struck: 0, parried: 0, popped: 0, refused: 0 };
+    this.drawn = null; // the bodies they are seen in (selves.js)
     this.reset();
+  }
+
+  /** The step begins (fox.js, before anything reads a rig) / is over: the fight's bodies, the ones they are seen in. */
+  stepBegin() {
+    if (anatomy().selves) (this.drawn ??= new DrawnSelves(this)).off();
+    else if (this.drawn) {
+      this.drawn.dispose();
+      this.drawn = null;
+    }
+  }
+  stepEnd() {
+    this.drawn?.wear();
   }
 
   /** One rig of the pool, in his colours, hidden. */
@@ -184,8 +202,9 @@ export class FoxClones {
     c.y = 0;
   }
 
-  /** A rig shown at (x, y, z) facing `yaw` (its animator reset). */
-  _show(c, x, y, z, yaw) {
+  /** A rig shown at (x, y, z) facing `yaw` (its animator reset). `his`: it takes his place (swapIn), seen as he was. */
+  _show(c, x, y, z, yaw, his = null) {
+    this.drawn?.fresh(c, his);
     c.alive = true;
     c.t = 0;
     c.x = x;
@@ -480,7 +499,8 @@ export class FoxClones {
     f.y = v.y;
     f.z = v.z;
     d.emit('combat:flash', f);
-    d.fx.tellFlash(P.tell, v.x, v.y, v.z, 1, P.flare);
+    const at = (P.mode === 'sequence' && c && this.drawn?.tip(c)) || v; // (seen on the limb that comes)
+    d.fx.tellFlash(P.tell, at.x, at.y, at.z, 1, P.flare);
     // its blow through the air, as his own (duelist/attackSound.js: dragon:attack at the glint, once per
     // body in a sequence, once over the hero for a pack that lands together)
     if (c) {
@@ -685,7 +705,7 @@ export class FoxClones {
     d.object3d.rotation.y = d.yaw;
     d.anim.teleported?.();
     // the self he left: where he stood, for a moment
-    this._show(c, x0, 0, z0, Math.atan2(p.x - x0, p.z - z0));
+    this._show(c, x0, 0, z0, Math.atan2(p.x - x0, p.z - z0), d.drawn?.B);
     c.state = LEFT;
     c.until = this.clock + this.T.swapLinger;
     this._emit('spawn', x0, z0, 'swap');
@@ -1039,7 +1059,7 @@ export class FoxClones {
         c.lean.dx = L.dx;
         c.lean.dz = L.dz;
         c.lean.on = false;
-        c.anim.update(c.acc);
+        c.anim.update(c.acc, true, !this.drawn);
         c.acc = 0;
         // two hurt spheres from the upright body (the animator left its world matrices upright)
         const r = c.rig, v = this._v;
@@ -1074,6 +1094,7 @@ export class FoxClones {
       }
       if (Number.isFinite(a.x + a.y + a.z)) H.push(a);
       if (Number.isFinite(b.x + b.y + b.z)) H.push(b);
+      this.drawn?.put(c, dt);
     }
   }
 
@@ -1091,8 +1112,9 @@ export class FoxClones {
     c.lean.k = L.k;
     c.lean.dx = L.dx;
     c.lean.dz = L.dz;
-    c.anim.update(dt);
+    c.anim.update(dt, true, !this.drawn);
     root.updateMatrixWorld(true);
+    this.drawn?.put(c, dt);
     if (cam) setHeroGlyphScale(c.mats, Math.hypot(cam.x - c.x, cam.y - 1.1, cam.z - c.z));
   }
 }

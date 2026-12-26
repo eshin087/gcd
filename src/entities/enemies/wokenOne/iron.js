@@ -161,11 +161,15 @@ export class IronMoves {
     return Math.min(0.6, Math.max(0, Math.hypot(p.x - d.position.x, p.z - d.position.z) - this.T.shot.radius - 0.45) / this.T.shot.speed);
   }
 
-  /** The bursts begin: he strafes, one side round the hero (away from the nearer edge of his bound). */
-  _startRain(D, a) {
+  /** The side he goes round the hero on, away from the nearer edge of his bound: 1 to his right, -1 to his left. */
+  side() {
     const d = this.d, p = this.game.player?.position;
-    const side = p ? (d.position.x * (p.z - d.position.z) - d.position.z * (p.x - d.position.x) >= 0 ? 1 : -1) : 1;
-    this.rain = { side, shots: 0, t: 0, k: 0, j: 0, aim: this._aim0 ?? this._aimNow(), glinted: 0, bursts: D.bursts ?? this.T.ironRain.bursts };
+    return p ? (d.position.x * (p.z - d.position.z) - d.position.z * (p.x - d.position.x) >= 0 ? 1 : -1) : 1;
+  }
+
+  /** The bursts begin: he strafes, one side round the hero. */
+  _startRain(D, a) {
+    this.rain = { side: this.side(), shots: 0, t: 0, k: 0, j: 0, aim: this._aim0 ?? this._aimNow(), glinted: 0, bursts: D.bursts ?? this.T.ironRain.bursts };
     this._aim0 = null;
     this._rainStep(a, 0);
   }

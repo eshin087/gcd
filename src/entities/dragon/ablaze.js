@@ -96,7 +96,7 @@ export class Ablaze {
     this._cap = 0; // stamps left this frame
     this._b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size: 1, sizeEnd: 1, heat: 0.3, heatEnd: 0, drag: 0, gravity: 0, kind: 0 };
     this._e = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size: 0.3, sizeEnd: 0.05, glyph: EMBERS, color: EMBER_COL, colorEnd: EMBER_END, alpha: 1, alphaEnd: 0, drag: 0.6, gravity: 1.5, flicker: 0.5 };
-    this._v = { x: 0, y: 0, z: 0 }; // scratch: a point on a path
+    this._v = { x: 0, y: 0, z: 0, t: 0 }; // scratch: a point on a path (t: how far between two of its points)
     this._lights = [null, null];
     this._cues = Array.from({ length: CUES }, () => ({ t: 0, x: 0, y: 0, z: 0 }));
     this._cueOut = new THREE.Vector3(); // scratch: a striking part's point
@@ -121,6 +121,8 @@ export class Ablaze {
       const s = {
         kind, T, a, b, t: t + 0.5 - 0.5, at: T.at + 0.5 - 0.5, head: false, upX: 0.5 - 0.5, horn: 0,
         x: 0.5, y: 0.5, z: 0.5, px: 0.5, py: 0.5, pz: 0.5, has: false, on: 0.5, lit: false, acc: 0.5, woodT: -9.5, spd: 0.5,
+        // (where the drake has it, and how fast it goes there: what it burns goes by that)
+        rx: 0.5, ry: 0.5, rz: 0.5, qx: 0.5, qy: 0.5, qz: 0.5, rspd: 0.5,
       };
       if (extra) {
         if (extra.at !== undefined) s.at = extra.at;
@@ -128,7 +130,7 @@ export class Ablaze {
         if (extra.upX !== undefined) s.upX = extra.upX;
         if (extra.horn !== undefined) s.horn = extra.horn;
       }
-      s.on = s.acc = s.spd = 0;
+      s.on = s.acc = s.spd = s.rspd = 0;
       sites.push(s);
     };
     for (const w of pt.wings) {
@@ -337,6 +339,7 @@ export class Ablaze {
         const seg = this._pathAt(p.pts, u, len);
         if (seg < p.from) continue;
         const v = this._v;
+        this._seen(v, p.pts[seg], p.pts[seg + 1], v.t);
         const sz = R.size * rand(0.8, 1.2);
         this._blob(v.x + rand(-0.2, 0.2), Math.max(A.minY, v.y + R.up), v.z + rand(-0.2, 0.2), rand(-0.4, 0.4), rand(1.5, 3), rand(-0.4, 0.4), rand(R.life[0], R.life[1]), sz, sz * 0.4, R.heat, 0, 1.2, 2.2);
         // what it passed smoulders a moment
@@ -388,8 +391,25 @@ export class Ablaze {
     return true;
   }
 
-  /** A site's point this frame into site.x / y / z. */
+  /** `v`, a share `t` of the way from the rig's point `a` to `b`: where that is on the body he is drawn with (drawn/fires.js). */
+  _seen(v, a, b, t) {
+    const B = this.d.glb?.body, F = B?.worn ? B.fires : null, p = F?.off(a), q = b ? F?.off(b) : p;
+    if (!p || !q) return;
+    v.x += p.x + (q.x - p.x) * t;
+    v.y += p.y + (q.y - p.y) * t;
+    v.z += p.z + (q.z - p.z) * t;
+  }
+
+  /** A site's point this frame into site.x / y / z (and where the drake has it into rx / ry / rz). */
   _pos(s) {
+    this._own(s);
+    s.rx = s.x;
+    s.ry = s.y;
+    s.rz = s.z;
+    if (!s.horn) this._seen(s, s.a, s.b, s.t);
+  }
+
+  _own(s) {
     if (s.horn) {
       // on the horn's tip of the head it wears (heads.js HORN_TIPS), through the head's own matrix
       const hv = (this._headVis ??= this.d.object3d?.getObjectByName?.('headVis') ?? false);
@@ -452,9 +472,14 @@ export class Ablaze {
       const moved = s.has && d2 <= jump;
       s.spd = moved ? Math.sqrt(d2) / dt : 0;
       const ox = moved ? s.px : s.x, oy = moved ? s.py : s.y, oz = moved ? s.pz : s.z;
+      const ex = s.rx - s.qx, ey = s.ry - s.qy, ez = s.rz - s.qz, e2 = ex * ex + ey * ey + ez * ez;
+      s.rspd = s.has && e2 <= jump ? Math.sqrt(e2) / dt : 0;
       s.px = s.x;
       s.py = s.y;
       s.pz = s.z;
+      s.qx = s.rx;
+      s.qy = s.ry;
+      s.qz = s.rz;
       s.has = true;
       if (!(s.on > 0.01)) {
         s.acc = 0;
@@ -554,9 +579,9 @@ export class Ablaze {
     // (a few sites a frame: the tail's tip crosses a trunk in a few frames, and its sweep fells it)
     for (let i = 0; i < W.perFrame && this._tokens >= 1; i++) {
       const s = list[this._woodI++ % list.length];
-      if (!(s.on > 0.5) || s.spd < W.minSpeed || s.y > W.maxY || t - s.woodT < W.every || !Number.isFinite(s.x + s.z)) continue;
+      if (!(s.on > 0.5) || s.rspd < W.minSpeed || s.ry > W.maxY || t - s.woodT < W.every || !Number.isFinite(s.rx + s.rz)) continue;
       s.woodT = t;
-      const n = w.ignite(s.x, s.z, W.r, W.k, false);
+      const n = w.ignite(s.rx, s.rz, W.r, W.k, false);
       if (n > 0) {
         this._tokens -= 1;
         this.lit += n;
@@ -572,7 +597,7 @@ export class Ablaze {
     this._dragT = A.print.drag;
     for (const s of this.sites) {
       if (s.kind !== 'tailTip' || s.on < 0.5) continue; // (its tip: the joints before it stamped the same line)
-      if (s.y < A.print.dragY && s.spd > A.print.dragSpeed) this._print(s.x, s.z, A.print.r[0] * 0.8, A.print.life * 0.6);
+      if (s.ry < A.print.dragY && s.rspd > A.print.dragSpeed) this._print(s.rx, s.rz, A.print.r[0] * 0.8, A.print.life * 0.6);
     }
   }
 
@@ -730,7 +755,7 @@ export class Ablaze {
       const a = pts[i - 1], b = pts[i];
       const l = dist(a, b);
       if (at <= l || i === pts.length - 1) {
-        const t = l > 1e-6 ? Math.min(1, at / l) : 0;
+        const t = (v.t = l > 1e-6 ? Math.min(1, at / l) : 0);
         v.x = a.x + (b.x - a.x) * t;
         v.y = a.y + (b.y - a.y) * t;
         v.z = a.z + (b.z - a.z) * t;
@@ -738,6 +763,7 @@ export class Ablaze {
       }
       at -= l;
     }
+    v.t = 0;
     v.x = pts[0].x;
     v.y = pts[0].y;
     v.z = pts[0].z;

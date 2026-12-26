@@ -128,6 +128,10 @@ const TASKS = [
   ['dggrass', ['tests/integration/dgGrass.mjs', '.'], {}, 1],
   ['dpfloor', ['tests/integration/dpfloor.mjs', '.', 'all'], {}, 16],
   ['astrapractice', ['tests/integration/astraPractice.mjs', '.'], {}, 8],
+  // the boss practice (?bossPractice=1, dev/README.md), every boss of the registry in two parts (about 50 s each; est 1 as
+  // whiff's: dealt last, they leave the other tasks where they are)
+  ['bosspractice 1/2', ['tests/integration/bossPractice.mjs', '.', 'names,boss,dress,arena,switch,page', '1/2'], {}, 1],
+  ['bosspractice 2/2', ['tests/integration/bossPractice.mjs', '.', 'names,boss,dress,arena,switch,page', '2/2'], {}, 1],
   ['records', ['tests/integration/records.mjs', '.', 'all'], {}, 1],
   // every boss against the combat standard's floors (ADR-combat-standard)
   ['standard', ['tests/integration/standard.mjs', '.'], {}, 3],
@@ -155,12 +159,14 @@ const TASKS = [
   ['clarity 3/3', ['tests/integration/clarity.mjs', '.', 'grove,city,foundry'], {}, 1],
   ['cost', ['tests/integration/cost.mjs', '.', 'all'], {}, 24],
   ['glyphcheck', ['tests/glyphcheck.mjs', '.'], {}, 1],
+  ['namecheck', ['tests/namecheck.mjs', '.'], {}, 1],
   ['changelogcheck', ['tests/changelogcheck.mjs', '.'], {}, 1],
   ['changedcheck', ['tests/changedcheck.mjs', '.'], {}, 1],
   ['servecheck', ['tests/servecheck.mjs', '.'], {}, 1],
   ['gatecheck', ['tests/gatecheck.mjs', '.'], {}, 1],
   ['movecheck', ['tests/movecheck.mjs', '.'], {}, 1],
   ['motioncheck', ['tests/motioncheck.mjs', '.'], {}, 1],
+  ['bosslabcheck', ['tests/bosslabcheck.mjs', '.'], {}, 1],
   ['synccheck', ['tests/synccheck.mjs', '.'], {}, 5],
   ['pagecheck', ['tests/pagecheck.mjs', '.'], {}, 1],
   // the reach bar (ADR-304): every boss's blows on the hero, drawn where they land; each suite's `reachbar` on its own
@@ -177,11 +183,33 @@ const TASKS = [
   ['bossbody 1/3', ['tests/integration/bossBody.mjs', '.', 'ash,starless,ring'], {}, 1],
   ['bossbody 2/3', ['tests/integration/bossBody.mjs', '.', 'fox,grove,code'], {}, 1],
   ['bossbody 3/3', ['tests/integration/bossBody.mjs', '.', 'rest'], {}, 1],
+  // the duelists' drawn body (`?anatomy=`, ADR-boss-anatomy): the old figure to the last digit when told to copy it, the same
+  // fight frame for frame with the switch on and off, a number in every joint, every move laid out under every option of every look
+  // switch, and bars on what stands on the floor and how, in every move (est 1 as whiff's: dealt last)
+  ...[['1/3', 'ash,starless,ring'], ['2/3', 'fox,grove,code'], ['3/3', 'city,veil,foundry']].map(([n, l]) =>
+    [`anatomy fight ${n}`, ['tests/integration/anatomy.mjs', '.', 'fight,options', l], { GCD_SECS: '12', GCD_SEEDS: '3' }, 1]),
+  // (every move of every phase, twice: a boss a task. Three together took 200 - 280 s here, and CI takes twice as long: past the
+  // watchdog's least, 300 s)
+  ...['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry'].map((l) => [`anatomy twin ${l}`, ['tests/integration/anatomy.mjs', '.', 'twin,joints', l], {}, 1]),
+  ...[['1/3', 'starless,fox,grove'], ['2/3', 'ring,code,veil'], ['3/3', 'ash,city,foundry']].flatMap(([n, l]) => ['legs', 'walks'].map((k) => [`anatomy ${k} ${n}`, ['tests/integration/anatomy.mjs', '.', k, l], {}, 1])),
   // Halcyon's Backhand and his landing out of the dash (`?halBackhand=`, `?halTouch=`; ADR-hal-backhand, ADR-hal-touch), on his
   // own model: 10 - 30 s and 0.5 GB each (est 1 as whiff's: dealt last, they leave the other tasks where they are)
   ['halmotion 1/3', ['tests/integration/halMotion.mjs', '.', 'backhand'], {}, 1],
   ['halmotion 2/3', ['tests/integration/halMotion.mjs', '.', 'landing'], {}, 1],
   ['halmotion 3/3', ['tests/integration/halMotion.mjs', '.', 'fights'], {}, 1],
+  // the Hauler's drawn body (`?anatomy=`, ADR-boss-anatomy): the old figure when told to copy it, the same fight either way,
+  // and the bars on his soles, folds and joints in every move and phase and where a fight cuts him short: 25 - 45 s and 0.5 GB
+  // each (est 1 as whiff's: dealt last)
+  ['haulermotion 1/3', ['tests/integration/haulerMotion.mjs', '.', 'twin,fight'], {}, 1],
+  ['haulermotion 2/3', ['tests/integration/haulerMotion.mjs', '.', 'bars'], {}, 1],
+  ['haulermotion 3/3', ['tests/integration/haulerMotion.mjs', '.', 'cuts'], {}, 1],
+  // Vaelgrim's drawn body (`?anatomy=`, ADR-boss-anatomy), on his own sculpture: what is drawn never reaches what is fought, in a
+  // fight, in every move of every phase and with the switch thrown in the middle; switched off, nothing of it is left on him
+  ['wyrmdrawn 1/5', ['tests/integration/wyrmDrawn.mjs', '.', 'fight'], {}, 1],
+  ['wyrmdrawn 2/5', ['tests/integration/wyrmDrawn.mjs', '.', 'switch,safe'], {}, 1],
+  ...[1, 2, 3].map((ph) => [`wyrmdrawn ${ph + 2}/5`, ['tests/integration/wyrmDrawn.mjs', '.', 'moves'], { GCD_PHASES: String(ph) }, 1]),
+  // what hangs on the duelists' drawn bodies: a number in every point, off the floor, no longer than it is cut, gone with the switch
+  ...[['1/3', 'ash,starless,ring'], ['2/3', 'fox,grove,code'], ['3/3', 'city,veil,foundry']].map(([n, l]) => [`cloth ${n}`, ['tests/integration/cloth.mjs', '.', l], {}, 1]),
   // what one frame leaves for the browser to clean up, counted over a fight (tests/garbage-baseline.json; ADR-206): about 10 s
   // here, two processes side by side (est 1 as whiff's and last in this list: it leaves the other tasks where they are)
   ['garbage', ['tests/integration/garbage.mjs', '.', 'all'], {}, 1],
@@ -216,8 +244,9 @@ const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infini
 // The order a share runs its tasks in: by est, except where the real seconds differ on purpose (whiff's est is 1:
 // see TASKS); run last, its seconds are the share's tail. 220 s until 2026-11; past 300 s on CI by 2026-12-01
 // (ten levels, the False Saint's the slowest), which the hang watchdog below reads, so keep it honest.
-// (bossbody: 60 - 110 s here, 0.9 GB; clarity: 75, 0.6 GB; CI takes about twice as long, too near the watchdog's least, 300 s)
-const RUN_SECS = { whiff: 340, 'bossbody 1/3': 200, 'bossbody 2/3': 170, 'bossbody 3/3': 170, 'clarity 1/3': 170, 'clarity 2/3': 170, 'clarity 3/3': 170 };
+// (bossbody: 60 - 110 s here, 0.9 GB; clarity: 75, 0.6 GB; bosspractice: 100, 2 GB; anatomy legs: 110, twin: 50 - 100; CI takes
+// about twice as long, too near the watchdog's least, 300 s)
+const RUN_SECS = { whiff: 340, 'bossbody 1/3': 200, 'bossbody 2/3': 170, 'bossbody 3/3': 170, 'clarity 1/3': 170, 'clarity 2/3': 170, 'clarity 3/3': 170, 'bosspractice 1/2': 200, 'bosspractice 2/2': 200, 'anatomy legs 1/3': 220, 'anatomy legs 2/3': 220, 'anatomy legs 3/3': 220, 'anatomy twin ash': 180, 'anatomy twin starless': 200, 'anatomy twin ring': 200, 'anatomy twin code': 200, 'anatomy twin foundry': 180 };
 
 // --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share (PEAK_GB)
 function deal(n) {

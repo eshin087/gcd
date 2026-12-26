@@ -1,5 +1,5 @@
-import {library,reviewRoute,playlists,markedFrame} from './library.js';
-import {copyText,pickLabels,pickKeyFor,decisionDetails,noteKeyFor,decisionText,takeLabel,packetFor,downloadFeedback} from './reviewTools.js';
+import {library,reviewRoute,reviewLists,markedFrame} from './library.js';
+import {copyText,pickLabels,pickWords,pickKeyFor,decisionDetails,noteKeyFor,decisionText,takeLabel,packetFor,downloadFeedback} from './reviewTools.js';
 const $=id=>document.getElementById(id);
 const url=(t,stop=false,phase=t.phase??'all')=>{
   const q=new URLSearchParams({reel:'1',take:t.name,phase});
@@ -34,8 +34,9 @@ function playLinks(game){
 // feedback is listed here. No playback timestamps or storage values are sent.
 function feedback(lib){
   let rows=[];
+  const words=pickWords(lib);
   const output=()=>packetFor(lib.title,rows.map(({t,pick,note,detail})=>
-    [takeLabel(t),[decisionText(pick,detail),note].filter(Boolean).join('\n')]));
+    [takeLabel(t),[decisionText(pick,detail,words),note].filter(Boolean).join('\n')]));
   function show(){
     const key=$('filter').value;
     const list=rows.filter(row=>key==='all'||row.pick===key||(key==='notes'&&row.note));
@@ -44,7 +45,7 @@ function feedback(lib){
       a.href=url(t);
       a.textContent=t.title;
       a.dataset.pick=pick;
-      label.textContent=pick?decisionText(pick,detail):'Note';
+      label.textContent=pick?decisionText(pick,detail,words):'Note';
       a.append(label);
       if(note){
         const body=document.createElement('small');
@@ -94,8 +95,25 @@ function feedback(lib){
   };
 }
 
+// A review that names its versions and decisions uses those names here too.
+function nameThings(lib){
+  const words=pickWords(lib);
+  for(const el of [...$('filter').options,...document.querySelectorAll('[data-word]')]){
+    const key=el.dataset.word??el.value;
+    if(Object.hasOwn(words,key))el.textContent=words[key];
+  }
+  if(!lib.labels)return;
+  const [before,after]=lib.labels;
+  document.querySelector('.pair .amber').textContent='● \u00a0'+before;
+  document.querySelector('.pair .mint').textContent='● \u00a0'+after;
+  $('versionLabel').textContent='Version';
+  $('trial').textContent='Play '+after+' ↗';
+  $('original').textContent='Play '+before+' ↗';
+}
+
 async function boot(){
   const lib=await library(true);
+  nameThings(lib);
   $('edition').textContent=lib.round;
   $('source').textContent=lib.source??'Local review';
   $('about').textContent=lib.intro??$('about').textContent;
@@ -108,7 +126,7 @@ async function boot(){
   $('playLink').hidden=$('game').hidden;
   const refreshFeedback=feedback(lib);
   const reviews=[];
-  const sections=[...(lib.phases??[{id:'all',title:lib.title}]),...playlists(lib)];
+  const sections=reviewLists(lib,lib.phases??[{id:'all',title:lib.title}]);
   for(const item of sections){
     const all=item.entries??lib.takes.filter(t=>(t.phase??'all')===item.id);
     if(!all.length)continue;

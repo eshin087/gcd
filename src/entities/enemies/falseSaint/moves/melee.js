@@ -502,7 +502,8 @@ export class FsMelee {
       p.yaw = Math.atan2(-fx, -fz);
       if (p.kb) p.kb.x = p.kb.z = 0;
       d.handPoint?.('R', this._v);
-      d.fx?.chainLash?.(this._v.x, this._v.y, this._v.z, pos.x, 1.1, pos.z, 1, 0);
+      const S = d.seenAt?.('handR', this._v) ?? this._v;
+      d.fx?.chainLash?.(S.x, S.y, S.z, pos.x, 1.1, pos.z, 1, 0);
       if (a.t >= b.impact) this._reelHit(b);
       return;
     }
@@ -592,7 +593,8 @@ export class FsMelee {
     d.handPoint?.('R', this._v);
     const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), r = L * k;
     // (the lash whips: its tip falls from the hand's height to the hero's chest as it reaches)
-    d.fx?.chainLash?.(this._v.x, this._v.y, this._v.z, this._v.x + fx * r, 1.0 + 0.2 * (1 - k), this._v.z + fz * r, k, u < 1 ? 1 : 0);
+    const S = d.seenAt?.('handR', this._v) ?? this._v;
+    d.fx?.chainLash?.(S.x, S.y, S.z, this._v.x + fx * r, 1.0 + 0.2 * (1 - k), this._v.z + fz * r, k, u < 1 ? 1 : 0);
   }
 
   /** The thrown hero reaches the piece he was thrown at (or his slide dies against it): it takes the slam

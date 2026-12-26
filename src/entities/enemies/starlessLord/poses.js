@@ -2,6 +2,7 @@ import { P, v3, to3 } from '../../player/anim.js';
 import { DIM } from '../../player/model.js';
 import { clamp, lerp } from '../../../core/math.js';
 import { createDuelPoses, setSw } from '../duelist/poses.js';
+import { glideLife } from '../duelist/walk.js';
 import { refMove } from './refLook.js';
 
 // The Starless Lord's four guard stances, one per blade form, the pose functions built round each
@@ -148,4 +149,5 @@ export function glidePose(p, A) {
     o.az = C.lsw[0] - 0.03 * sway;
     o.el = C.lsw[1] + 0.02 * bob;
   }
+  if (A.pieces?.walk) glideLife(p, A);
 }

@@ -119,7 +119,7 @@ function whiskers(s, p, u, heat, tone, side, seed) {
 }
 function collar(s, d, u, hot, down = false) {
   if (u <= 0 || u >= 1) return;
-  const chain = d.rig.neck.p,
+  const chain = d.glb?.body?.worn ? d.glb.body.fires.chain : d.rig.neck.p, // (the drawn neck's own joints: ?anatomy=wyrm)
     p = d.rig.pt;
   const m = chain.length - 1;
   for (let j = 0; j < s.count(7, 3) && s.left; j++) {

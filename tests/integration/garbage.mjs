@@ -45,7 +45,7 @@ const assert = (c, m) => {
 };
 
 // ---------------------------------------------------------------- the fight
-/** `frame(i)` steps frame i: the simulation, the hero's drawn pose, his pose put back. */
+/** `frame(i)` steps frame i: the simulation, the boss's drawn body, the hero's drawn pose, his pose put back. */
 async function fight() {
   globalThis.location = new URL('http://localhost/'); // (before any import: the page's own defaults)
   const { makeHarness, DT } = await import('./moveHarness.mjs');
@@ -74,7 +74,9 @@ async function fight() {
   const frame = (i) => {
     orders[i % FRAMES]?.();
     game.mouseGround.set(boss.position.x, 0, boss.position.z);
+    boss.stepBegin?.(); // (the body he is drawn with, stepped round the fight's as in the page: duelist/drawnBody.js)
     G.tick(DT);
+    boss.stepEnd?.();
     hero.rig.root.updateMatrixWorld(true);
     try {
       view.present();

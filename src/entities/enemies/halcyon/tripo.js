@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { anatomy } from '../duelist/anatomy.js';
 import { STORE_BUILD } from '../../../core/build.js';
 import { ellipsoidGeometry } from '../../../render/glyphGeometry.js';
 import { registerItem } from '../../player/gear/index.js';
@@ -7,6 +8,7 @@ import { buildFreeHand } from '../../player/gear/hands.js';
 import { mergeGeometries, gripFist } from '../../player/heroGeo.js';
 import { halGoldOf } from './look.js';
 import { REF_CAPE } from './refGear.js';
+import { palms } from './palms.js';
 
 // HALCYON FROM THE TRIPO MODEL (`?halModel=tripo`; ADR-hal-tripo). The owner, 2026-12-05: new Tripo AI models for the
 // bosses, "use the new rigging and animation, make the existing attacks and moveset look good on the new model". The
@@ -165,8 +167,9 @@ export class HalSkin {
       }
     }
     for (const p of this.parts) {
-      const P = p.geo.attributes.position.array, N = p.geo.attributes.normal.array, src = p.src, rn = p.restN;
+      const P = p.geo.attributes.position.array, N = p.geo.attributes.normal.array, src = p.src, rn = p.restN, skip = p.skip;
       for (let v = 0, v3 = 0; v < src.length; v++, v3 += 3) {
+        if (skip && skip[v]) continue; // (duelist/drawnCloth.js hangs it)
         const i = src[v], x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2];
         const M = one[i] >= 0 ? S : B, b = one[i] >= 0 ? one[i] * 12 : i * 12;
         P[v3] = M[b] * x + M[b + 1] * y + M[b + 2] * z + M[b + 3];
@@ -180,6 +183,7 @@ export class HalSkin {
       p.geo.attributes.position.needsUpdate = true;
       p.geo.attributes.normal.needsUpdate = true;
     }
+    this.over?.lay();
     this.frames++;
   }
 }
@@ -312,20 +316,24 @@ function buildBody(ctx) {
     if (across.length) cloth.needsUpdate = true;
     skin.mended = on;
   };
+  // (`?anatomy=poses`) and the cape's strips off his elbows
+  let strips = null;
+  skin.free = false;
+  skin.loose = (on) => {
+    strips ??= capeStrips(parts, rest, J8, W8, C8, isArm);
+    for (const [i, c] of strips) weigh(i, on ? c : C8[i] / 255);
+    if (skin.mended) for (const i of boots) weigh(i, 0);
+    skin.pack();
+    skin.free = on;
+  };
   skin.update();
   root.userData.halSkin = skin;
   return { streamers: [cape.S], keep };
 }
 
-/**
- * The skin vertices of his boots' loose pieces (the model is ~1,850 pieces joined by nothing but their skin): a piece no part
- * of which is higher than `BOOT` m, with a vertex that is a leg's for the most part (the cape's own hem has none). The bake
- * read some of the cuffs' as cape (they lie far enough from their bone): half on the leg and half on the cape's hem, such a
- * piece stretched into a blade up to 0.9 m long whenever the two parted.
- */
-const BOOT = 0.3;
-function bootPieces(parts, rest, J8, W8, C8, isLeg) {
-  const n = rest.length / 3, up = new Int32Array(n).map((_, i) => i);
+/** Which loose piece of the model a skin vertex is of (the same number for all of one piece). */
+function piecesOf(parts, n) {
+  const up = new Int32Array(n).map((_, i) => i);
   const top = (i) => {
     while (up[i] !== i) i = up[i] = up[up[i]];
     return i;
@@ -338,6 +346,49 @@ function bootPieces(parts, rest, J8, W8, C8, isLeg) {
       up[top(src[ix[t + 2]])] = a;
     }
   }
+  return top;
+}
+
+/**
+ * His cape and his sleeves told apart: the bake gave what lies near an arm to the arm, so a strip of the cape went with his elbow
+ * at one end and with the sheet at the other, a web between them whenever he folded an arm or drew it back, and a sleeve's own
+ * trim hung a little on the cape. By whole pieces: one that comes down past `low` m and is all cape somewhere is cape from under
+ * his mantle down (`top`: m, all .. none); one of a sleeve (under `mantle` m, the arm's for the most part) is the arm's alone.
+ * [vertex, its share of the cape]
+ */
+const STRIP = { low: 1.1, top: [1.3, 1.46], mantle: 1.42 };
+function capeStrips(parts, rest, J8, W8, C8, isArm) {
+  const n = rest.length / 3, top = piecesOf(parts, n), G = new Map(), out = [], suit = new Uint8Array(n);
+  for (const { src, mat } of parts) if (mat === 'suit') for (const i of src) suit[i] = 1;
+  for (let i = 0; i < n; i++) {
+    const g = top(i), q = G.get(g) ?? G.set(g, { n: 0, lo: 9, hi: -9, most: 0, c: 0, arm: 0, suit: 0 }).get(g), y = rest[i * 3 + 1];
+    q.n++;
+    q.lo = Math.min(q.lo, y);
+    q.hi = Math.max(q.hi, y);
+    q.most = Math.max(q.most, C8[i]);
+    q.c += C8[i] / 255;
+    q.suit |= suit[i];
+    for (let k = 0; k < 4; k++) if (isArm[J8[i * 4 + k]]) q.arm += W8[i * 4 + k] / 255;
+  }
+  for (let i = 0; i < n; i++) {
+    const q = G.get(top(i));
+    const sleeve = q.arm > 0.5 * q.n && q.hi < STRIP.mantle && q.lo > 0.75;
+    if (sleeve && q.most < 140 && (q.suit || q.c < 0.12 * q.n)) {
+      if (C8[i]) out.push([i, 0]);
+    } else if (sleeve || (q.lo < STRIP.low && q.most > 240)) out.push([i, Math.max(C8[i] / 255, 1 - smooth(STRIP.top[0], STRIP.top[1], rest[i * 3 + 1]))]);
+  }
+  return out;
+}
+
+/**
+ * The skin vertices of his boots' loose pieces (the model is ~1,850 pieces joined by nothing but their skin): a piece no part
+ * of which is higher than `BOOT` m, with a vertex that is a leg's for the most part (the cape's own hem has none). The bake
+ * read some of the cuffs' as cape (they lie far enough from their bone): half on the leg and half on the cape's hem, such a
+ * piece stretched into a blade up to 0.9 m long whenever the two parted.
+ */
+const BOOT = 0.3;
+function bootPieces(parts, rest, J8, W8, C8, isLeg) {
+  const n = rest.length / 3, top = piecesOf(parts, n);
   const high = new Float32Array(n), leg = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const g = top(i);
@@ -422,10 +473,11 @@ function buildHands(ctx) {
   const { arms, sword, M, mesh, BODY, DIM } = ctx;
   const HK = BODY.hand * 0.9;
   const F = gripFist(HK);
-  mesh(sword, mergeGeometries([F.fingers, F.thumb, F.ridge]), M.skin);
+  const fist = mesh(sword, mergeGeometries([F.fingers, F.thumb, F.ridge]), M.skin);
   mesh(arms.R.fore, ellipsoidGeometry(0.036 * HK, 0.04 * HK, 0.04 * HK, { widthSegs: 10, heightSegs: 6 }), M.skin, 0, -DIM.foreArm + 0.02, 0.004);
   const free = buildFreeHand(ctx, M.skin);
-  return { offHand: free.offHand, keep: [...free.keep] };
+  // (`?anatomy=`: a hand that opens, for the body that is drawn: palms.js)
+  return { offHand: free.offHand, keep: anatomy().any ? [...free.keep, ...palms(ctx, fist, free.offHand.open)] : [...free.keep] };
 }
 
 export const HAL_TRIPO_ITEMS = [
@@ -446,8 +498,10 @@ export function skinHalcyon(d) {
   const sk = d?.rig?.root?.userData?.halSkin;
   if (!sk) return;
   // (`?halTouch=a|b`, `?halBackhand=a|b`: his boots and his cape whole; ADR-hal-touch)
-  const mend = lookOf('halTouch', '0') !== '0' || lookOf('halBackhand', '0') !== '0';
-  if (mend !== sk.mended) sk.mend(mend);
+  const mend = !!sk.over || lookOf('halTouch', '0') !== '0' || lookOf('halBackhand', '0') !== '0';
+  if (mend !== sk.mended) sk.mend(mend), (sk.free = false);
+  const free = !!sk.over || !!(d.drawn?.on && d.drawn.B.pieces?.poses);
+  if (free !== sk.free) sk.loose(free);
   sk.root.updateMatrixWorld(true);
   sk.update();
 }

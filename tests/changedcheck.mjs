@@ -49,19 +49,19 @@ const expect = (files, want) => {
   const got = names(pickOf(files));
   if (got !== want) fail(`pick for ${files.join(' + ')}: got ${got}, want ${want}`);
 };
-expect(['src/entities/enemies/halcyon/halcyon.js'], 'bossbody,bossmotion,changelogcheck,city,clarity,cost,glyphcheck,halmotion,standard,whiff');
-expect(['src/entities/enemies/ashDisciple/disciple.js'], 'bossbody,bossmotion,changelogcheck,clarity,cost,duel,garbage,glyphcheck,standard,whiff');
+expect(['src/entities/enemies/halcyon/halcyon.js'], 'anatomy,bossbody,bossmotion,changelogcheck,city,clarity,cloth,cost,glyphcheck,halmotion,namecheck,standard,whiff');
+expect(['src/entities/enemies/ashDisciple/disciple.js'], 'anatomy,bossbody,bossmotion,changelogcheck,clarity,cloth,cost,duel,garbage,glyphcheck,namecheck,standard,whiff');
 expect(['tests/garbage-baseline.json'], 'changelogcheck,garbage');
 expect(['docs/DEVLOG.md', 'CHANGELOG.md'], 'changelogcheck');
 expect(['changes/2026-11-30-a.md', 'docs/devlog/2026-11-30-a.md', 'docs/adr/a.md', 'docs/roadmap/2026-11-30-a.md'], 'changelogcheck');
-expect(['scripts/history.mjs'], 'changelogcheck,pagecheck,servecheck');
-expect(['scripts/gcd-sync.mjs', '.claude/settings.json', '.codex/hooks.json'], 'changelogcheck,synccheck');
-expect(['src/levels/veil.js', 'tests/integration/veil.mjs'], 'changelogcheck,cost,glyphcheck,veil,veil pace,veil reach,world');
-expect(['src/world/life/wind.js'], 'changelogcheck,cost,glyphcheck,life');
+expect(['scripts/history.mjs'], 'changelogcheck,namecheck,pagecheck,servecheck');
+expect(['scripts/gcd-sync.mjs', '.claude/settings.json', '.codex/hooks.json'], 'changelogcheck,namecheck,synccheck');
+expect(['src/levels/veil.js', 'tests/integration/veil.mjs'], 'changelogcheck,cost,glyphcheck,namecheck,veil,veil pace,veil reach,world');
+expect(['src/world/life/wind.js'], 'changelogcheck,cost,glyphcheck,life,namecheck');
 expect(['src/combat/rules.js'], ALL);
 expect(['src/entities/player/player.js'], ALL);
 expect(['tests/run.mjs'], ALL);
-expect(['tests/integration/swordAudit.mjs'], 'changelogcheck,duel,duel reach,lord,lord fxlooks,lord fxlooks a,lord fxlooks b,lord fxlooks ship,lord pace,lord reach');
+expect(['tests/integration/swordAudit.mjs'], 'changelogcheck,duel,duel reach,lord,lord fxlooks,lord fxlooks a,lord fxlooks b,lord fxlooks ship,lord pace,lord reach,namecheck');
 expect(['src/levels/index.js'], ALL);
 expect([], '');
 

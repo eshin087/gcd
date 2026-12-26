@@ -26,6 +26,8 @@ import { bossMotionOn, BOSS_MOTION, bossAnimOpts } from './bossMotion.js';
 import { slamStart } from './slam.js';
 import { weightDef, PARRY_WEIGHT } from '../../../combat/parryWeight.js';
 import { LimbMemory, limbMemoryOn, RELEASE } from './limbMemory.js';
+import { anatomy } from './anatomy.js';
+import { DrawnBody } from './drawnBody.js';
 
 // A duelist: a human boss on the hero's skeleton and animator (the Ash Disciple; the Starless Lord).
 // It fills a level's boss slot (game.dragon === game.boss) and offers the Dragon contract's surface
@@ -159,6 +161,9 @@ export class Duelist {
     // the body behind his blows and in his holds (`?bossBody=`, bossBody.js): a drawn layer over the pose too, under
     // the reaction's
     this.bossBody = new BossBody(this);
+    // the body he is drawn with, another than the one the fight is played on (`?anatomy=`, drawnBody.js; made and put on by
+    // stepBegin: never in a headless suite)
+    this.drawn = null;
     this.fx = this._makeFx();
     this.brain = this._makeBrain();
 
@@ -999,6 +1004,7 @@ export class Duelist {
 
   /** Pose him at clip time t, now (no time passes): the blade's drawn points follow. */
   _poseAt(t) {
+    this.drawn?.off();
     const pl = this.pilot;
     pl.stateT = pl.animT = Math.max(0, t);
     pl.yaw = this.yaw;
@@ -1041,6 +1047,7 @@ export class Duelist {
   }
 
   reset() {
+    this.drawn?.off();
     const S = CONFIG.world.dragonSleep ?? { x: 0, z: 0, yaw: 0 };
     this.position.set(fin(S.x), 0, fin(S.z));
     this.yaw = fin(S.yaw);
@@ -1071,6 +1078,7 @@ export class Duelist {
     this.emitPosture(true);
     // (one short step, not zero: the waiting clip's cross-fade from the reset pose completes now)
     this._animate(0.02);
+    this.drawn?.live();
   }
 
   update(dt) {
@@ -1082,6 +1090,10 @@ export class Duelist {
     this.brain.update(dt);
     this._shudder();
     this._animate(dt);
+    if (this.drawn) {
+      this._fromPose(dt, this.brain.act);
+      this.drawn.put(dt);
+    }
     this.brain.afterPose(dt);
     this.fx.update(dt, this);
     this._materials(dt);
@@ -1223,7 +1235,10 @@ export class Duelist {
     if (!this.broken) this._streakSet(this.streak + 1); // a strike turned: his streak counts one more
     const what = this.broken ? 'armor' : this.brain.onGuarded(heavy, this._wardFor(p));
     const deflect = what === 'deflect';
-    if (what !== 'armor' && this.mode === 'react') this._animate(1 / 120);
+    if (what !== 'armor' && this.mode === 'react') {
+      this._animate(1 / 120);
+      this.drawn?.live();
+    }
     // (CONTACT, ?contact=a: the hero's swing is shown where his steel meets this guard, and the guard is
     // nudged onto it, before the crossing is read)
     if (what !== 'armor' && p?._cutContact?.(this, 0, 0, 0, heavy, true)) this._wardOnto(p);
@@ -1313,7 +1328,7 @@ export class Duelist {
     if (!p?.takeHit || p.alive === false) return RESULT.IGNORED;
     if (this.mode === 'dying' || this.mode === 'dead') return RESULT.IGNORED;
     const tell = o.tell ?? TELL.NORMAL;
-    const def = tellDefaults(tell);
+    const def = tellDefaults(tell), worn = !!this.drawn?.on;
     let r;
     try {
       r = p.takeHit({
@@ -1350,6 +1365,8 @@ export class Duelist {
       console.error('[disciple] player.takeHit failed', err);
       return RESULT.IGNORED;
     }
+    // (what he threw lands in the world's step, after his own: the hero reads the fight's body for it, and the frame would show that one)
+    if (worn) this.stepEnd();
     if (r === RESULT.CLASHED) this.onClashed({ tell, beat: o.beat ?? null });
     if (r === RESULT.PARRIED) {
       if (o.crescent || o.projectile) {
@@ -1361,8 +1378,51 @@ export class Duelist {
     return r ?? RESULT.IGNORED;
   }
 
+  // ---------------------------------------------------------------- the body he is drawn with (drawnBody.js)
+  /** First thing in a step (main.js): the hero, the flow and the Lab find the body the fight is played on. */
+  stepBegin() {
+    const on = anatomy().body;
+    if (on) (this.drawn ??= new DrawnBody(this)).off();
+    else if (this.drawn) {
+      this.drawn.dispose();
+      this.drawn = null;
+    }
+  }
+
+  /** Last thing in a step: he is seen in the body he is drawn with, also in a step he did not live (a full freeze). */
+  stepEnd() {
+    const D = this.drawn;
+    if (!D || D.on) return;
+    if (D.due) D.put();
+    else D.wear();
+  }
+
+  /** What the fight itself takes off his pose once he has it, on the body it is played on (a beam's root, a load's place). */
+  _fromPose() {}
+  /** What a kit poses between his animator and his body's layers: a scabbard in the free hand, an off-hand blade. */
+  _poseParts() {}
+  /** ... after them, his drawn points read (guns on their line of fire), and that taken off again before the next pose. */
+  _poseLate() {}
+  _poseUndo() {}
+  /** What his look turns on him after the pose (a model's own walk, a gaze), on the body the fight is played on: the drawn
+   *  one gets it from his `dress`. */
+  _poseLook() {}
+  /** More joints a pose writes: `add(node)`. */
+  _drawnNodes() {}
+  /** What the drawn body's animator needs of his kit (a model's clips laid over it: `D.B`, on `D.view` and `D.pilot`), and the
+   *  fields of his that are its own while it is on him: { field: value }. */
+  _drawnKit() {
+    return null;
+  }
+  /** The same thing done to each of his animators. */
+  eachAnim(fn) {
+    fn(this.anim);
+    if (this.drawn) fn(this.drawn.B);
+  }
+
   // ---------------------------------------------------------------- frame
   _animate(dt) {
+    this.drawn?.owe(dt);
     const pl = this.pilot, b = this.brain;
     this.hitReact.restore(); // (last frame's drawn reaction off the joints: the animator poses the body)
     this.bossBody.restore();
@@ -1400,7 +1460,7 @@ export class Duelist {
     this.anim.elbowAhead = bossMotionOn() ? BOSS_MOTION.elbowAhead : 0;
     this.anim.neckMax = bossMotionOn() ? BOSS_MOTION.neckMax : 0;
     this.anim.kneeRate = bossMotionOn() ? BOSS_MOTION.kneeRate : 0;
-    const visual = this.game?.visualStep !== false;
+    const visual = this.game?.visualStep !== false && !this.drawn; // (his cloth hangs on the body that is drawn)
     this.bossBody.before(dt); // (_reachStep may have posed him; `?bossBody=turn`: the body comes round after the root)
     // (?limbs=a, limbMemory.js: while a blow is held at its contact, the frame's time and what his limbs remember belong
     // to the held pose, the one drawn; the clip's own pose underneath is only tried out, for the gameplay points. His
@@ -1507,6 +1567,17 @@ export class Duelist {
     if (part === 'feet') return out.set(this.position.x, 0.6, this.position.z);
     if (this._tipOk) return out.copy(this._tip);
     return out.set(this.position.x, 1.3, this.position.z);
+  }
+
+  /** The same where the fight has it, for what is asked between two steps and strikes the world (a black blow's crater,
+   *  combat/blackImpact.js): the body he is drawn with is on him then, and which stones break is not its to say. */
+  fightPoint(part, out) {
+    const D = this.drawn;
+    if (!D?.on) return this.tellPoint(part, out);
+    D.off();
+    this.tellPoint(part, out);
+    D.wear();
+    return out;
   }
 
   _materials(dt) {

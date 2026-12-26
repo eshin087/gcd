@@ -614,7 +614,8 @@ export class Player {
     // (CONTACT, ?contact=a: the blow is posed where it meets his body, the hurt drawn there)
     const met = this._strikeMet(attacker, big || tell === TELL.BLUE, false, this._v) || (hit.melee === true && this._pointMet(hit.point, hasSrc ? sx : NaN, hasSrc ? sz : NaN, this._v));
     if (!met) this.getChestPos(this._v, true);
-    this.fx.hurt(this._v.x, this._v.y, this._v.z, nx, nz, big);
+    const at = this._drawnMeet(attacker);
+    this.fx.hurt(at.x, at.y, at.z, nx, nz, big);
     if (hit.steel && !hit.bullet && !knockdown && attacker === this.game.dragon) this.game.duelContact?.hit(this, nx, nz, big);
     if (met) this._reactTo(this._v, this.struck, nx, nz, big || tell === TELL.BLUE);
     this._emit('player:hurt', { damage: dmg, kind, hp: this.hp });
@@ -1726,6 +1727,12 @@ export class Player {
     return true;
   }
 
+  /** Where the blow that has just met him at this._v is drawn to meet him (a duelist drawn on a clip clock of his own:
+   *  duelist/drawnClock.js); this._v when there is none. For the effects only. */
+  _drawnMeet(att) {
+    return att?.drawn?.touch?.((this._cAt ??= new THREE.Vector3())) ?? this._v;
+  }
+
   /** CONTACT: his body answers the blow that met it at `pt` (drawn) on `limb` (ContactBody's part), pushed
    *  along (nx, nz), its steel travelling this._cutTv (_strikeMet). Drawn only (HitReact). */
   _reactTo(pt, limb, nx, nz, heavy) {
@@ -2035,7 +2042,8 @@ export class Player {
     } else {
       this.recoil = heavy ? 1 : 0.7;
       if (heavy) this.blockStunT = TUNE.blockStun;
-      crossingFx(g, this._blowBy, 'guard', this._v.x, this._v.y, this._v.z, null,
+      const at = this._drawnMeet(this._blowBy);
+      crossingFx(g, this._blowBy, 'guard', at.x, at.y, at.z, null,
         (x, y, z) => this.fx.block(x, y, z, nx, nz, heavy));
       g.shake?.(heavy ? 0.28 : 0.14);
       this._hitstop(heavy ? 0.07 : 0.04);

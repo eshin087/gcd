@@ -33,7 +33,7 @@ export function reviewHash(page){
 
 export function checkTemplate(compareShared=true){
   const live=['app.js','index.html','reviewTools.js','portable.js'].map(file=>read(resolve(root,file)));
-  assert.equal(digest(JSON.stringify(live)),'0cb8e56e8af3714fb5b2109f6fddb526e948acfb47bce4e439fb8b769cd94308','Live controls changed. Check both players and update the pin.');
+  assert.equal(digest(JSON.stringify(live)),'1b810fdf9b9c5e409333020545de341905d57bb9d7e93ca0a469542d7ad31c1e','Live controls changed. Check both players and update the pin.');
   const shell=read(resolve(root,'portable.html'));
   assert.equal(digest(shell),'873a7bfdbedde2639fde2001b2c5b5701a66590657b57f79660d06693fa29e8e','Unexpected Motion Lab interface. Review changes and update the pin.');
   assert.equal(digest(stripExample(shell)),digest(shell),'Remove private example data');

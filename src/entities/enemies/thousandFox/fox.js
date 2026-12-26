@@ -18,7 +18,9 @@ import { FoxFx } from './fx.js';
 import { FoxHowl } from './beam.js';
 import { MOTION_FIX } from '../duelist/heldTells.js';
 import { lookOf } from '../duelist/lookSwitch.js';
-import { installTripo } from './tripo.js';
+import { installTripo, overTripo } from './tripo.js';
+import { anatomy } from '../duelist/anatomy.js';
+import { handsOf, hisHands } from './hands.js';
 
 // Wen Yao, the Thousand-Body Fox: the boss of the Foxfire Terrace (`?level=fox`; ADR-147). A masked dao
 // swordsman on the shared duelist engine (duelist/duelist.js: the body, the contract, the guard, posture,
@@ -100,6 +102,7 @@ export class ThousandFox extends Duelist {
     super(game, FOX_KIT);
     // (`?foxModel=tripo`: the model's own clips over his animator's pose; tripo.js. None without the switch)
     installTripo(this.anim, this.rig, this.pilot, this);
+    this.hands = handsOf(this.rig); // (hands.js: null but on a page loaded with `?anatomy=poses`)
     const C = this.fx?.crescents;
     while (C && C.length < CRESCENT_POOL) C.push({ alive: false, x: 0, z: 0, dx: 0, dz: 1, age: 0, flashed: -1, done: false, tell: TELL.NORMAL, damage: 0, kb: 0, attack: '' });
   }
@@ -536,6 +539,24 @@ export class ThousandFox extends Duelist {
     this._partPrev = part;
     this._tipOk = ok;
     this._ptsOk = ok;
+  }
+
+  /** The body he is drawn with (duelist/drawnBody.js) wears the model's clips too, and has hands. */
+  _drawnKit(D) {
+    overTripo(D, this);
+    return null;
+  }
+  stepBegin() {
+    super.stepBegin();
+    this.clones.stepBegin();
+    this.hands?.show(anatomy().poses);
+  }
+  stepEnd() {
+    super.stepEnd();
+    this.clones.stepEnd();
+  }
+  _poseLate(dt) {
+    this.hands?.pose(hisHands(this), dt, this.object3d.rotation.y);
   }
 
   /** Posed at clip time t now (parryContact steps the pose back along the strike): the striking limb. */

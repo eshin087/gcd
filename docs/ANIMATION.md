@@ -277,6 +277,68 @@ snaps. Check your reading against their eye early, with a film of what you think
   - **How to measure it.** Read the joints at the drawn size: with `d.lean.on = false` the body is read at size 1 and a foot that
     stands still seems to creep. Compare the feet with where the move itself puts them, not only with today's frame: in the
     leaps today's feet were the ones 20 - 35 cm off. With the hero in reach the contact hold hides the follow-through: put him out of reach.
+- *The bosses drawn on a body of their own* (2026-12-24, ADR-boss-anatomy; all eleven, 449 moves filmed from five sides and measured; `?anatomy=a`, the owner's
+  pick, 2026-12-25): what a small layer on the shipped pose could not mend, and why.
+  - **The fight reads the pose, so a better pose is another fight.** Hurt spheres are joints, shots leave hands, a thrown blade flies home to one, a black
+    blow's crater lies under one. Pose him twice: the old way for the fight, the new way for the eye (`duelist/drawnBody.js`). To find what reads
+    the wrong one, draw him a metre beside himself and play the same fight (`parity.mjs --aside=1`): a few centimetres hide it for minutes.
+  - **A blow met the hero before the fight told it,** 0.05 - 0.1 s, was taken back and struck again. Let the drawn clock fall behind while he is cocked,
+    where nothing moves, by just what the blade would be early.
+  - **The overlap, in the form that was missing:** hips lead 0.075 s, chest 0.04, the striking hand on its own path in his ROOT's frame and not in the
+    chest's, all of them on the clip's moment 0.055 s before the contact (`trunk.js`).
+  - **A knee points where its foot points.** Measured against the foot, not the hip: over 35 degrees off it reads broken, however small he is on
+    screen. It was the most common fault of all (20 % of the time a foot stood).
+  - **A leg that does not reach: bring the hips down, then after the foot.** Never cut the leg short of the floor and never slide the foot to him.
+  - **A kneecap looks forward out of the hip, whatever the foot does.** Solved from the hip to the ankle alone, a thigh lifted near the level turned its knee
+    to the back, and a shin stood straight up out of it. Give the knee a side to be on (his front), and turn the foot to it.
+  - **The foot he leans on stays down.** A step planned by the clock lifted the front foot out of a low lunge, with all of him over it. First the weight goes, then
+    the foot; and a foot left behind in a rush trails on its toes, it does not fold up onto its own shin.
+  - **A leg that struck comes back no faster than a leg does** (about 11 m/s of his own size), folded at the knee first: read off the next key it was on the
+    floor in one frame, 113 times in 168 kicks.
+  - **A blow lands with the arm out.** The pose held in the freeze is the one the player sees, and at nearly every contact the elbow was bent to 105 - 125 degrees, because the
+    clock stopped the blow where it first touched him. Stand the shoulders back by what the arm lacks, let it open to where an arm is out (about 145 - 155 degrees),
+    and count as the blow's own way only its last fast stretch: a whip in the wind-up is not yet the strike.
+  - **An upper arm goes no further back than a shoulder lets it:** about 45 degrees behind the chest at shoulder height, 60 hanging. Past that he turns his chest, or the arm hangs.
+  - **A free hand lies on a thigh, not in it.** The rule that keeps it out of his ribs and face holds for his legs too, once he kneels.
+  - **Two clocks in one body show at the landing.** His root came down by the fight's clock and his legs by the drawn one: he stood through the freeze 3 - 6 cm over the floor.
+  - **Wind up on the side the cut comes from.** A tell held on the other side made the blade cross him in two frames. The pose a player has learned as a
+    warning stays; the way into the cut goes round, not through.
+  - **A kick is a standing leg first:** weight over it, knee up (the chamber), then the shin. A leg swung from the hip reads as a gate.
+  - **A leap crouches, pushes and gives;** a spin steps or goes round on the ball of one foot; a held pose lives over the leg that carries it.
+  - **A whole turn is one number,** 0 to a full circle, taken off when it is over. Two moments of a clip compared as plain numbers turned a back flip
+    round half way (`nearestTurn`).
+  - **A fall is one curve in the world.** Root and hips together, from the last moment in the air to the bottom of the crouch. Keyed on their own, the
+    hips rose under a root that still fell (they hung for a picture and dropped), or a way home began in the air. Land on a leg as bent as the pose
+    in the air was low, let the legs give at the pace of the fall, stay down a tenth of a second, then get up slower than he came down.
+  - **In the air nothing pushes a body from one frame to the next.** What a contact needs of it (the shoulders back by what the arm lacks) comes over the
+    frames that are left to it; taken in one, he stopped in mid-air and went on.
+  - **A dash is one step of each foot, however long it is.** What tells it from a blink is its own clock, not how far he goes in a frame.
+  - **A foot comes down when the hips are near enough to stand on it.** Set down before that it drags the body down to it, or goes up again after him.
+  - **A knee stays on one side of its leg through a kick.** One key with the knee turned the other way at the hit made it flip to and fro every frame.
+  - **Between two blows the hips go one way.** The key that sets a kicking foot down and the first key of the next blow lay 0.03 s apart, one leaning out, one
+    back: look at the hips in the world over the join, not at either blow alone.
+  - **A leg that swings fast needs keys close together** (every 10 degrees or so): halfway between two far ones a straight leg goes over, not round, and its
+    knee gives for a frame.
+  - **A heel or fist that rings the floor is on the floor at that moment,** also when it comes out of a leap; a kick's knee is out when it lands.
+  - **A layer that lets go of something lets go at a pace of its own** (a knee off the floor, a hand off the hilt): handed over in one frame, it is a jump.
+  - **Ease off the gap, not the way.** Blended from its spot to a leg that is already swinging, a foot has both ways to go: it went 1.2 m in a frame where the
+    kick itself has half of that. Take how far it is off as it lets go, let that die out (turning with his hips), and add it to where the leg is.
+  - **A leg that has struck folds all the way down.** Held out for three frames and folded by the landing, it was gone in two.
+  - **A whirl that carries him on is two steps.** He turns on the foot in front, the free one is down beyond it once most of the turn is done, where the next
+    blow has it, and then the other steps through (`footwork.js` `spin.walks`). Swung round until the blow, it hung beside him while the foot he stood
+    on was drawn along after him, 5 m in one string. And two whirls in a row are two turns: read as one, the foot went round twice.
+  - **The free leg of a whirl is drawn in as it comes round,** and trails a little behind the hips until it is in (`footwork.js` `spin.trails`). Kept level with
+    them at the length of a lunge, it went 60 cm in a frame. A sweep needs a key every 15 degrees or so: between four of them the foot cut the corners.
+  - **Time lost in a freeze is made up slowly.** Run at nearly twice the pace after every hit, the follow-through, where a blow's weight is, was over in half
+    its time: 1.45 at the most now, and a strike that is in time is not hurried past 1.4 (`drawnClock.js` `home`, `quick`).
+  - **The owner's model clips are not replaced, they are put on the floor:** their feet under the root's real travel, their soles on the stones.
+  - **Read the sole that is drawn,** its lowest corner, not the ankle: soles stood up to 24 cm in the floor with every ankle in its place. And when a number
+    says what the picture does not, look first at which point it reads.
+  - **Cloth answers his acceleration, not his speed:** turned by speed it stands out level for a whole run (`drawnCloth.js`).
+  - **Judge a mend by the whole roster in its own order,** all phases, all moves: one move measured alone is not the one that follows another, and
+    a mend in a shared file is eleven mends.
+  - **And from more than one start.** Where his feet were when the move began decides whether a leg reaches: the same kick had its standing boot flat on
+    the street in one staging and 5 cm over it in the next (the hips go over to the foot, `halcyon/clipGround.js`).
 - *Halcyon: the approach ("bad, stiff") and the Backhand ("stiff, hard to read, broken anatomy")* (the owner, 2026-11-30; traced
   2026-12-22, ADR-hal-touch, ADR-hal-backhand; the owner's picks the same day, `?halTouch=b`, `?halBackhand=b`):
   - **A pose read off a velocity jumps when the velocity steps.** His root went from 22 to 7 m/s, turned by 66 degrees, in one

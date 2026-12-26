@@ -44,7 +44,9 @@ export const RULES = [
   // the history's fragments (ADR-history-fragments): changelogcheck reads them all, the dev server serves
   // changes/ to WHAT'S NEW
   [/^(changes|docs\/(devlog|adr|roadmap))\//, ['changelogcheck']],
-  [dir('scripts/motion'), ['motioncheck']],
+  [dir('scripts/motion'), ['motioncheck', 'bosslabcheck']],
+  // the boss review (scripts/bosses/lab) and what it films and lists them with
+  [/^(scripts\/bosses\/(lab\/.*|film\.js|geometry\.js|inventory\.mjs)|tests\/bosslabcheck\.mjs)$/, ['bosslabcheck']],
   [file('tests/motioncheck.mjs'), ['motioncheck']],
   [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck']],
   [/^(scripts\/gcd-sync\.mjs|tests\/synccheck\.mjs|\.claude\/settings\.json|\.codex\/hooks\.json|AGENTS\.md)$/, ['synccheck']],
@@ -61,7 +63,7 @@ export const RULES = [
 
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
   // the grip, duel contact and Wild Forks checks also use the move harness
-  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity', 'garbage']],
+  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity', 'anatomy', 'cloth', 'haulermotion', 'bosspractice', 'garbage']],
   // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
   [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],
@@ -72,24 +74,27 @@ export const RULES = [
   [file('tests/garbage-baseline.json'), ['garbage']],
   [file('tests/bossmotion-baseline.json'), ['bossmotion']],
   [file('tests/glyphcheck.mjs'), ['glyphcheck']],
+  [file('tests/namecheck.mjs'), ['namecheck']],
   [file('tests/changelogcheck.mjs'), ['changelogcheck']],
   [/^tests\/(changed|changedcheck)\.mjs$/, ['changedcheck']],
 
   // Halcyon's folder: a boss's tasks (below), and his own motions
-  [dir('src/entities/enemies/halcyon'), ['city', 'bossmotion', 'whiff', 'standard', 'bossbody', 'halmotion', 'clarity']],
+  [dir('src/entities/enemies/halcyon'), ['city', 'bossmotion', 'whiff', 'standard', 'bossbody', 'halmotion', 'clarity', 'anatomy', 'cloth']],
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
-    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity']], // (whiff: the air meter's bar walks every level, ADR-301)
+    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'anatomy', 'cloth']], // (whiff: the air meter's bar walks every level, ADR-301)
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),
   // the Hauler (ADR-hauler-proto) and its level, the Interchange (ADR-interchange; no suite of its own yet: the world's
   // walk every level, whiff and bossmotion too)
-  [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion', 'standard']],
+  [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion', 'standard', 'haulermotion']],
+  [file('scripts/bosses/haulerMeter.mjs'), ['haulermotion']], // (the suite measures with it)
   [file('src/levels/interchange.js'), ['world', 'life', 'whiff']],
   [/^src\/world\/(interchange|haulerArenas)\.js$/, ['world', 'whiff']],
   // the wyrm and Cinderwood
-  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard']],
+  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard', 'wyrmdrawn']],
+  [file('scripts/bosses/wyrmStage.mjs'), ['wyrmdrawn']], // (the suite plays him on it)
   [file('src/levels/cinderwood.js'), ['integ', 'world']],
   [/^src\/world\/(forest|forestTuning|undergrowth)\.js$/, ['integ', 'world']],
 
@@ -114,6 +119,7 @@ export const RULES = [
   [file('src/ui/changelogPanel.js'), ['changelogcheck']],
   [file('src/dev/astraLessons.js'), ['astrapractice']],
   [file('src/dev/astraPractice.js'), ['astrapractice', 'integ', 'records']],
+  [/^src\/dev\/bossPractice[^/]*\.js$/, ['bosspractice']],
   [dir('src/dev'), ['integ']],
 
   // everything else under src/ (core, combat, the hero, the duelist engine, render, ui, audio, game,
@@ -159,6 +165,8 @@ export function pickTasks(files, tasks, root = '.') {
     // whatever touches the game's code may change what a level costs (the cost budget, ADR-206), and
     // every source file is read by the glyph check; both take a second or so
     if (f.startsWith('src/')) { add('cost', f); add('glyphcheck', f); }
+    // … and any module may name a method twice
+    if (/^(src|scripts|tests)\/.*\.m?js$/.test(f)) add('namecheck', f);
     if (GARBAGE_FIGHT.test(f)) add('garbage', f);
   }
   if (files.length) add('changelogcheck', '(always)');

@@ -4,6 +4,7 @@ import { JOINS } from '../../player/joins.js';
 import { DIM } from '../../player/model.js';
 import { bodyPieces, strikeSteps } from './bodyPieces.js';
 import { BODY } from './bossBodyTuning.js';
+import { rollSole } from './soles.js';
 
 // THE BOSSES' BODY (`?bossBody=0|a|b|<pieces>`, the Lab's LOOKS row; numbers: bossBodyTuning.js; ADR-boss-body).
 // Every duelist's moves are keyed clips read at one clip time, so hips, chest and hand reach each pose together
@@ -220,6 +221,7 @@ export class BossBody {
     // hand (wR, wL) and foot (FR, FL) keeps the clip's place (1) or goes with the chest, the hips (0)
     this.S = { hy: spring(), cy: spring(), cp: spring(), cr: spring(), sink: spring(), shift: spring(), wR: spring(), wL: spring(), FR: spring(), FL: spring() };
     this.list = Object.values(this.S);
+    this.homes = [[0, 1], [0, 1]]; // how fast the hips', the chest's share of it goes home (_homeward)
     this.stand = 0; // the two breaths' weights and their clock
     this.spent = 0;
     this.ph = 0;
@@ -249,9 +251,11 @@ export class BossBody {
     this.limb = { R: { E: V(), H: V(), l: 0 }, L: { E: V(), H: V(), l: 0 }, FR: foot(), FL: foot() };
     this.fit = 1; // how much of the turn the limbs allowed last frame (the tests)
     this.go = new THREE.Vector3(); // how far the contact carries him to the hero after this (body space; duelist._reachStep, react.js)
-    this.lim = { fh: 1, f: 1, fold: 1, drop: 0, toe: 0, fore: 1, aft: -1, gx: 0, gz: 0, dt: 0 }; // … by part, the hips' drop to the feet, the hips kept back from the front foot, the trunk an arm behind the hand: eased, never a step
+    this.lim = { fh: 1, f: 1, fold: 1, drop: 0, y: 9, toe: 0, fore: 1, aft: -1, gx: 0, gz: 0, dt: 0 }; // … by part, the hips' drop to the feet, the hips kept back from the front foot, the trunk an arm behind the hand: eased, never a step
     this.keep = this.loose = 0; // 0..1: how much the arm that strikes keeps its length: his trunk stays back for it (up to the contact), the hand goes on ahead of him (past it)
     this.gx = this.gz = this.aft = this.fore = this.arm = 0; // … how far the trunk stays back now (m, level, root frame), the furthest back and forward his feet let it, and how much of that is asked in this pose
+    this.aloft = false; // he is in the air, as he is drawn
+    this.toBlow = 9; // s to the blow under way (9: there is none)
     this.leadK = 0; // 0..1: how much of the move's own turn is read ahead
     this.ah = { hy: 0, cy: 0, cp: 0 }; // … and what that comes to now (rad)
     this.trail = { y: 0, v: 0, yaw: fin(d.yaw), x: fin(d.position?.x), z: fin(d.position?.z) }; // `turn`: how far behind the root's heading he is drawn (rad), how fast he comes round
@@ -299,6 +303,14 @@ export class BossBody {
     this._rest();
   }
 
+  /** How far it turned his hips and his chest over the pose the last time (rad; trunk.js: [hips, chest]). */
+  over(out) {
+    const on = this.k > 0 && this.live;
+    out[0] = on ? fin(this.T.hy) * this.lim.fh : 0;
+    out[1] = on ? fin(this.T.cy) * this.lim.f : 0;
+    return out;
+  }
+
   /** Does the layer move him now? */
   get live() {
     const S = this.S;
@@ -329,7 +341,8 @@ export class BossBody {
     R.yaw = yaw;
     R.x = x;
     R.z = z;
-    if (!(dt > 0)) return;
+    if (d.anim.pieces?.trunk) R.y = R.v = 0; // (the body he is drawn with comes round part by part: trunk.js)
+    if (!(dt > 0) || d.anim.pieces?.trunk) return;
     const act = d.mode === 'act' ? d.brain.act : null, on = bodyPieces().turn && this.k > 0;
     if (!on || far > T.jump || d.mode === 'dying' || d.mode === 'dead') R.y = R.v = 0;
     else {
@@ -364,9 +377,11 @@ export class BossBody {
 
   apply(dt, exact = false) {
     const on = bodyPieces();
+    sole = this.d.anim.pieces?.feet ? this.d.anim.sole : null;
     if (dt > 0) {
       // (a move's or a reaction's feet: his walk rolls over its own, anim.js)
-      this.stood = on.ground && this.k > 0 && (this.d.mode === 'act' || this.d.mode === 'react') && this.d.position.y < 0.02;
+      // (nor where the feet of a reaction are drawnReact.js's: they roll over theirs; nor one who lies on his back)
+      this.stood = on.ground && this.k > 0 && (this.d.mode === 'act' || this.d.mode === 'react') && this.d.position.y < 0.02 && !this.d.anim.reacts?.offFeet;
       if (!(this.k > 0) || !(on.chain || on.hold || on.turn || on.ground)) {
         if (this.live || this.act) this._rest(); // (switched off: at rest from this frame)
         return;
@@ -394,7 +409,10 @@ export class BossBody {
     R.way.z = gz;
     // (the frame of the contact too: a foot that is due by then comes down in it. Bai Wuji's blinks: he steps from where he
     // comes out)
-    if (!b || !(b.impact - t > -0.02) || b.def.clip || d.position.y > 0.02 || (b.def.wjBlink && !b._blinked)) return;
+    // (a blow that lifted him may leave the fight's own pose a hand's breadth over the floor until the next one does: the body
+    // that is drawn has come down, and it steps. The fight's own does not: his shins are hurt spheres)
+    const B = d.drawn?.B, high = B && d.anim === B && B.pieces?.legs ? Math.min(d.position.y, d.drawn.high.b) : d.position.y;
+    if (!b || !(b.impact - t > -0.02) || b.def.clip || high > 0.02 || (b.def.wjBlink && !b._blinked)) return;
     const left = Math.max(0, b.impact - t);
     if (d.brain.act && d.brain.act !== this.act) this._open(d.brain.act); // (its first frame)
     const c = Math.cos(d.yaw), s = Math.sin(d.yaw), way = Math.hypot(gx, gz);
@@ -404,7 +422,9 @@ export class BossBody {
     }
     if (R.b !== b) {
       R.on = false;
-      if (way >= L.least * hs) this._stance(b, t, gx, gz); // (else: not under way yet, or no way to go)
+      // (drawn: with a slow blow still a good while off he goes on with small steps. The foot behind was picked up for it at once
+      // and hung in the air for as long as that took, over a second)
+      if (way >= L.least * hs && !(left > L.early && d.anim === d.drawn?.B && d.anim.pieces?.legs)) this._stance(b, t, gx, gz); // (else: not under way yet, or no way to go)
     }
     if (!R.on) {
       this._settle(b, left, gx, gz, c, s, hs, true);
@@ -533,6 +553,7 @@ export class BossBody {
     const g = own ? this._sweep(this.act, i) : null;
     READER.off.az = READER.off.el = 0;
     clip.kit.evalClip(p, clip, clamp(tc, 0, clip.dur), READER);
+    if (this.mirrors?.(b)) mirrorFeet(p); // (the drawn body strikes it with the other foot in front: footwork.js)
     const c = Math.cos(d.yaw), s = Math.sin(d.yaw), at = R.at, up = R.up;
     up[0] = p[P.rF + 1];
     up[1] = p[P.lF + 1];
@@ -694,12 +715,15 @@ export class BossBody {
     const act = d.mode === 'act' ? b.act : null;
     if (act !== this.act) this._open(act);
     // the moment that is DRAWN (a parried or a landed blow is shown held at its contact), on the move's clock
-    if (act) this.tau = act.t - Math.max(0, fin(b.clipT) - fin(d.pilot.animT));
+    // (a body with a clip clock of its own, drawnClock.js: it is on what it strikes when the blow is told)
+    if (act) this.tau = d.drawnClock ? d.drawnClock.tau(act) : act.t - Math.max(0, fin(b.clipT) - fin(d.pilot.animT));
     const held = !!b.pin?.pin && b.pin.rel < 0;
     // in the air the legs go with the hips; a kick's keeps its path there too (_chain). Coming down, his feet are over their
     // own spots again by the time they touch the floor (they slid to them after it, up to 24 cm)
     const y = fin(d.position.y), fall = dt > 0 ? (this.high - y) / dt : 0, air = y > 0.05 && !(y < fall * BODY.ground.lands);
     if (dt > 0) this.high = y;
+    this.aloft = y > 0.05;
+    this.toBlow = 9;
     aim(S.FR, air ? 0 : 1, fall > 0 ? SP.land : SP.pin);
     aim(S.FL, air ? 0 : 1, fall > 0 ? SP.land : SP.pin);
     let spent = 0, stand = 0, busy = false;
@@ -729,11 +753,12 @@ export class BossBody {
       this.strike = Math.max(0, this.strike - dt * 8);
       this.now = 'rest';
     }
+    if (d.mode !== 'react' && d.anim.pieces?.trunk) this._homeward(d.anim.trunk, fin(d.pilot.animT), !!act);
     if (on.hold && !air) {
       const H = BODY.hold;
       if (d.mode === 'foot') stand = 1 - clamp(fin(b.wardK), 0, 1);
       else if (act && !busy && !act.def?.transition && this.tau > act.recoveryStart) spent = smooth(H.spent.from[0], H.spent.from[1], act.end - act.recoveryStart) * smooth(H.spent.up, H.spent.up + 0.3, act.end - this.tau);
-      else if (d.mode === 'react' && d.state === 'staggered' && !BODY.steps.leave[d.kit?.id]?.has(b.react?.kind) && b.react.t > H.spent.after) spent = 1;
+      else if (d.mode === 'react' && d.state === 'staggered' && !BODY.steps.leave[d.kit?.id]?.has(b.react?.kind) && b.react.t > H.spent.after && !d.anim.reacts?.g) spent = 1; // (drawnReact.js: a body brought to its knee breathes by its own lines)
     }
     const e = 1 - Math.exp(-dt / BODY.hold.spent.ramp);
     this.stand += (stand - this.stand) * e;
@@ -743,6 +768,26 @@ export class BossBody {
     const all = this.stand + this.spent;
     if (all > 0) this.ph = (this.ph + (dt * TAU) / mix(BODY.hold.breath.period, BODY.hold.spent.period, this.spent / all)) % TAU;
     else this.ph = 0;
+  }
+
+  /** What it threw into a move's last blow goes home with the part it is on (trunk.js), his hips before his chest, and is there
+   *  when that part is; over his feet again, at the pace it had. */
+  _homeward(T, t, act) {
+    const S = this.S, H = BODY.spring.home;
+    for (let k = 0; k < 2; k++) {
+      const w = act ? T.homeward(k) : null, how = this.homes[k];
+      if (act && !(w && t >= w.go)) continue;
+      how[0] = w ? clamp(H.by / (w.by - w.go), H.least, H.most) : Math.max(how[0], H.least);
+      if (k) {
+        aim(S.cy, 0, how);
+        aim(S.cp, 0, how);
+        aim(S.cr, 0, how);
+      } else {
+        aim(S.hy, 0, how);
+        aim(S.sink, 0, how);
+        aim(S.shift, 0, how);
+      }
+    }
   }
 
   /** Is the blow under way (or just thrown) played from the model's own clip (Tian Lei, Halcyon, Anselm)? */
@@ -757,14 +802,19 @@ export class BossBody {
     const b = this.d.brain, clip = b.clip, A = BODY.ahead, o = this.ah, t = fin(this.d.pilot.animT);
     o.hy = o.cy = o.cp = 0;
     if (!(this.leadK > 1e-3) || !clip?.kit?.evalClip || !(clip.dur > 0)) return;
-    trunkAt(clip, t, _t0);
-    trunkAt(clip, t + A.hip, _t1);
+    // (`?anatomy=trunk`: his hips and his chest are drawn at moments of their own already: only what is left to be ahead by)
+    const own = this.d.anim.pieces?.trunk ? this.d.anim.trunk : null, th = own ? own.when(0, t) : t, tc = own ? own.when(1, t) : t;
+    trunkAt(clip, th, _t0);
+    trunkAt(clip, Math.max(th, t + A.hip), _t1);
     // (a body thrown flat, a flip: its turn is not round the vertical)
-    const up = this.leadK * smooth(0.55, 0.85, Math.cos(_t0[3]) * Math.cos(_t0[4]));
+    // (… nor over what trunk.js makes of a turn right round)
+    const up = this.leadK * smooth(0.55, 0.85, Math.cos(_t0[3]) * Math.cos(_t0[4])) * (own ? 1 - own.turn.w : 1);
     o.hy = up * soft(turnOf(_t1[0] - _t0[0]), A.most[0]);
-    trunkAt(clip, t + A.chest, _t1);
+    if (own) trunkAt(clip, tc, _t0);
+    trunkAt(clip, Math.max(tc, t + A.chest), _t1);
     o.cy = up * soft(turnOf(_t1[1] - _t0[1]), A.most[1]);
-    o.cp = up * soft(_t1[2] - _t0[2], A.most[2]);
+    // (a drawn flip ends with its whole turn taken off between two frames: that is no lean)
+    o.cp = up * soft(own ? turnOf(_t1[2] - _t0[2]) : _t1[2] - _t0[2], A.most[2]);
   }
 
   /** A new move (or none): its beats' times on the clip's own clock, before any hold shifts them. */
@@ -839,6 +889,7 @@ export class BossBody {
     const open = Math.max(x.start, from), W = Math.max(0.05, x.impact - open);
     const lead = clamp(C.lead * W, C.leadS[0], C.leadS[1]), go = x.impact - lead;
     this.strike = smooth(x.impact - 0.11, x.impact - 0.01, t);
+    this.toBlow = x.impact - t;
     if (!g.kick) this.keep = this.strike;
     // (how far the striking hand is still drawn back with the chest: all of `free` till he goes, none a moment before
     // the contact)
@@ -1068,7 +1119,8 @@ export class BossBody {
     this._read0(M.FL, r.legs.L.thigh, r.legs.L.shin, DIM.thigh, DIM.shin, A.P, A.p);
     if (!Number.isFinite(M.R.H.x + M.L.H.x + M.FR.H.x + M.FL.H.x + sink + pitch)) return;
     // a foot the planner has standing: at its spot, not where a leg too short for it was left (`ground`; not where
-    // something else has drawn that leg since, a model's own clip)
+    // something else has drawn that leg since, a model's own clip. On the body he is drawn with, nor where that one only passes
+    // the spot, looking elsewhere: its foot was wrung round to the planner's heading for as long)
     for (let i = 0; i < 2; i++) {
       const m = M[FEET[i]], F = this.d.anim.feet[i], c = this.d.anim.cur, o = i ? P.lF : P.rF;
       m.plant = this.stood && F.init && F.lock;
@@ -1076,7 +1128,7 @@ export class BossBody {
       _v.set(c[o], c[o + 1], c[o + 2]).sub(r.body.position).applyQuaternion(inv);
       const hip = _a.copy((i ? r.legs.L : r.legs.R).thigh.position).applyQuaternion(A.p).add(A.P), l = _v.distanceTo(hip);
       _b.subVectors(_v, hip).multiplyScalar(Math.min(1, LEG / Math.max(1e-4, l))).add(hip);
-      if (!(_b.distanceTo(m.H) < 0.06)) m.plant = false;
+      if (!(_b.distanceTo(m.H) < 0.06) || (this.d.anim.pieces?.any && this.d.anim.clipLegs > 0.5 && this._wrung(i ? r.legs.L : r.legs.R, i, bq) > 0.25)) m.plant = false;
       else if (l > LEG_NEAR) m.H.copy(_v); // (else: under him already, as near as its knee folds: where it is drawn)
     }
     // behind the root's heading, all of him but his feet: they stand where they stand (the foot planner has turned the
@@ -1102,7 +1154,14 @@ export class BossBody {
       if (m.plant) {
         const by = c[P.yaw];
         m.Q.setFromAxisAngle(UP, by + clamp(turnOf(c[i ? P.lFy : P.rFy] - by), -1.2, 1.2)).premultiply(inv); // (as the animator turns it)
-        m.D.add(rolled(BODY.ground.first, _v).applyQuaternion(m.Q));
+        // (the body he is drawn with: the heel only as far as it does come up, `_roll`. One out in front of him stays down, and
+        // counted with its heel up his hips stood too high for it: the leg ran out and the foot was drawn in, up to 10 cm)
+        let first = BODY.ground.first;
+        if (sole) {
+          _a.copy((i ? r.legs.L : r.legs.R).thigh.position).applyQuaternion(A.p).add(A.P).sub(m.H);
+          first = Math.min(first, this._heelMost(_a, m.Q));
+        }
+        m.D.add(rolled(first, _v, i).applyQuaternion(m.Q));
       }
     }
     const go = this.d.hitReact?.reach;
@@ -1176,7 +1235,10 @@ export class BossBody {
     const bend = mix(L.bend[0], L.bend[1], exact ? 1 : this.strike), kick = mix(L.kick[0], L.kick[1], exact ? 1 : this.strike);
     this.gx = again ? lim.gx : 0;
     this.gz = again ? lim.gz : 0;
-    this.arm = again ? 0 : exact ? 1 : this.keep;
+    // (drawn, in the air: the arm is as long as the move has it a little sooner, and the trunk comes back for it over the frames
+    // that are left to the blow. Nothing up there pushes a body back in one: he hung, 13 to 29 cm of it, in the frame before he struck)
+    const air = sole && this.aloft;
+    this.arm = again ? 0 : exact ? 1 : air ? smooth(0, 0.5, this.keep) : this.keep;
     let fh = again ? lim.fh : 1;
     if (!again && !this._legsOk(T, 1, inv, bq, kick)) {
       let lo = 0, hi = 1;
@@ -1206,7 +1268,8 @@ export class BossBody {
     if (lim.dt > 0) {
       // (what the trunk stays back is eased too; the contact comes first)
       const x = this.gx - lim.gx, z = this.gz - lim.gz, by = Math.hypot(x, z), more = Math.hypot(this.gx, this.gz) > Math.hypot(lim.gx, lim.gz);
-      const q = more && sure ? Infinity : L.backV[more ? 0 : 1] * lim.dt;
+      const ease = L.backV[more ? 0 : 1] * lim.dt;
+      const q = !(more && sure) ? ease : air ? Math.max(ease, (by * lim.dt) / Math.max(lim.dt, this.toBlow)) : Infinity;
       if (by > q) {
         this.gx = lim.gx + (x * q) / by;
         this.gz = lim.gz + (z * q) / by;
@@ -1217,6 +1280,7 @@ export class BossBody {
       lim.fh = fh;
       lim.f = f;
       lim.drop = this.drop;
+      lim.y = this._tall();
       lim.toe = this.toe;
     }
     const O = this.B1;
@@ -1313,11 +1377,17 @@ export class BossBody {
     return out.copy(this.B0.p).multiply(leg.thigh.quaternion).multiply(leg.shin.quaternion).multiply(leg.foot.quaternion).premultiply(this.sole);
   }
 
+  /** How far (rad) foot `i` as it is drawn looks from where the animator has it (m.Q in _pose). */
+  _wrung(leg, i, bq) {
+    const c = this.d.anim.cur, by = c[P.yaw], q = _q.copy(this.B0.p).multiply(leg.thigh.quaternion).multiply(leg.shin.quaternion).multiply(leg.foot.quaternion);
+    return Math.abs(turnOf(headingOf(q, bq) - by - clamp(turnOf(c[i ? P.lFy : P.rFy] - by), -1.2, 1.2)));
+  }
+
   /** `ground`: ankle `at` and sole `q` (body space) of a standing foot rolled up onto its ball as far as its leg needs,
    *  and as far as its ankle would bend too much with the heel down (`to`: where its knee goes); the toe is dragged after
    *  him past that. A foot just picked up comes level again on its way. */
   _roll(k, m, at, q, to) {
-    const G = BODY.ground, most = G.leg * LEG, hip = this._root(k, _a).add(this.go), dt = this.lim.dt; // (where the contact takes it)
+    const G = BODY.ground, most = G.leg * LEG, hip = this._root(k, _a).add(this.go), dt = this.lim.dt, foot = k === 'FL' ? 1 : 0; // (where the contact takes it)
     // (the clip's own sole may point its toes up or into the floor: standing, it lies on it)
     if (dt > 0) m.flat = m.plant ? Math.min(1, m.flat + G.flat * dt) : 0;
     if (m.plant) {
@@ -1340,14 +1410,14 @@ export class BossBody {
       // (… of a foot behind him: one out in front has nothing to roll over, it slides back; until he is carried on over it
       // so low that its ankle bends too far: that heel comes up too)
       const drives = this.lunge.long && this.strike > 0 && k === FEET[1 - this.lunge.front] ? this.strike : 0, bends = G.ankle + G.drive * drives;
-      const far = at.distanceTo(hip), lead = _b.set(0, 0, 1).applyQuaternion(q).dot(_v.subVectors(hip, at).addScaledVector(this.up, -_v.dot(this.up))), tall = smooth(G.tall[0], G.tall[1], _v.subVectors(hip, at).dot(this.up) / most), top = Math.max(G.heel * smooth(-0.04, 0.12, lead), G.toes * tall), more = m.plant && m.far > 0 ? clamp((far - m.far) / dt, 0, 3) * G.ahead * (1 - drives) : 0;
+      const far = at.distanceTo(hip), top = this._heelMost(_v.subVectors(hip, at), q), more = m.plant && m.far > 0 ? clamp((far - m.far) / dt, 0, 3) * G.ahead * (1 - drives) : 0;
       m.far = m.plant ? far : 0;
       const bend = m.plant ? ankleOf(hip, at, to, q) : 0;
       if (m.plant && (far + more > most || bend > bends)) {
         let lo = 0, hi = Math.max(top, G.heel * smooth(bends, bends + 0.25, bend));
         for (let i = 0; i < 6; i++) {
           const h = (lo + hi) / 2;
-          rolled(h, _b).applyQuaternion(q).add(at);
+          rolled(h, _b, foot).applyQuaternion(q).add(at);
           if (_b.distanceTo(hip) + more > most || ankleOf(hip, _b, to, q) - h > bends) lo = h;
           else hi = h;
         }
@@ -1356,11 +1426,11 @@ export class BossBody {
       m.heel = clamp(need, m.heel - G.down * dt, m.heel + G.up * dt);
       // (a leg already folded under him: no higher than leaves its knee as far open as a knee goes)
       const least = Math.min(LEG_NEAR, m.l);
-      if (m.plant && m.heel > 0 && rolled(m.heel, _b).applyQuaternion(q).add(at).distanceTo(hip) < least) {
+      if (m.plant && m.heel > 0 && rolled(m.heel, _b, foot).applyQuaternion(q).add(at).distanceTo(hip) < least) {
         let lo = 0, hi = m.heel;
         for (let i = 0; i < 7; i++) {
           const h = (lo + hi) / 2;
-          if (rolled(h, _b).applyQuaternion(q).add(at).distanceTo(hip) < least) hi = h;
+          if (rolled(h, _b, foot).applyQuaternion(q).add(at).distanceTo(hip) < least) hi = h;
           else lo = h;
         }
         m.heel = lo;
@@ -1368,12 +1438,39 @@ export class BossBody {
       if (m.heel < 1e-4) m.heel = 0;
     }
     if (m.heel) {
-      at.add(rolled(m.heel, _b).applyQuaternion(q));
-      q.multiply(_q2.setFromAxisAngle(_x, m.heel));
+      // (drawn: a foot he has just picked up rolls of its own, with the clip and with its step, and what is left of the stand's heel comes
+      // on top of it: no further than a foot stands on its toes. Past the plumb they pointed back, and the knee was 30 cm out for a frame)
+      let h = m.heel;
+      if (sole && !m.plant) h = Math.min(h, Math.max(0, G.heel - Math.asin(clamp(-_b.set(0, 0, 1).applyQuaternion(q).dot(this.up), -1, 1))));
+      at.add(rolled(h, _b, foot).applyQuaternion(q));
+      q.multiply(_q2.setFromAxisAngle(_x, h));
     }
     if (!m.plant) return;
-    const up = _b.subVectors(at, hip).dot(this.up), side = _b.addScaledVector(this.up, -up).length(), far = Math.sqrt(Math.max(0, most * most - up * up));
-    if (side > far) at.addScaledVector(_b, far / side - 1);
+    // (drawn: a leg all but straight for the moment his hips are on their way down to it, before the foot gives)
+    const end = sole ? BODY.ground.last * LEG : most;
+    const up = _b.subVectors(at, hip).dot(this.up), side = _b.addScaledVector(this.up, -up).length(), far = Math.sqrt(Math.max(0, end * end - up * up));
+    if (!(side > far)) return;
+    at.addScaledVector(_b, far / side - 1);
+    if (sole && dt > 0 && !this.exact) this._drawnIn(k, _b.multiplyScalar(far / side - 1));
+  }
+
+  /** A foot his leg ran out on was drawn in by `by` (body space): there it stands from now on. (Its spot left where it was, it
+   *  slid in as he wound up and out again as he struck.) */
+  _drawnIn(k, by) {
+    const d = this.d, F = d.anim.feet[k === 'FL' ? 1 : 0], HS = d.drawScale, c = Math.cos(d.yaw), s = Math.sin(d.yaw);
+    by.applyQuaternion(this.bq);
+    if (!F.lock || !Number.isFinite(by.x + by.z)) return;
+    F.wx += HS * (by.x * c + by.z * s);
+    F.wz += HS * (by.z * c - by.x * s);
+  }
+
+  /** How far the heel of a standing foot with sole `q` may come up (rad), its hip `to` it (body space): far behind him, or
+   *  under a leg he stands tall on; one out in front has nothing to roll over. */
+  _heelMost(to, q) {
+    const G = BODY.ground, up = to.dot(this.up);
+    _w.copy(to).addScaledVector(this.up, -up);
+    const lead = _b.set(0, 0, 1).applyQuaternion(q).dot(_w), tall = smooth(G.tall[0], G.tall[1], up / (G.leg * LEG));
+    return Math.max(G.heel * smooth(-0.04, 0.12, lead), G.toes * tall);
   }
 
   _height(v, bq, r) {
@@ -1403,12 +1500,15 @@ export class BossBody {
       const m = this.limb[k], w = this.w[k] * stands(m.y);
       if (w < 0.02) continue;
       this._root(k, _v).sub(m.D);
-      const l = Math.max(L.leg * LEG, m.plant ? 0 : m.l), up = _v.dot(this.up), side = Math.max(0, _v.lengthSq() - up * up);
+      const l = sole && m.plant ? BODY.ground.leg * LEG : Math.max(L.leg * LEG, m.plant ? 0 : m.l), up = _v.dot(this.up), side = Math.max(0, _v.lengthSq() - up * up);
       const need = (up - Math.sqrt(Math.max(0, l * l - side))) * w;
       if (need > drop) drop = need;
     }
-    const was = this.lim.drop, h = this.lim.dt * L.dropV;
-    this.drop = h > 0 ? clamp(Math.min(drop, L.drop), was - h * 0.6, was + h) : was;
+    // (drawn: what the wind-up raises him by is no part of `L.drop`: he does not rise off a foot that stands)
+    const was = this.lim.drop, h = this.lim.dt * L.dropV, most = L.drop + (sole ? Math.max(0, -T.sink * km) : 0);
+    // (… nor does he come up faster than they let him: as far as the clip has him rise in this frame it may be held back)
+    const rise = sole && h > 0 ? clamp(this._tall() - this.lim.y, 0, most) : 0;
+    this.drop = h > 0 ? clamp(Math.min(drop, most), was - h * 0.6, was + h + rise) : was;
     if (this.drop > 0) O.P.addScaledVector(this.up, -this.drop);
     let past = 0;
     for (const k of FEET) {
@@ -1420,6 +1520,11 @@ export class BossBody {
     const at = this.lim.toe;
     this.toe = h > 0 ? clamp(past, at - this.lim.dt * L.toeV[1], at + this.lim.dt * L.toeV[0]) : at;
     if (this.toe > 0) O.P.add(_v.set(0, 0, -this.toe).applyQuaternion(inv));
+  }
+
+  /** How high his hips are as the clip has them (m over his root). */
+  _tall() {
+    return this.d.rig.body.position.y + this.B0.P.dot(this.up);
   }
 
   /** A leg's hip joint in body space, the hips as B1 has them. */
@@ -1508,10 +1613,18 @@ export class BossBody {
     this.dA.copy(this.dC);
     const h = this._height(this.sh1, bq, r) - this.low; // how far under the shoulder the point may be
     _qa.setFromAxisAngle(_x, T.cp * f).multiply(_q2.setFromAxisAngle(_z, T.cr * f)); // his lean without his turn
-    const y1 = h + _v.copy(g).applyQuaternion(_qa).y;
-    if (!(y1 < 0)) return;
-    const y0 = h + g.y, by = y0 - y1; // … and how much deeper that puts it
-    _q.identity().slerp(_qa, Math.max(by > 1e-6 ? clamp(y0 / by, 0, 1) : 1, 1 - smooth(0, 0.12, by)));
+    const y1 = h + _v.copy(g).applyQuaternion(_qa).y, y0 = h + g.y, by = y0 - y1; // … and how much deeper that puts it
+    if (sole) {
+      // (the drawn body's: a low sweep comes round from behind him, where his lean lifts the point, to before him, where it digs it in.
+      // The lean goes out of the arm over that way; at the floor it went out in one frame, the hand 36 cm on)
+      const low = Math.max(0, y0), W = BODY.round, room = smooth(0, 0.12, low) * (by > low ? low / by : 1);
+      const k = 1 - (1 - room) * smooth(-W, W, by - low);
+      if (!(y1 < 0) && k > 0.999) return;
+      _q.identity().slerp(_qa, k);
+    } else {
+      if (!(y1 < 0)) return;
+      _q.identity().slerp(_qa, Math.max(by > 1e-6 ? clamp(y0 / by, 0, 1) : 1, 1 - smooth(0, 0.12, by)));
+    }
     _v.copy(g).applyQuaternion(_q);
     const l = _v.length(), more = l > 1e-4 ? Math.asin(clamp(-h / l, -1, 1)) - Math.asin(clamp(_v.y / l, -1, 1)) : 0;
     if (more > 0) _q.premultiply(_q2.setFromAxisAngle(_w.set(-_v.z - 0.02, 0, _v.x).normalize(), more));
@@ -1682,11 +1795,11 @@ export class BossBody {
   _kneeUp(leg, T, m) {
     const side = m.side;
     if (this.lim.dt > 0) m.side = 0;
-    const O = this.B1, S = leg.thigh.position, base = this.d.rig.body.position.y;
+    const O = this.B1, S = leg.thigh.position, base = this.d.rig.body.position.y, floor = KNEE - fin(this.d.anim.reacts?.low); // (drawnReact.js)
     _pole.copy(this.up).applyQuaternion(_q2.copy(O.p).invert()); // straight up, in the hips' own frame
     const h0 = O.P.dot(this.up) + base;
     _w.set(0, -DIM.thigh, 0).applyQuaternion(leg.thigh.quaternion); // hip to knee
-    if (!(h0 + _pole.dot(S) + _pole.dot(_w) < KNEE) || this.d.position.y > 0.05) return;
+    if (!(h0 + _pole.dot(S) + _pole.dot(_w) < floor) || this.d.position.y > 0.05) return;
     _a.subVectors(T, S);
     const l = _a.length();
     if (!(l > 1e-4)) return;
@@ -1694,7 +1807,7 @@ export class BossBody {
     const on = _w.dot(_a);
     _w.addScaledVector(_a, -on); // … square to the leg's line
     _b.crossVectors(_a, _w);
-    const a = _pole.dot(_w), b = _pole.dot(_b), A = Math.hypot(a, b), need = KNEE - (h0 + _pole.dot(S) + _pole.dot(_a) * on);
+    const a = _pole.dot(_w), b = _pole.dot(_b), A = Math.hypot(a, b), need = floor - (h0 + _pole.dot(S) + _pole.dot(_a) * on);
     if (!(A > 1e-5)) return;
     const top = Math.atan2(b, a);
     let phi = turnOf(top);
@@ -1857,27 +1970,39 @@ function overToe(up) {
 /** How much of x is too much, the limit (0) met softly from `s` before it. */
 const wall = (x, s) => (x <= -s ? 0 : x < s ? (x + s) ** 2 / (4 * s) : x);
 
-/** How far the ankle is from its place on a flat foot with the heel up by h rad, the ball where it was (foot space). */
-function rolled(h, out) {
+/** How far the ankle of foot `i` (0 right, 1 left) is from its place on a flat foot with the heel up by h rad, the ball where it was
+ *  (foot space). */
+function rolled(h, out, i) {
+  if (sole) {
+    rollSole(sole.feet[i], h, _rs);
+    return out.set(0, _rs.up, _rs.on);
+  }
   const y = BODY.ground.ball[1], z = BODY.ground.ball[2], c = Math.cos(h), s = Math.sin(h);
   return out.set(0, y - y * c + z * s, z - y * s - z * c);
 }
+/** (his own sole, soles.js, for the body he is drawn with, `?anatomy=feet`: of the pose this layer is at work on) */
+let sole = null;
+const _rs = { on: 0, up: 0 };
 
 /** `ground`, for a body moved over its feet after this layer (react.js: CONTACT's reach, a hit's shove): a low foot `at`
  *  (sole `q`) that its leg no longer reaches from `hip` goes up on its ball, as high as that takes, and past that the toe
- *  comes after him over the floor: it never hangs off it by its leg. World, size 1; `at` and `q` are changed in place. */
-export function onToe(hip, at, q) {
+ *  comes after him over the floor: it never hangs off it by its leg. World, size 1; `at` and `q` are changed in place. `helps` (the
+ *  body he is drawn with): a heel goes up as far as that brings his leg any nearer. Toes turned across the way he leans had it go
+ *  all the way up, 62 degrees, in the frame that angle passed a right one. */
+export function onToe(hip, at, q, helps = false, i = 0) {
   const G = BODY.ground, most = G.leg * LEG;
   if (!bodyPieces().ground || !(at.distanceTo(hip) > most)) return false;
-  const top = G.heel - Math.asin(clamp(-_b.set(0, 0, 1).applyQuaternion(q).y, -1, 1));
-  if (top > 0 && (hip.x - at.x) * _b.x + (hip.z - at.z) * _b.z > 0) {
+  let top = G.heel - Math.asin(clamp(-_b.set(0, 0, 1).applyQuaternion(q).y, -1, 1));
+  const on = (hip.x - at.x) * _b.x + (hip.z - at.z) * _b.z;
+  if (helps && top > 0) top *= smooth(0, 0.6, on / (Math.hypot(hip.x - at.x, hip.z - at.z) || 1));
+  if (top > 0 && on > 0) {
     let lo = 0, hi = top;
-    for (let i = 0; i < 7; i++) {
+    for (let n = 0; n < 7; n++) {
       const h = (lo + hi) / 2;
-      if (rolled(h, _b).applyQuaternion(q).add(at).distanceTo(hip) > most) lo = h;
+      if (rolled(h, _b, i).applyQuaternion(q).add(at).distanceTo(hip) > most) lo = h;
       else hi = h;
     }
-    at.add(rolled(hi, _b).applyQuaternion(q));
+    at.add(rolled(hi, _b, i).applyQuaternion(q));
     q.multiply(_q2.setFromAxisAngle(_x, hi));
   }
   const x = at.x - hip.x, z = at.z - hip.z, side = Math.hypot(x, z), far = Math.sqrt(Math.max(0, most * most - (at.y - hip.y) ** 2));
@@ -1926,6 +2051,17 @@ const kicks = (y) => smooth(0.2, 0.34, y);
 /** An angle's difference the short way round, and one eased to at most `most`. */
 const turnOf = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const soft = (x, most) => x / Math.sqrt(1 + (x / most) ** 2);
+
+/** Pose p's legs seen in a mirror: the other foot in front. */
+function mirrorFeet(p) {
+  const swap = (a, b, sign) => {
+    const u = p[a];
+    p[a] = p[b] * sign;
+    p[b] = u * sign;
+  };
+  for (const [a, b] of [[P.rF, P.lF], [P.rK, P.lK]]) for (let n = 0; n < 3; n++) swap(a + n, b + n, n ? 1 : -1);
+  swap(P.rFy, P.lFy, -1);
+}
 
 /** How long leg k (0 right, 1 left) is in pose p, from its hip to its ankle (m; longer than a leg goes where the foot hangs off it). */
 function legAt(p, k) {
