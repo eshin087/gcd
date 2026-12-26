@@ -667,6 +667,16 @@ responsiveness into the physics first, with poses on top.
   correction to a share of the speed, so it only corrects while moving (Holden).
 - **Code drives locomotion and turning; committed lunges and hit reacts may move the root from the pose**
   (practitioner consensus; Hagdahl).
+- **A borrowed run clip has three faults to look for** (ours, 2026-12-26, ADR-run-flow; the model's own run had all of them).
+  - *Its seam:* compare its last frame with its first, joint by joint. Ours jumped 9 cm at the hips every second stride. Lead the end
+    into the start over a few frames.
+  - *Its frame rate:* 24 poses a second drawn at 60 with straight turns between them have a corner at each pose. Round them.
+  - *Its footfall:* a foot flat on the floor before the hips come down on it skids along with him. Stills never show it; a sole's speed over
+    the floor does.
+- **A weapon is carried, not swung.** A blade tied to a running forearm swings as far as the forearm does (79° a stride). Give the fist a
+  small path of its own and solve the arm to it: the elbow works, the blade stays in sight (`tripoClip.js` `_carryArm`).
+- **Out of a run, blend from the pose he is DRAWN in, the legs sooner than the body** (5 frames and 8 - 10): legs as slow as the body
+  land the stance with one foot straight behind the other. Test each join at several moments of the stride: how bad one is hangs on it.
 
 ### 7.5 IK pitfalls
 
