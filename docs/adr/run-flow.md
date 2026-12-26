@@ -65,8 +65,10 @@
   | the guard let go, back into the run | 38 > 18° | 41 > 22 cm | 7 > 5 cm |
 
 - **Tried and dropped:** the running pose held 11 frames into the sprint's light (it was still in the cut as the cut landed); a first `c`
-  whose elbow bent 48 - 57° (under `tripohands`' limit for "stiff": the carry was changed, not the limit); a blade that trails behind him or lies
-  back along the arm was not built again (turned down over ~15 rounds, ADR-229).
+  whose elbow bent 48 - 57° (under `tripohands`' limit for "stiff": the carry was changed, not the limit); the sprint's charge with a fade of 14
+  frames instead of 4 (no jump left, but the sword still went up for the thrust, stopped, then turned and came down: two motions, what the owner
+  turned down in the standing heavy, ADR-heavy-entry); a blade that trails behind him or lies back along the arm was not built again (turned
+  down over ~15 rounds, ADR-229).
 - **Consequences:** only the Tripo hero reads either switch; costume 11, the other looks and the headless suites' Wanderer keep their run.
   Locked on he runs in the two-handed hold: `runSwing` does not reach there, `runFlow` does. With no parameter every joint is where it was,
   to the last digit. Held by `runflow` (`tests/integration/runFlow.mjs`: this table, on the drawn pose, each join pressed at the moment of the stride it was
