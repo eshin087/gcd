@@ -13,7 +13,10 @@
     floor a tenth of a second before the hips come down on it, and skids along with him (7 cm in one frame, 10 in a sprint). His hips
     go 8 cm to the right of his own line. The rules that keep his arms off his coat, thigh and ribs come on within a frame or two.
   - **The ways in.** A heavy or its charge took the running pose over in 3 frames, a light in 5: his chest stood up 25° in one
-    frame, his head went 25 cm. With the stick let go just before the press he snapped upright first.
+    frame, his head went 25 cm. With the stick let go just before the press he snapped upright first. HEAVY held out of a sprint is the
+    running thrust's until it has been held for 0.3 s: he waited for that with the sword up at his right and a foot in the air, then
+    fell into the charge's coil, round behind him, within four frames (the blade 35° in one). On a phone the stick pushed right out is the
+    sprint, so that is the charge a player holds on the move.
   - **The ways back.** After the second light the sword hand took the way home through his hip and the blade a full turn past his
     back (the hand 38 cm in one frame, the blade 30°); after the sprint's heavy the blade turned 33° in one.
   - **The guard**, raised out of the run and let go on the move. Going up, the blade turned over 47° in one frame and the free hand jumped
@@ -27,13 +30,14 @@
   - **`?runFlow=a`** (`runFlow.js`, the numbers and what each does; read in `tripoClip.js`, `motion/`): the clip's loop closed, its corners
     rounded, the hips centred, each foot held off the floor until the hips are over it; the arms' rules drift on and off; 10, 8 and 9 frames
     for the running pose to become a heavy's, a light's, the sprint light's (the legs of a heavy 5: with the body's 10 he stood
-    in the charge with one foot straight behind the other), also when the stick was let go just before the press; 12 at
-    least for a cut to become the run again, the hand led round the outside of his hip. The guard takes both arms over 0.18 s and gives them
+    in the charge with one foot straight behind the other), also when the stick was let go just before the press; a heavy held out of a
+    sprint sinks from the thrust into the charge's coil all the while it is held (22 frames; let go before it is a charge, the thrust has
+    him back in 7, before it goes); 12 at least for a cut to become the run again, the hand led round the outside of his hip. The guard takes both arms over 0.18 s and gives them
     back as slowly; its own pose, once it is up, is the owner's pick and as it was.
   - **Pictures only.** Where he is, how he faces and what state he is in are the same on every tick, and the blows land on the same
     frames (`runflow`); windups, reach, speeds and damage are untouched. The sword is drawn in the same place while a blow lands,
-    but for the first three frames of the sprint's light (within 5 cm: a little of the run is still in it) and the sprint's heavy (within
-    3 cm; where his feet were when he pressed moves it by up to 12, with or without the switch).
+    but for the first three frames of the sprint's light (within 5 cm: a little of the run is still in it) and the sprint's heavy, tapped
+    or held a moment (within 3 cm; where his feet were when he pressed moves it by up to 12, with or without the switch).
 - **What it does**, the most any one frame changes, before > with `c` and `a` (`d` in brackets where it differs), as
   `node tests/integration/runFlow.mjs . --table` prints it:
 
@@ -44,10 +48,11 @@
   | the free hand | 15 > 10 cm | 28 > 15 cm |
   | a foot on the floor, sliding | 6.7 > 3.5 cm | 9.4 > 3.4 cm |
 
-  | | light | heavy | charge | the sprint's light |
-  |---|---|---|---|---|
-  | into it, his chest | 15 > 10° | 24 > 8° | 24 > 7° | 18 > 12° |
-  | into it, his head | 14 > 11 cm | 24 > 14 cm | 24 > 6 cm | 27 > 18 cm |
+  | | light | heavy | charge | the sprint's light | the sprint's charge |
+  |---|---|---|---|---|---|
+  | into it, his chest | 15 > 10° | 24 > 8° | 24 > 7° | 18 > 12° | 10 > 7° |
+  | into it, his head | 14 > 11 cm | 24 > 14 cm | 24 > 6 cm | 27 > 18 cm | 12 > 8 cm |
+  | into it, the blade | | | | | 35 > 15 (14)° |
 
   | | two lights | heavy | the sprint's heavy |
   |---|---|---|---|

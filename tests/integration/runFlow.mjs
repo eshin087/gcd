@@ -97,23 +97,25 @@ async function measure(query, waits) {
       skid: most(F, (a, b) => Math.max(...a.feet.map((q, k) => (q.y < 2 && b.feet[k].y < 2 ? Math.hypot(q.x - b.feet[k].x, q.z - b.feet[k].z + a.v) : 0)))),
     };
   }
-  // out of the run (and the sprint) into each attack: the first 16 frames, the stick let go on the fifth; and the blow itself
-  for (const [name, fast, kind, at] of [['runL', false, 'L', 0], ['runH', false, 'H', 0], ['runC', false, 'C', 0], ['spL', true, 'L', 0], ['spH', true, 'H', 0]]) {
+  // out of the run (and the sprint) into each attack: the first 16 frames (40 of a charge: it takes over from the heavy on the
+  // 19th), the stick let go on the fifth; and the blow itself. spT: HEAVY held out of a sprint, but let go before it is a charge
+  for (const [name, fast, kind, at] of [['runL', false, 'L', 0], ['runH', false, 'H', 0], ['runC', false, 'C', 0], ['spL', true, 'L', 0], ['spH', true, 'H', 0], ['spC', true, 'C', 0], ['spT', true, 'T', 0]]) {
+    const off = { C: 50, T: 14 }[kind]; // (when a held one is let go)
     start(fast, at);
     tick();
     const F = [draw()], blow = [];
-    if (kind === 'C') input.press(2);
+    if (off) input.press(2);
     else input.click(kind === 'H' ? 2 : 0);
     for (let i = 0; i < 95; i++) {
       if (i === 4) { input.axis = { x: 0, y: 0 }; input.release('ShiftLeft'); }
-      if (kind === 'C' && i === 50) input.up(2);
+      if (i === off) input.up(2);
       tick();
       const s = draw(), k = p.atk, d = k?.def;
-      if (i < 16) F.push(s);
+      if (i < (kind === 'C' ? 40 : 16)) F.push(s);
       if (d && !k.pending && k.t >= d.windup && k.t <= d.windup + d.active) blow.push([i, ...s.tip.toArray(), ...s.hand.toArray()]);
       else if (blow.length) break;
     }
-    R.into[name] = { lean: most(F, (a, b) => Math.abs(a.lean - b.lean)), head: most(F, (a, b) => a.head.distanceTo(b.head)) };
+    R.into[name] = { lean: most(F, (a, b) => Math.abs(a.lean - b.lean)), head: most(F, (a, b) => a.head.distanceTo(b.head)), blade: most(F, (a, b) => a.blade.angleTo(b.blade) * D) };
     R.blow[name] = blow;
   }
   // and back into it, the stick held all through: from the first frame after the attack
@@ -193,10 +195,12 @@ async function compare() {
       assert(a.free <= free, `${m}: the free hand ${f1(a.free)} cm in a frame at most (<= ${free}; ${f1(b.free)}): the clip's loop is closed`);
       assert(a.skid <= 4.5, `${m}: a foot on the floor slides ${f1(a.skid)} cm in a frame at most (<= 4.5; ${f1(b.skid)}): it lands with the hips`);
     }
-    for (const [m, how, lean, head] of [['runL', 'the run into a light', 12.5, 12.5], ['runH', 'the run into a heavy', 12, 17], ['runC', 'the run into a charge', 12, 12], ['spL', 'the sprint into its light', 15, 22]]) {
+    for (const [m, how, lean, head] of [['runL', 'the run into a light', 12.5, 12.5], ['runH', 'the run into a heavy', 12, 17], ['runC', 'the run into a charge', 12, 12], ['spL', 'the sprint into its light', 15, 22], ['spC', 'the sprint into a charge', 8, 9.5]]) {
       const a = R.into[m], b = B.into[m];
       assert(a.lean <= lean && a.head <= head, `${how}: his chest leans ${f1(a.lean)}° in a frame at most (<= ${lean}; ${f1(b.lean)}), his head goes ${f1(a.head)} cm (<= ${head}; ${f1(b.head)})`);
     }
+    const { spC } = R.into;
+    assert(spC.blade <= 24, `the sprint into a charge: the blade turns ${f1(spC.blade)}° in a frame at most (<= 24; ${f1(B.into.spC.blade)}): no wait with the sword in the air, no whip down from there`);
     for (const [m, how, key, most, unit] of [['runLL', 'two lights', 'hand', 26, 'cm'], ['runLL', 'two lights', 'blade', 22, '°'], ['runH', 'a heavy', 'blade', 10.5, '°'], ['spH', "the sprint's heavy", 'blade', 15, '°']]) {
       const a = R.back[m], b = B.back[m];
       assert(a.n > 20 && a[key] <= most, `${how}, then the run again: the ${key === 'hand' ? 'sword hand goes' : 'blade turns'} ${f1(a[key])} ${unit} in a frame at most (<= ${most}; ${f1(b[key])})`);
@@ -206,10 +210,11 @@ async function compare() {
       assert(a.blade <= blade && a.free <= free && a.head <= head && a.hips <= 2.6, `${how}: the blade turns ${f1(a.blade)}° in a frame at most (<= ${blade}; ${f1(b.blade)}), the free hand goes ${f1(a.free)} cm (<= ${free}; ${f1(b.free)}), his head ${f1(a.head)} cm (<= ${head}; ${f1(b.head)}), his hips ${f1(a.hips)} cm (<= 2.6; ${f1(b.hips)})`);
     }
     // the blow is the same: the point and the hand on every frame it can land, but the sprint light's first three (the running
-    // pose is still in them) and the sprint heavy's (how far its steps got decides 12 cm of it, before the switch too)
+    // pose is still in them) and the sprint heavy's, held a moment or not (how far its steps got decides 12 cm of it, before the
+    // switch too)
     for (const [m, blow] of Object.entries(R.blow)) {
       const was = B.blow[m], far = Math.max(0, ...blow.slice(m === 'spL' ? 3 : 0).map((q, i) => { const w = was[i + (m === 'spL' ? 3 : 0)]; return w ? Math.max(Math.hypot(q[1] - w[1], q[2] - w[2], q[3] - w[3]), Math.hypot(q[4] - w[4], q[5] - w[5], q[6] - w[6])) : 999; }));
-      const room = m === 'spH' ? 13 : 0.5;
+      const room = m === 'spH' || m === 'spT' ? 13 : 0.5;
       assert(blow.length > 4 && blow.length === was.length && blow[0][0] === was[0][0] && far <= room, `${m}: the blow lands on the same ${blow.length} frames, from ${blow[0]?.[0]}, the sword within ${f1(far)} cm of where it was (<= ${room})`);
     }
   }

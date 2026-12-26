@@ -93,15 +93,19 @@ class Reader {
     this.i = Math.floor(f) * stride;
     this.j = Math.min(count - 1, Math.floor(f) + 1) * stride;
     this.w = f - Math.floor(f);
+    // (two clips at once, the second's share `w`: clock.js sink)
+    this.share = track.other?.w ?? 0;
+    if (this.share) (this.other ??= new Reader()).use(track.other);
   }
   float(k) {
-    return (this.data[this.i + k] * (1 - this.w) + this.data[this.j + k] * this.w) * one;
+    const x = (this.data[this.i + k] * (1 - this.w) + this.data[this.j + k] * this.w) * one;
+    return this.share ? x + (this.other.float(k) - x) * this.share : x;
   }
   vec(k) {
     return v(this.float(k), this.float(k + 1), this.float(k + 2));
   }
   orient(k) {
-    return q()
+    const x = q()
       .fromArray(this.data, this.i + k)
       .normalize()
       .slerp(
@@ -110,6 +114,7 @@ class Reader {
           .normalize(),
         this.w
       );
+    return this.share ? x.slerp(this.other.orient(k), this.share) : x;
   }
 }
 function mix(a, b, w) {
@@ -180,21 +185,24 @@ function plant(h, p, leg, cache, s, weight, dt, study, c) {
   // The recorded runner is already moving. This game brakes to gather
   // before its sprint-heavy dash. Pass the planted foot underneath the
   // body while the other steps, ending the lock as velocity returns.
-  if (!study && c?.token === 'RH' && c.stage === 'strike' && c.atk) {
-    const beat = c.atk.t * 60;
+  // (Held into a charge, it lets go of the foot as he sinks: clock.js sink.)
+  const sink = c?.sink;
+  if (!study && ((c?.token === 'RH' && c.stage === 'strike' && c.atk) || (sink && c.stage === 'charge'))) {
+    const beat = c.stage === 'charge' ? sink.beat : c.atk.t * 60,
+      owner = sink ?? c.atk;
     const enter = left ? 9.6 : 0.95,
       exit = left ? 16.2 : 10.7;
     // The right boot may still be behind the hip on a native stride.
     // Allow it to swing through before pinning the heavy's first plant.
     const load = left ? 2 : c.fromSprint ? 5.7 : 2.5;
-    const stabilise = smooth((beat - enter) / load) * smooth(1 - (beat - exit) / (left ? 3.9 : 5.7));
+    const stabilise = smooth((beat - enter) / load) * smooth(1 - (beat - exit) / (left ? 3.9 : 5.7)) * (1 - (sink?.w ?? 0));
     if (stabilise > 0) {
       const root = h.rig.root.matrixWorld;
-      if (!cache.brake || cache.brake.owner !== c.atk) {
+      if (!cache.brake || cache.brake.owner !== owner) {
         const loc = shoe.clone();
         loc.x = left ? 0.148 : -0.144;
         loc.z = left ? 0.19 : 0.156;
-        cache.brake = { owner: c.atk, mark: loc.applyMatrix4(root) };
+        cache.brake = { owner, mark: loc.applyMatrix4(root) };
       }
       const next = cache.brake.mark.clone().applyMatrix4(h.graph.inverse).setY(floor);
       if (shoe.distanceTo(next) < 1.06) {

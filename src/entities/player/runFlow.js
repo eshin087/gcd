@@ -7,6 +7,9 @@
 //   heavy   frames for the running pose to become a heavy's, or its charge's (3.2 before): his chest stood up 25° in one
 //           frame > 9, his head went 22 - 25 cm > 7 - 14. legs: the legs' own (with the body's 10 he stood in the charge
 //           with one foot straight behind the other)
+//   hold    frames, held, for the sprint's heavy to sink into the charge's coil behind him (motion/clock.js sink). It waited for the
+//           charge with the sword up and a foot in the air, then fell there within four: the blade 35° in one frame > 15, his head
+//           12 cm > 8
 //   light   the same for a light (4.9 before): the chest 16° > 11, its turn 38° > 28
 //   slash   the same for the sprint's light (7 before): its turn 50° > 39. At 11 the running pose was still in the blow
 //           (all three also when the stick was let go just before the press: he snapped upright first, 24° > 10)
@@ -28,7 +31,7 @@
 //           dip he comes in with. (Raised out of a run the blade turned over 47° in one frame > 17, the free hand jumped
 //           36 cm onto the grip > 13; let go on the move the blade went 96° > 23, that hand 48 cm > 23, his head 20 > 5)
 export const RUN_FLOW = Object.freeze({
-  a: Object.freeze({ heavy: 10, legs: 5, light: 8, slash: 9, out: 12, solver: 3, drift: 2.5, settle: 8, sleeve: 2, mix: 10, seam: 5, centre: 1, round: 0.5, land: 1, guard: 0.18, brace: 0.2 }),
+  a: Object.freeze({ heavy: 10, legs: 5, hold: 22, light: 8, slash: 9, out: 12, solver: 3, drift: 2.5, settle: 8, sleeve: 2, mix: 10, seam: 5, centre: 1, round: 0.5, land: 1, guard: 0.18, brace: 0.2 }),
 });
 // THE RUN'S FOOTFALL (`land`). The clip has the left foot flat on the floor at the top of his bounce, a tenth of a second
 // before the hips come down on it, so it skidded along with him first (7 cm in one frame of the run, 10 of the sprint). Each

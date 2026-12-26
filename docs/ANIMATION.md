@@ -677,6 +677,9 @@ responsiveness into the physics first, with poses on top.
   small path of its own and solve the arm to it: the elbow works, the blade stays in sight (`tripoClip.js` `_carryArm`).
 - **Out of a run, blend from the pose he is DRAWN in, the legs sooner than the body** (5 frames and 8 - 10): legs as slow as the body
   land the stance with one foot straight behind the other. Test each join at several moments of the stride: how bad one is hangs on it.
+- **A press that may still become something else must not wait in the pose of the first.** A heavy held out of a sprint stood with the
+  sword up for the thrust, then whipped down into the charge's coil in four frames. Move him toward the second all the while it is held, and
+  back in time if it is let go (`motion/clock.js` `sink`). Test a hold at every length, 4 to 30 frames.
 
 ### 7.5 IK pitfalls
 

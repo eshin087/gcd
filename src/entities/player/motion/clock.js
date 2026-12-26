@@ -158,6 +158,24 @@ function pace(c, t, offset) {
   const tail = Math.max(8.75, dt * 2.96);
   return t + dt * (1 - smooth((t - beat) / tail));
 }
+// `?runFlow=a`, HEAVY held out of a sprint. It is the running thrust's (RH) until it has been held long enough to be a charge
+// (C): he waited for that with the sword up at his right and a foot in the air, then fell into the charge's coil, round behind
+// him, within four frames. So he sinks from the one into the other all the while it is held (`w`, how far: from its fourth
+// frame on, over the table's `hold` frames). Let go before it is a charge, the thrust has him back in `back` frames, well
+// before it goes. The charge's clip waits at its frame `at` for him, and is on its own time again `join` frames into the
+// charge. The two are read together: `other`, the second one, and `w`, its share (performance.js Reader).
+const COIL = { from: 4, at: 24, join: 24, back: 7 };
+function sink(c, held, sim) {
+  const s = (c.sink ??= { t: 0, back: 0, top: 0, w: 0, beat: 0 });
+  if (held) {
+    s.t += sim;
+    s.top = s.w = smooth((s.t - COIL.from) / runFlow().hold);
+  } else {
+    s.back += sim;
+    s.w = s.top * (1 - smooth(s.back / COIL.back));
+  }
+  return s.w;
+}
 export class AttackClock {
   constructor(game) {
     this.game = game;
@@ -340,6 +358,11 @@ export class AttackClock {
               : loaded(c, warp)
             : settle(c.token, c.peak, warp - c.span);
       }
+      if (c.token === 'RH' && runFlow()) {
+        c.other ??= { token: 'C', frame: COIL.at, w: 0 };
+        c.other.w = sink(c, a.pending, sim);
+        if (a.pending) c.sink.beat = t;
+      }
       if (a.pending) {
         title = 'Heavy · gathering';
         if (c.token === 'H' || c.token === 'HH') {
@@ -370,18 +393,26 @@ export class AttackClock {
               ? Math.min(c.frame + spacing, 134)
               : 105
           : Math.min(39, Math.max(20, c?.frame ?? 25));
+        const was = c;
         c = this.start(token, 'charge', time, null, c?.token[0] === 'L' ? 25 : at);
         c.from = Math.max(0.3, p.hb?.t ?? 0.3);
+        // (out of the running thrust, already sinking: on from there, with nothing left to fade)
+        if (was?.sink) Object.assign(c, { sink: was.sink, other: { token: was.token, frame: was.frame, w: 1 }, enter: 1 });
       }
       const held = (p.hb?.t ?? c.from) - c.from;
       c.frame = reach(held * 60, Math.max(1, (1.2 - c.from) * 60), c.start, c.peak - 12, true);
       if ((p.hb?.t ?? 0) > 1.2) c.frame += 0.65 * Math.sin(Math.min(1.56, (p.hb.t - 1.2) * 4.7));
+      if (c.sink) {
+        c.other.w = 1 - sink(c, true, sim);
+        c.own = c.frame; // (the cleave starts from the charge's own time, as ever)
+        c.frame -= (c.start - COIL.at) * (1 - smooth((held * 60) / COIL.join));
+      }
       title = titles[c.token] + ((p.hb?.t ?? 0) >= 1.2 ? ' · held' : ' · charging');
     } else if (phase === 'heavy' && legit && k === 'cleave') {
       if (c?.atk !== a) {
         const token = c?.token === 'CC' ? 'CC' : 'C',
           peak = dance[token].peaks.at(-1);
-        c = this.start(token, 'strike', time, a, limits(c?.frame ?? peak - 12, peak - 35, peak - 9));
+        c = this.start(token, 'strike', time, a, limits(c?.own ?? c?.frame ?? peak - 12, peak - 35, peak - 9));
       }
       const warp = pace(c, t, 0);
       c.frame = warp < c.span ? reach(warp, c.span, c.start, c.peak) : settle(c.token, c.peak, warp - c.span);
