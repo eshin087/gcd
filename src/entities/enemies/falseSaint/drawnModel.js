@@ -1,14 +1,16 @@
 // WHERE HIS MODEL'S PIECES MET BADLY (`?anatomy=poses`, ADR-boss-anatomy): three places mended point by point, in the pieces' own arrays, while
 // a body of his own is drawn; as they were with the switch off. Nothing is built: no object, no colour, no size.
 //   knees   the shin's sleeve began with the thigh's own dome round the same point, the facets of one through the other's: 8 mm in, under it
-//   soles   the boot curves up at its ends over a flat sole, a centimetre of air between them: the sole's upper side goes up into the boot
+//   soles   the boot curves up at its ends over a flat box, a centimetre of air between them, and the box's corners stood out beside its round toe and
+//           heel: the box's upper side goes up into the boot, its corners come in under it (as long as before: he stands on its ends, soles.js)
 //   seams   the pale seam of each sleeve stood a centimetre off the cloth: on it, over the shoulder's cap and down the arm
 import { DIM, BODY } from '../../player/heroDims.js';
 import { lerp, smoothstep } from '../../../core/math.js';
+import { recopyPoints } from '../../../render/rigidBatch.js';
 import { anatomy } from '../duelist/anatomy.js';
 
 const KNEE = { in: 0.125, to: 0.07 };
-const SOLE = { top: BODY.foot.c[1] - BODY.foot.r[1] * 0.78 + 0.006, up: -0.041, in: 0.95, z: BODY.foot.c[2] + 0.01 }; // (gear.js: the slab under each boot)
+const SOLE = { top: BODY.foot.c[1] - BODY.foot.r[1] * 0.78 + 0.006, up: -0.041, in: 0.95, z: BODY.foot.c[2] + 0.01, high: 0.012, toe: 0.42, heel: 0.5 }; // (gear.js: the box under each boot)
 const SEAM = { cx: 0.006, cy: -0.018, lift: 0.002 }; // (gear.js: the middle of the shoulder's cap)
 
 /** What gear.js leaves for it on the dress record: the shins' sleeves, the seams, the sleeve's radii over the plain arm's. */
@@ -22,7 +24,10 @@ function knee(F, v) {
 }
 
 function sole(F, v) {
-  if (Math.abs(v[1] - SOLE.top) > 2e-4) return;
+  const top = Math.abs(v[1] - SOLE.top) < 2e-4;
+  if (!top && Math.abs(v[1] - SOLE.top + SOLE.high) > 2e-4) return;
+  v[0] *= v[2] > SOLE.z ? SOLE.toe : SOLE.heel;
+  if (!top) return;
   v[0] *= SOLE.in;
   v[1] = SOLE.up;
   v[2] = SOLE.z + (v[2] - SOLE.z) * SOLE.in;
@@ -53,7 +58,7 @@ function mended(F, mesh, how) {
     b[i + 1] = v[1];
     b[i + 2] = v[2];
   }
-  return { at, a, b };
+  return { mesh, at, a, b };
 }
 
 /** Each frame of the dress (look.js): the arrays change places as the switch does. */
@@ -68,5 +73,6 @@ export function fitModel(d, F) {
   for (const p of F.parts) {
     p.at.array.set(on ? p.b : p.a);
     p.at.needsUpdate = true;
+    recopyPoints(p.mesh); // (he is printed from the batch's copy)
   }
 }

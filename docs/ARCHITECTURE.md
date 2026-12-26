@@ -959,10 +959,14 @@ Render helpers for creature modules:
     wing membranes), morph targets, a partial `drawRange`, a mesh with `onBeforeRender` /
     `onAfterRender`, `userData.noBatch = true`, and meshes added to an actor after its
     `batchRigid` call. A source's geometry and material must not be swapped or edited after the
-    build (rebuild the set instead); mirroring (a negative scale above a source) is baked into the
-    batch's winding at build time. Each batched source gets `userData.batchRun` `{ mesh, i0, ic, v0, n }`:
-    its run of its batch's index and of its vertices (the breakables move and fold single triangles
-    there: "Bites", below; nothing else may write there).
+    build: what is on the screen is the batch's copy, while everything that reads the meshes (the tests, the
+    Lab's plain views) shows the change, so nobody notices. Rebuild the set instead (Shen Hui's and Bai Wuji's
+    `drawnSkin.js`), or, for points moved in place and as many as before, call `recopyPoints(mesh)` (Anselm's
+    `drawnModel.js`); a shape that comes and goes in a fight is a mesh of its own in the batch, shown and hidden.
+    `node tests/integration/anatomy.mjs . skin` compares the two on every duelist. Mirroring (a negative scale above
+    a source) is baked into the batch's winding at build time. Each batched source gets `userData.batchRun`
+    `{ mesh, i0, ic, v0, n }`: its run of its batch's index and of its vertices (the breakables move and fold single
+    triangles there: "Bites", below).
   - `CONFIG.render.batch` (default `true`; `false` when the page URL has `?nobatch`, read once in
     `core/config.js`): with it off `batchRigid` returns an empty set and every mesh is drawn as
     before — an A/B switch for frame rate and image checks.

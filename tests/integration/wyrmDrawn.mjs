@@ -241,4 +241,5 @@ try {
   assert(false, `threw: ${e?.stack ?? e}`);
 }
 if (!WHAT.includes('trace') && !WHAT.includes('rows')) out(`${fails ? `${fails} FAILED` : 'all good'} (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
-process.exit(fails ? 1 : 0);
+// (whoever started it reads its rows: on Linux a pipe takes 64 KB at a time, and what still waits is lost with an exit)
+process.stdout.write('', () => process.exit(fails ? 1 : 0));

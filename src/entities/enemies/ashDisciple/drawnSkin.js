@@ -1,4 +1,6 @@
+import * as THREE from 'three';
 import { ellipsoidGeometry } from '../../../render/glyphGeometry.js';
+import { batchRigid } from '../../../render/rigidBatch.js';
 import { BODY, DIM, REST } from '../../player/heroDims.js';
 import { foldLines, gridGeometry, lerp, limb, mergeGeometries, place, shellGeometry, sub, swordFingers } from '../../player/heroGeo.js';
 import { HAT_RINGS } from './gear.js';
@@ -14,7 +16,8 @@ import { CLIP } from './moves.js';
 //   free hand           a paddle, five fingers of one length: the sword fingers his guard is built round (jian jue); shut when it takes
 //                       the hilt; hanging open when he is hurt, sits or salutes
 //
-// Only the meshes' geometry changes hands, so the draw calls stay as they are and the switch may be thrown in the middle of a blow.
+// He is printed from one batch that copied every mesh's points when it was built (render/rigidBatch.js): it is built again as the
+// switch is thrown, and the hand's three shapes are three meshes in it, one of them shown. The draw calls stay as they are.
 
 const TAU = Math.PI * 2, HK = BODY.hand;
 const [, ua1] = BODY.upperArm, [fa0, fa1] = BODY.foreArm, [, th1] = BODY.thigh, [sh0, sh1] = BODY.shin;
@@ -107,6 +110,23 @@ function fist() {
   return mergeGeometries(out);
 }
 
+/** The hand's three shapes on its wrist, one of them shown. */
+function shapes(open) {
+  const H = { as: 'open', open, fingers: new THREE.Mesh(fingers(), open.material), fist: new THREE.Mesh(fist(), open.material) };
+  for (const m of [H.fingers, H.fist]) {
+    m.position.copy(open.position);
+    m.quaternion.copy(open.quaternion);
+    m.scale.copy(open.scale);
+    m.castShadow = open.castShadow;
+    m.receiveShadow = open.receiveShadow;
+    m.renderOrder = open.renderOrder;
+    m.layers.mask = open.layers.mask;
+    m.visible = false;
+    open.parent.add(m);
+  }
+  return H;
+}
+
 // ---------------------------------------------------------------- on him
 const own = (joint, mat) => joint?.children.find((m) => m.isMesh && m.material === mat && m.geometry && !m.userData.dress);
 function build(d) {
@@ -122,7 +142,7 @@ function build(d) {
     return {
       on: false,
       pairs: pairs.filter(([m]) => m).map(([mesh, now]) => ({ mesh, was: mesh.geometry, now })),
-      hand: hand && L.wrist ? { mesh: hand, open: hand.geometry, fingers: fingers(), fist: fist(), as: 'open' } : null,
+      hand: hand && L.wrist ? shapes(hand) : null,
     };
   });
 }
@@ -145,10 +165,16 @@ export function drawnSkin(d, on) {
   if (!S) return;
   if (S.on !== on) {
     S.on = on;
-    for (const p of S.pairs) p.mesh.geometry = on ? p.now : p.was;
+    quietly(() => {
+      for (const p of S.pairs) p.mesh.geometry = on ? p.now : p.was;
+      d.batch?.dispose();
+      d.batch = batchRigid(d.game.U, d.object3d);
+    });
   }
   const H = S.hand;
   if (!H) return;
   const as = on ? shape(d, H) : 'open';
-  if (as !== H.as) H.mesh.geometry = H[(H.as = as)];
+  if (as === H.as) return;
+  H[H.as].visible = false;
+  H[(H.as = as)].visible = true;
 }

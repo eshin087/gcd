@@ -38,7 +38,7 @@ const root = resolve(args.find((a, i) => !a.startsWith('--') && !VALUED.has(args
 // integ's TIMING scenario (a grid of placements per wyrm attack) is about two thirds of that suite,
 // so it runs beside the rest of integ, in TIMING_PARTS parts: integ.mjs takes every n-th attack of
 // its own list (GCD_TM_SHARD), so an attack added there is covered without a change here.
-const TIMING_PARTS = 3;
+const TIMING_PARTS = 4;
 const INTEG = 'tests/integration/integ.mjs';
 // The rest of integ is still the longest task, so these scenarios (the hero's model and the world:
 // about half of it) run as a second process. `integ` runs `all` without them, so a new scenario
@@ -55,9 +55,14 @@ const LORD_OWN = ['fxlooks', 'pace'];
 // city's (Halcyon Plaza): the pace meter and the fencing bot's three fights, each a process of its own
 const CITY = 'tests/integration/city.mjs';
 const CITY_OWN = ['pace', 'win'];
-// veil's (the Veiled Crossing): the pace meter, a process of its own (the later agents' scenarios run in `veil`)
+// veil's (the Veiled Crossing): the pace meter, a process of its own, and half of the rest (by CI's scenario seconds), another: as
+// one it took 608 - 612 s on CI, past the watchdog's 660 with the drawn bodies on (2026-12-25). A new scenario lands in `veil`.
 const VEIL = 'tests/integration/veil.mjs';
-const VEIL_OWN = ['pace'];
+const VEIL_OWN = [['pace'], ['downtime', 'polish', 'spellfight', 'motion', 'mix', 'null', 'cast', 'down', 'spent']];
+// world's: the wyrm's hazards and what walks every level, a process of their own (as one 362 - 387 s on CI, past the watchdog's
+// 402 with the drawn bodies on, 2026-12-25). A new scenario lands in `world`; `budget` is timed alone (ALONE).
+const WORLD = 'tests/integration/world.mjs';
+const WORLD_OWN = ['hazards', 'sets', 'spread', 'roam', 'bite'];
 // saint's (the Last Foundry and the False Saint): its heaviest scenarios, each a process of its own (as one process
 // beside three other suites the whole suite ran 676 s on CI and pushed its share past the 20-minute job limit,
 // 2026-11-28). Local seconds alone: tunePace 39, v04Shell 29, v04Motion 29, v04Hands 21, tuneTraining 15, arFair 14,
@@ -90,7 +95,7 @@ const TASKS = [
   ['lord', [LORD, '.', 'all'], { GCD_SKIP: LORD_OWN.join(',') }, 387],
   ['woke', ['tests/integration/woke.mjs', '.', 'all'], {}, 242],
   ['asc', ['tests/integration/asc.mjs', '.', 'all'], {}, 395],
-  ...Array.from({ length: TIMING_PARTS }, (_, i) => [`integ timing ${i + 1}/${TIMING_PARTS}`, [INTEG, '.', 'timing'], { GCD_TM_SHARD: `${i + 1}/${TIMING_PARTS}` }, [131, 155, 223][i] ?? 170]),
+  ...Array.from({ length: TIMING_PARTS }, (_, i) => [`integ timing ${i + 1}/${TIMING_PARTS}`, [INTEG, '.', 'timing'], { GCD_TM_SHARD: `${i + 1}/${TIMING_PARTS}` }, 170]),
   ['duel', ['tests/integration/duel.mjs', '.', 'all'], {}, 378],
   ['fox', ['tests/integration/fox.mjs', '.', 'all'], {}, 256],
   ...FX_TERRAIN.map((k, i) => [`lord fxlooks ${k.split('@')[1]}`, [LORD, '.', 'fxlooks'], { GCD_FX: k }, [209, 241, 294][i] ?? 250]),
@@ -98,7 +103,8 @@ const TASKS = [
   ...LIFE_OWN.map((g, i) => [`life ${g[0]} +`, [LIFE, '.', g.join(',')], {}, [430, 517, 286][i] ?? 300]),
   ['city', [CITY, '.', 'all'], { GCD_SKIP: CITY_OWN.join(',') }, 163],
   ['lord pace', [LORD, '.', 'pace'], {}, 116],
-  ['world', ['tests/integration/world.mjs', '.', 'all'], { GCD_SKIP: 'budget' }, 201],
+  ['world', [WORLD, '.', 'all'], { GCD_SKIP: ['budget', ...WORLD_OWN].join(',') }, 201],
+  [`world ${WORLD_OWN[0]} +`, [WORLD, '.', WORLD_OWN.join(',')], {}, 201],
   ['city pace', [CITY, '.', 'pace'], {}, 121],
   ['integ hero + world', [INTEG, '.', INTEG_2.join(',')], {}, 428],
   ['sheath', ['tests/integration/sheath.mjs', '.', 'all'], {}, 124],
@@ -107,8 +113,9 @@ const TASKS = [
   ['dbfx', ['tests/integration/dbfx.mjs', '.', 'all'], {}, 1],
   ['dbmatrix', ['tests/integration/dbmatrix.mjs', '.'], {}, 1],
   ['dbsfx', ['tests/integration/dbsfx.mjs', '.'], {}, 1],
-  ['veil', [VEIL, '.', 'all'], { GCD_SKIP: VEIL_OWN.join(',') }, 330],
-  ['veil pace', [VEIL, '.', 'pace'], {}, 124],
+  ['veil', [VEIL, '.', 'all'], { GCD_SKIP: VEIL_OWN.flat().join(',') }, 330],
+  ['veil pace', [VEIL, '.', VEIL_OWN[0].join(',')], {}, 124],
+  [`veil ${VEIL_OWN[1][0]} +`, [VEIL, '.', VEIL_OWN[1].join(',')], {}, 330],
   // saint's (the Last Foundry and the False Saint): the later agents' scenarios run in `saint` too
   ['saint', [SAINT, '.', 'all'], { GCD_SKIP: [...SAINT_OWN, ...SAINT_TR].join(',') }, 414],
   ['saint training room', [SAINT, '.', SAINT_TR.join(',')], {}, 182],
@@ -178,16 +185,17 @@ const TASKS = [
   // lord fxlooks beside it) and a 16 GB runner was shut down mid-job four times while every task passed alone;
   // whiff itself peaks at 2.2 GB, a level at a time)
   ['whiff', ['tests/integration/whiff.mjs', '.', 'all', 'bar'], {}, 1],
-  // the bosses' body (ADR-boss-body, `?bossBody=`): every duelist with 0, a and b, in three parts of three (about 50 s
-  // each; est 1 as whiff's: dealt last, they leave the other tasks where they are)
-  ['bossbody 1/3', ['tests/integration/bossBody.mjs', '.', 'ash,starless,ring'], {}, 1],
-  ['bossbody 2/3', ['tests/integration/bossBody.mjs', '.', 'fox,grove,code'], {}, 1],
-  ['bossbody 3/3', ['tests/integration/bossBody.mjs', '.', 'rest'], {}, 1],
+  // the bosses' body (ADR-boss-body, `?bossBody=`): every duelist with 0, a and b, in four parts (40 - 70 s a boss; in three
+  // the first took 242 - 364 s of its 400 on CI, 2026-12-25; est 1 as whiff's: dealt last, they leave the other tasks where they are)
+  ['bossbody 1/4', ['tests/integration/bossBody.mjs', '.', 'ash,starless'], {}, 1],
+  ['bossbody 2/4', ['tests/integration/bossBody.mjs', '.', 'ring,fox'], {}, 1],
+  ['bossbody 3/4', ['tests/integration/bossBody.mjs', '.', 'grove,code'], {}, 1],
+  ['bossbody 4/4', ['tests/integration/bossBody.mjs', '.', 'rest'], {}, 1],
   // the duelists' drawn body (`?anatomy=`, ADR-boss-anatomy): the old figure to the last digit when told to copy it, the same
   // fight frame for frame with the switch on and off, a number in every joint, every move laid out under every option of every look
   // switch, and bars on what stands on the floor and how, in every move (est 1 as whiff's: dealt last)
   ...[['1/3', 'ash,starless,ring'], ['2/3', 'fox,grove,code'], ['3/3', 'city,veil,foundry']].map(([n, l]) =>
-    [`anatomy fight ${n}`, ['tests/integration/anatomy.mjs', '.', 'fight,options', l], { GCD_SECS: '12', GCD_SEEDS: '3' }, 1]),
+    [`anatomy fight ${n}`, ['tests/integration/anatomy.mjs', '.', 'fight,options,skin', l], { GCD_SECS: '12', GCD_SEEDS: '3' }, 1]),
   // (every move of every phase, twice: a boss a task. Three together took 200 - 280 s here, and CI takes twice as long: past the
   // watchdog's least, 300 s)
   ...['ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry'].map((l) => [`anatomy twin ${l}`, ['tests/integration/anatomy.mjs', '.', 'twin,joints', l], {}, 1]),
@@ -234,8 +242,9 @@ const NARROWING = ['GCD_SKIP', 'GCD_TM', 'GCD_TM_SHARD', 'GCD_FX'];
 //   - on CI a run starts a heavy task only while the heavy ones running beside it stay under MEM_GB (it starts a
 //     lighter task meanwhile; one always runs). ABYSS_MEM_GB sets it; the owner's machine has none unless set.
 // A heavy task added later: measure it (process.resourceUsage().maxRSS at exit) and list it here.
+// (veil's two halves: 5.5 and 4.1 measured 2026-12-25; it was 9.5 whole)
 const PEAK_GB = {
-  veil: 9.5, lord: 7.9, 'lord fxlooks a': 7.6, 'lord fxlooks b': 7.6, 'lord fxlooks ship': 7.6, saint: 7.9, 'life air +': 6.0, woke: 6.0,
+  veil: 6.0, 'veil downtime +': 4.6, lord: 7.9, 'lord fxlooks a': 7.6, 'lord fxlooks b': 7.6, 'lord fxlooks ship': 7.6, saint: 7.9, 'life air +': 6.0, woke: 6.0,
   asc: 5.2, city: 4.9, fox: 4.4, integ: 3.9, 'saint training room': 3.8, duel: 3.1, 'saint v04 shell': 2.9, 'saint v04 motion': 2.9,
   sheath: 2.7, 'saint chrome': 4.0, 'saint nave': 3.2,
 };
@@ -244,9 +253,9 @@ const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infini
 // The order a share runs its tasks in: by est, except where the real seconds differ on purpose (whiff's est is 1:
 // see TASKS); run last, its seconds are the share's tail. 220 s until 2026-11; past 300 s on CI by 2026-12-01
 // (ten levels, the False Saint's the slowest), which the hang watchdog below reads, so keep it honest.
-// (bossbody: 60 - 110 s here, 0.9 GB; clarity: 75, 0.6 GB; bosspractice: 100, 2 GB; anatomy legs: 110, twin: 50 - 100; CI takes
+// (bossbody: 100 - 140 s here, 0.9 GB; clarity: 75, 0.6 GB; bosspractice: 100, 2 GB; anatomy legs: 110, twin: 50 - 100; CI takes
 // about twice as long, too near the watchdog's least, 300 s)
-const RUN_SECS = { whiff: 340, 'bossbody 1/3': 200, 'bossbody 2/3': 170, 'bossbody 3/3': 170, 'clarity 1/3': 170, 'clarity 2/3': 170, 'clarity 3/3': 170, 'bosspractice 1/2': 200, 'bosspractice 2/2': 200, 'anatomy legs 1/3': 220, 'anatomy legs 2/3': 220, 'anatomy legs 3/3': 220, 'anatomy twin ash': 180, 'anatomy twin starless': 200, 'anatomy twin ring': 200, 'anatomy twin code': 200, 'anatomy twin foundry': 180 };
+const RUN_SECS = { whiff: 340, 'bossbody 1/4': 200, 'bossbody 2/4': 200, 'bossbody 3/4': 170, 'bossbody 4/4': 170, 'clarity 1/3': 170, 'clarity 2/3': 170, 'clarity 3/3': 170, 'bosspractice 1/2': 200, 'bosspractice 2/2': 200, 'anatomy legs 1/3': 220, 'anatomy legs 2/3': 220, 'anatomy legs 3/3': 220, 'anatomy twin ash': 180, 'anatomy twin starless': 200, 'anatomy twin ring': 200, 'anatomy twin code': 200, 'anatomy twin foundry': 180 };
 
 // --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share (PEAK_GB)
 function deal(n) {

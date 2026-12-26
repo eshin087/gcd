@@ -98,7 +98,8 @@ hundred 13.0 → 15.3 ms, frames over 16.7 ms 56 → 94 of 13 200. An hour earli
 build holds 60 frames a second, and this one is further off: Xin Yi 26 → 33 ms, Shen Hui 29 → 32. The graphics card: .7 - 1 → .7 - 1.2 ms a frame (`npm run
 perf`: Ashfall, the hall, Cinderwood), inside that tool's scatter. Garbage 852 → 894 KB a frame. Counted on the build the owner reviewed: draw calls 68.5 → 71.2,
 triangles 414k → 423k, memory held 60 → 72 MB; the built page 6.33 → 6.82 MB zipped.
-`npm test` with the new bodies on by default: no limit or baseline was moved, none of `main`'s 93 tasks is gone, 33 are new. Two suites stopped at first (`asc`, `duel`),
+`npm test` with the new bodies on by default: no limit or baseline was moved, none of `main`'s tests is gone (`world`, `veil`, `integ timing`
+and `bossbody` run in one part more each), 33 are new. Two suites stopped at first (`asc`, `duel`),
 both on slips of the drawn clip: a beat with no pose of its own (a test's made-up move), and, with an older look switched back on (`?ashForm=0`), a field the older
 keys never had. A sweep of all 265 options of the look switches found one more of that kind (`?halMotion=0`: a foot written with two numbers). Nobody meets
 them in the game as it ships; they are mended, and `anatomy.mjs options` lays every move out under every option from now on. The 3 540 clips the nine
@@ -108,6 +109,15 @@ The garbage budget (#373, merged the same hour) found one more thing, in the her
 Shen Hui's drawn keys called `Vector3.toArray` without a list thousands of times while the level loaded, and the shared function made an object of every number
 from then on. The drawn code writes its lists out by hand now (`listOf`, `layInto`; ARCHITECTURE "Conventions"), the same numbers. The budget steps the drawn body
 now, as the page does: 841 KB of the 1001 it allows, the baseline not moved.
+**What the pull request found.** An automatic reviewer saw that Shen Hui's mended clothes (hat, robe, sleeves, knees, shoes, the sword fingers and the fist of his
+free hand) never reached the screen: he is printed from one batch that copied his pieces when he was built (`render/rigidBatch.js`), and they were changed after
+that. Every check and the review's plain views read the pieces, so they showed the new ones; the game's own picture showed the old. The same held for Anselm's
+knees, soles and sleeve seams, up to a centimetre. The batch is built again with the switch now, the hand's three shapes are three pieces in it (the draw calls stay at 14),
+Anselm's points are copied over (`recopyPoints`), and `anatomy.mjs skin` compares what each boss wears with what he is printed from. Both were looked at again close by, in the
+game's picture: the box under Anselm's boots stood out at its corners beside the round toe and heel, and they are brought in under it. On GitHub's machines `world` was
+killed at its hang limit: it takes 362 - 387 s of the 402 it is given on `main` already, and the drawn bodies took it over. It runs in two parts now, as does `veil`
+(608 - 612 of 660), and `integ timing` and `bossbody` in four (284 of 310, 364 of 400): the same scenarios, each part under a limit of its own by the rule as it was. `wyrmDrawn.mjs` lost the end of its helper's output there: Linux hands
+a pipe on 64 KB at a time, and what still waits is lost when a process exits; it leaves when all of it is out.
 
 **Tools that stay.** `scripts/bosses/` (README there): films of any move of any boss from any side on two builds, meters for stances,
 contacts, reactions, cloth, trunk, wyrm and Hauler, the same fight in the real page on two builds, the recorder of a whole review for the
@@ -115,7 +125,7 @@ Motion Lab; `/?bossPractice=1`: any boss, any move, again and again, before and 
 
 **Files:** `src/entities/enemies/duelist/{drawnBody,drawnAnim,anatomy,walk,clipGait,soles,strides,footwork,joints,drawnClock,trunk,drawnReact,reactPoses,drawnCloth,clothBody,realise,twin,drawnParts}.js`,
 `src/entities/enemies/<boss>/drawn*.js`, `src/entities/dragon/drawn/`, `src/entities/enemies/hauler/drawn*.js`, `src/dev/bossPractice*`, `scripts/bosses/`, `main.js`.
-**Tested by:** `node tests/integration/anatomy.mjs . fight` (a real fight, frame for frame the same with the switch on and off), `. twin`, `. joints`, `. legs`, `. walks`, `. options`, `. snaps`;
+**Tested by:** `node tests/integration/anatomy.mjs . fight` (a real fight, frame for frame the same with the switch on and off), `. twin`, `. joints`, `. legs`, `. walks`, `. options`, `. skin`, `. snaps`;
 `tests/integration/{wyrmDrawn,haulerMotion,bossPractice,cloth}.mjs`, `tests/{bosslabcheck,namecheck}.mjs`; how it looks: film only.
 
 **Open.** The proposals for the fight and the small faults left are in `docs/roadmap/2026-12-24-boss-anatomy.md`.

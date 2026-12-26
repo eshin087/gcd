@@ -56,7 +56,7 @@ expect(['docs/DEVLOG.md', 'CHANGELOG.md'], 'changelogcheck');
 expect(['changes/2026-11-30-a.md', 'docs/devlog/2026-11-30-a.md', 'docs/adr/a.md', 'docs/roadmap/2026-11-30-a.md'], 'changelogcheck');
 expect(['scripts/history.mjs'], 'changelogcheck,namecheck,pagecheck,servecheck');
 expect(['scripts/gcd-sync.mjs', '.claude/settings.json', '.codex/hooks.json'], 'changelogcheck,namecheck,synccheck');
-expect(['src/levels/veil.js', 'tests/integration/veil.mjs'], 'changelogcheck,cost,glyphcheck,namecheck,veil,veil pace,veil reach,world');
+expect(['src/levels/veil.js', 'tests/integration/veil.mjs'], 'changelogcheck,cost,glyphcheck,namecheck,veil,veil downtime +,veil pace,veil reach,world');
 expect(['src/world/life/wind.js'], 'changelogcheck,cost,glyphcheck,life,namecheck');
 expect(['src/combat/rules.js'], ALL);
 expect(['src/entities/player/player.js'], ALL);

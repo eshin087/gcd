@@ -19,9 +19,11 @@
 //           standing knee looks off its foot as he turns about, and that he settles on a way to go
 //   OPTIONS every move of every phase laid out under every option of his look switches that is not the shipped one (flipped live, as
 //           the Lab does): his drawn keys build on the fight's, and an older look's keys leave fields out or write a foot shorter
+//   SKIN    what is printed is what he wears: the batch he is printed from (render/rigidBatch.js) copied each piece's points when it
+//           was built, and a piece mended after that keeps its old look on the screen (no other check sees it: they read the pieces)
 //   SAFE    every joint a number, and nothing of the drawn body left on him once the switch is off
 //
-// usage: node tests/integration/anatomy.mjs <repoRoot> <twin|snaps|fight|joints|legs|walks|options> (or some, `twin,joints`) [level,level]   (GCD_MOVES, GCD_SECS, GCD_SEEDS)
+// usage: node tests/integration/anatomy.mjs <repoRoot> <twin|snaps|fight|joints|legs|walks|options|skin> (or some, `twin,joints`) [level,level]   (GCD_MOVES, GCD_SECS, GCD_SEEDS)
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -706,6 +708,42 @@ function options(level) {
   assert(n > 300 && !bad.size, `${level} OPTIONS: ${n} moves laid out under ${set} options${[...bad].slice(0, 12).map(([k, ph]) => `\n       ${k} (phase ${ph})`).join('')}`);
 }
 
+// ---------------------------------------------------------------------------------------------------- SKIN
+const { isRigidSource } = await imp('src/render/rigidBatch.js');
+function skin(level) {
+  const S = stage(level, 'a');
+  if (!S) return;
+  const { G, d } = S, bad = new Map();
+  let n = 0;
+  const look = (when) => d.object3d.traverse((m) => {
+    if (!m.isMesh || !isRigidSource(m)) return;
+    const P = m.geometry.attributes.position, run = m.userData.batchRun, B = run.mesh.geometry.attributes.position;
+    let off = run.mesh.parent && run.n === P.count ? 0 : Infinity;
+    for (let i = 0; i < P.count && off < 1e-5; i++) {
+      const j = run.v0 + i;
+      off = Math.max(off, Math.abs(P.getX(i) - B.getX(j)), Math.abs(P.getY(i) - B.getY(j)), Math.abs(P.getZ(i) - B.getZ(j)));
+    }
+    n++;
+    if (off >= 1e-5 && !bad.has(m)) bad.set(m, `${nameOf(d, m.parent)}/${m.name || 'mesh'} of ${P.count} points, ${when}: ${off === Infinity ? 'another shape' : `${(off * 100).toFixed(2)} cm off`}`);
+  });
+  const go = (when) => {
+    for (let i = 0; i < 3; i++) {
+      for (let k = 0; k < 20; k++) G.tick(DT);
+      look(when);
+    }
+  };
+  go('as he comes');
+  setLook('anatomy', '0');
+  go('the switch off');
+  setLook('anatomy', 'a');
+  go('on again');
+  for (let ph = 2, last = Math.max(...d.kit.MOVE_NAMES.map((m) => d.kit.MOVES[m].phase ?? 1)); ph <= last; ph++) {
+    d.enterPhase?.(ph);
+    go(`phase ${ph}`);
+  }
+  assert(n > 100 && !bad.size, `${level} SKIN: ${n} pieces looked at, each printed as he wears it${[...bad.values()].slice(0, 12).map((x) => `\n       ${x}`).join('')}`);
+}
+
 for (const L of LEVELS.map((x) => x.id)) {
   if (only && !only.includes(L)) continue;
   for (const what of WHAT.split(',')) {
@@ -717,6 +755,7 @@ for (const L of LEVELS.map((x) => x.id)) {
       else if (what === 'legs') legs(L);
       else if (what === 'walks') await walks(L);
       else if (what === 'options') options(L);
+      else if (what === 'skin') skin(L);
     } catch (e) {
       assert(false, `${L} threw: ${e?.stack ?? e}`);
     }
