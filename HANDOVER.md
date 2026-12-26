@@ -280,8 +280,8 @@ not stack history here (that is the devlog's job). Keep each section short.
   free hand does. 0.7, not the full swing: at 1 the wrist cannot hold the blade (the glove 52° off its forearm). Held by
   `tripohands`. **Reopened by the owner, 2026-12-26** ("i dont like how the sword is moving during the run"; the rest of the run and
   its ways into a light, a heavy and a charge too), **waiting for their pick** (ADR-run-flow): `?runSwing=c` steady or `d` livelier (he
-  carries the sword ahead of him beside the leg, the arm working under it) and `?runFlow=a` (the run's seam, feet and joins). `b` and
-  today's joins are the default until then. Held by `runflow`.
+  carries the sword ahead of him beside the leg, the arm working under it) and `?runFlow=a` (the run's seam, feet and joins, the
+  guard's too). `b` and today's joins are the default until then. Held by `runflow`.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse

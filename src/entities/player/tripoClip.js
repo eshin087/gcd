@@ -111,6 +111,20 @@ function closeLoop(C, RF) {
   return C;
 }
 
+/** `?runFlow=a`: q turned w of the way to `to`, round the side it went last frame (kept on `by`). Taken the short way every
+ *  frame, it changed sides as the guard came up past half a turn from the run's carry: the blade went 50° in one frame. */
+function turnTo(by, q, to, w) {
+  const d = _qd.copy(q).invert().multiply(to), last = (by.swTurn ??= new THREE.Quaternion());
+  // (all of it or none of it: either side shows the same, so the short one; and never past three quarters of a turn)
+  const keep = by.swW > 0.02 && by.swW < 0.98 && Math.abs(d.w) < 0.7;
+  if (keep ? last.dot(d) < 0 : d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+  last.copy(d);
+  by.swW = w;
+  const s = Math.hypot(d.x, d.y, d.z);
+  if (!(s > 1e-6)) return q.slerp(to, w);
+  return q.multiply(d.setFromAxisAngle(_swE.set(d.x / s, d.y / s, d.z / s), 2 * Math.atan2(s, d.w) * w));
+}
+
 export class TripoClip {
   /** For a rig wearing the Tripo model (unless `?tripoAnim=0`), else null. */
   static for(rig) {
@@ -328,6 +342,7 @@ export class TripoClip {
       this.w = 0;
       this.dth = 0;
       this.kMix = -1; // (none yet)
+      this.swW = this.guardIn = 0;
       anim.tripoArmW = 0;
       anim.tripoRunW = 0;
       return;
@@ -373,7 +388,10 @@ export class TripoClip {
     // in the fight stance (refStance.js, locked on) the clip runs his legs only: the body above them, the arms and the
     // sword keep the guard (the owner, 2026-12-06: the stance must hold through the run and the stop; the clip's arms
     // swung the blade down and back, and at the stop it fell to the ground and climbed back up)
-    const wu = w * (1 - Math.min(1, Math.max(0, anim.fightW || 0)));
+    // (`?runFlow=a`: the guard has both arms RF.guard s after it goes up, and gives them back as slowly: the free hand closes on
+    // the grip once the pose's own arm is there, and with a quarter of the run still in the arm drawn it jumped the last 35 cm)
+    const g = (this.guardIn = RF ? Math.min(1, Math.max(0, (this.guardIn ?? 0) + (anim.key === 'block' ? dt : -dt) / RF.guard)) : 0);
+    const wu = w * (1 - Math.min(1, Math.max(0, anim.fightW || 0))) * (1 - g * g * (3 - 2 * g));
     anim.tripoArmW = wu; // (TripoGrip leaves the clip's own arm alone: tripoElbow)
     anim.tripoRunW = wu; // (`?tripoRunSword=b`: the game's arm in the clip's run, TripoGrip's wrist freer)
     const RS = this.rs;
@@ -481,7 +499,8 @@ export class TripoClip {
       r.arms.R.fore.localToWorld(_v.set(0, -DIM.foreArm, 0));
       r.body.worldToLocal(_v);
       r.sword.position.lerp(_v, wu);
-      r.sword.quaternion.slerp(_qb, wu);
+      if (RF) turnTo(this, r.sword.quaternion, _qb, wu);
+      else r.sword.quaternion.slerp(_qb, wu);
     }
     r.root.updateMatrixWorld(true);
     if (stopOn) {
@@ -887,7 +906,7 @@ export class TripoGrip {
     if (GUARD_HAND) {
       const gw = anim.key === 'block' ? 1 : 0, g0 = this.gw ?? 0;
       this.gw = gw > g0 ? Math.min(gw, g0 + dt / GUARD_ROLL_T) : Math.max(gw, g0 - dt / GUARD_ROLL_T);
-      if (this.gw > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, Math.PI * this.gw * this.gw * (3 - 2 * this.gw)));
+      if (this._half()) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, this._half()));
     }
     // (not while the sword is off the hand: the toss idle (anim.js _tossSword) has already turned it through its cartwheels,
     // and setting it from the forearm would undo them mid-air; the review of PR 320)
@@ -921,6 +940,12 @@ export class TripoGrip {
       (this.lastQ ??= new THREE.Quaternion()).copy(sw.quaternion);
       this.lastKey = anim.key;
     }
+  }
+
+  /** The guard's half turn of the sword round its own line (GUARD_HAND), rad, as far as it is in. */
+  _half() {
+    const g = this.gw ?? 0;
+    return g > 0.002 ? Math.PI * g * g * (3 - 2 * g) : 0;
   }
 
   /** The forearm's turn round its own line for the turn `raw` (rad, the short way round) the hand asks for: capped at
@@ -1170,7 +1195,13 @@ export class TripoGrip {
     if (dip > 1e-4 && _rT.lengthSq() > 1e-10) _rQ.premultiply(_qr.setFromAxisAngle(_rT.normalize(), dip));
     sw.parent.getWorldQuaternion(_rS).invert();
     _rQ.premultiply(_rS);
-    if (Number.isFinite(_rQ.w)) sw.quaternion.slerp(_rQ, w);
+    if (!Number.isFinite(_rQ.w)) return;
+    // (`?runFlow=a`: mixed without the guard's half turn, GUARD_HAND, which is put back as far as the hand is not at rest yet:
+    // with it in, the two were half a turn apart as he let the guard go, and the short way changed sides: the blade 33° in a frame)
+    const half = runFlow() ? this._half() : 0;
+    if (half) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, -half));
+    sw.quaternion.slerp(_rQ, w);
+    if (half) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, half * (1 - w)));
   }
 
   /** The sword arm set by the hand (tripoElbow): the elbow where the fist's grip puts the forearm (TRIPO_WRIST), the

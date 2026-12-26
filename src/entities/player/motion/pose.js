@@ -10,6 +10,7 @@ import { sprintStep } from './gait.js';
 import { Graph } from './graph.js';
 import { Entry, canEase } from './entry.js';
 import { Phrase, ease, bell } from './phrases.js';
+import { runFlow } from '../runFlow.js';
 import { fitChain } from './chain.js';
 import { ActionPose } from './trajectory.js';
 import { fitReach } from './reach.js';
@@ -215,11 +216,18 @@ export class HeroPose {
     // Keep a free hand travelling through an abrupt exit. Preserve every
     // constrained pose, including the flask, grip and the push off the floor.
     const rel = v.copy(left.goal).applyMatrix4(rotate.copy(this.chest.solved).invert());
+    // (`?runFlow=a`: out of the guard too, let go on the move, until the hand is home: half the grip was still in the pose as it
+    // opened, and it jumped up to 48 cm off the sword. It goes round in front of him: straight home it met the belt, which held it
+    // back and then let it go all at once)
+    const loco = p.state === 'idle' || p.state === 'run' || p.state === 'sprint';
+    const out = runFlow() && this.guarded && loco && !fresh;
+    if (out && !engaged) rel.z = Math.max(rel.z, 0.3 * ease((0.22 - this.free.x) / 0.14));
+    this.guarded = p.state === 'block' || (this.guarded && loco && (engaged || rel.distanceTo(this.free) > 7.5 * delta));
     if (
       !engaged &&
       !fresh &&
       !cut &&
-      p.anim.cur[twoHand] < 0.3 &&
+      (p.anim.cur[twoHand] < 0.3 || out) &&
       p.state !== 'heal' &&
       p.state !== 'knockdown' &&
       p.state !== 'dead'
@@ -527,9 +535,14 @@ export class HeroPose {
     const { left, right, pelvis, spine, chest, head, transform } = this;
     pivot.copy(spine.position);
     let k = 1;
-    if (!this.fits(drive, 1, engaged)) {
+    // (`?runFlow=a`, out of a run: the guard's dip was all in when the free hand closed on the grip, and with that hand's
+    // reach to keep a tenth of it was left: his hips hopped 5 cm in a frame. Come in with no more than he can keep)
+    const RF = runFlow();
+    this.ranIn = p.state === 'block' && (this.state === 'block' ? this.ranIn : this.state === 'run' || this.state === 'sprint');
+    if (RF && this.ranIn && !engaged) k = 1 - (1 - RF.brace) * ease(p.stateT / 0.1);
+    if (!this.fits(drive, k, engaged)) {
       let lo = 0,
-        hi = 1;
+        hi = k;
       for (let i = 0; i < 10; i++) {
         const mid = (lo + hi) / 2;
         if (this.fits(drive, mid, engaged)) lo = mid;

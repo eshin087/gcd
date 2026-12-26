@@ -24,8 +24,11 @@
 //           free forearm); centre, 0..1: his hips over the line he runs on (they went 8 cm to its right); round, 0..1: how
 //           far the corners of the clip's 24 poses a second are rounded (the free hand, run 16 cm > 10, sprint 29 > 16)
 //   land    1: the footfall below
+//   guard   s: how soon the guard has both arms of a man who was running, and gives them back; brace, 0..1: how much of its
+//           dip he comes in with. (Raised out of a run the blade turned over 47° in one frame > 17, the free hand jumped
+//           36 cm onto the grip > 13; let go on the move the blade went 96° > 23, that hand 48 cm > 23, his head 20 > 5)
 export const RUN_FLOW = Object.freeze({
-  a: Object.freeze({ heavy: 10, legs: 5, light: 8, slash: 9, out: 12, solver: 3, drift: 2.5, settle: 8, sleeve: 2, mix: 10, seam: 5, centre: 1, round: 0.5, land: 1 }),
+  a: Object.freeze({ heavy: 10, legs: 5, light: 8, slash: 9, out: 12, solver: 3, drift: 2.5, settle: 8, sleeve: 2, mix: 10, seam: 5, centre: 1, round: 0.5, land: 1, guard: 0.18, brace: 0.2 }),
 });
 // THE RUN'S FOOTFALL (`land`). The clip has the left foot flat on the floor at the top of his bounce, a tenth of a second
 // before the hips come down on it, so it skidded along with him first (7 cm in one frame of the run, 10 of the sprint). Each

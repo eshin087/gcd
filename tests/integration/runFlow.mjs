@@ -1,4 +1,4 @@
-// gcd's run, the ways out of it into a light, a heavy and a charge, and the ways back into it (`?runFlow=`, ADR-run-flow;
+// gcd's run, the ways out of it into a light, a heavy, a charge and the guard, and the ways back into it (`?runFlow=`, ADR-run-flow;
 // `?runSwing=`, ADR-run-swing), measured on him as DRAWN: HeroMotion.present(), the pose the player sees. (The
 // simulation alone once hid a sprint that was drawn wrong: ADR-sprint-pose.)
 //
@@ -51,7 +51,7 @@ async function measure(query, waits) {
     p.object3d.updateMatrixWorld(true);
     inv.copy(p.object3d.matrixWorld).invert();
     const at = (o, x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z).applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)).multiplyScalar(100);
-    const s = { tip: at(r.sword, 0, 0, DIM.drawnTip), hand: at(r.sword), free: at(r.arms.L.fore, 0, -DIM.foreArm), head: at(r.head), v: Math.hypot(p.vel.x, p.vel.z) * 100 * DT };
+    const s = { tip: at(r.sword, 0, 0, DIM.drawnTip), hand: at(r.sword), free: at(r.arms.L.fore, 0, -DIM.foreArm), head: at(r.head), hips: at(r.pelvis), v: Math.hypot(p.vel.x, p.vel.z) * 100 * DT };
     s.blade = s.tip.clone().sub(s.hand).normalize();
     const up = at(r.chest, 0, 1).sub(at(r.chest));
     s.lean = Math.atan2(up.z, up.y) * D;
@@ -131,6 +131,23 @@ async function measure(query, waits) {
     }
     R.back[name] = { n: F.length, hand: most(F, (a, b) => a.hand.distanceTo(b.hand)), blade: most(F, (a, b) => a.blade.angleTo(b.blade) * D) };
   }
+  // and out of the run into the guard, and back, the stick held all through: let go early, and once he has settled into it
+  R.guard = {};
+  for (const [held, at] of [[12, 0], [24, 0.5]]) {
+    start(false, at);
+    tick();
+    const F = [draw()];
+    input.press(1);
+    for (let i = 0; i < held + 24; i++) {
+      if (i === held) input.up(1);
+      tick();
+      F.push(draw());
+    }
+    for (const [k, part] of [['up', F.slice(0, held + 1)], ['off', F.slice(held)]]) {
+      const was = R.guard[k], now = { blade: most(part, (a, b) => a.blade.angleTo(b.blade) * D), free: most(part, (a, b) => a.free.distanceTo(b.free)), hips: most(part, (a, b) => a.hips.distanceTo(b.hips)), head: most(part, (a, b) => a.head.distanceTo(b.head)) };
+      R.guard[k] = was ? Object.fromEntries(Object.keys(now).map((q) => [q, Math.max(was[q], now[q])])) : now;
+    }
+  }
   return { ...R, played, errors: errors.length };
 }
 
@@ -160,7 +177,7 @@ async function compare() {
     if (!V[name]) return process.exit(1);
   }
   const B = V.before;
-  if (process.argv.includes('--table')) for (const [name, R] of Object.entries(V)) for (const k of ['run', 'into', 'back']) for (const [m, x] of Object.entries(R[k])) out(`  ${name.padEnd(7)} ${k.padEnd(5)} ${m.padEnd(7)}`, Object.entries(x).map(([n, v]) => `${n} ${f1(v)}`).join('  '));
+  if (process.argv.includes('--table')) for (const [name, R] of Object.entries(V)) for (const k of ['run', 'into', 'back', 'guard']) for (const [m, x] of Object.entries(R[k])) out(`  ${name.padEnd(7)} ${k.padEnd(5)} ${m.padEnd(7)}`, Object.entries(x).map(([n, v]) => `${n} ${f1(v)}`).join('  '));
 
   out("\n== the page's own run is the one the owner picked, until they pick another ==");
   assert(B.swing === 'b' && B.flow === '0', `no query: ?runSwing=${B.swing}, ?runFlow=${B.flow}`);
@@ -183,6 +200,10 @@ async function compare() {
     for (const [m, how, key, most, unit] of [['runLL', 'two lights', 'hand', 26, 'cm'], ['runLL', 'two lights', 'blade', 22, '°'], ['runH', 'a heavy', 'blade', 10.5, '°'], ['spH', "the sprint's heavy", 'blade', 15, '°']]) {
       const a = R.back[m], b = B.back[m];
       assert(a.n > 20 && a[key] <= most, `${how}, then the run again: the ${key === 'hand' ? 'sword hand goes' : 'blade turns'} ${f1(a[key])} ${unit} in a frame at most (<= ${most}; ${f1(b[key])})`);
+    }
+    for (const [m, how, blade, free, head] of [['up', 'the run into the guard', 24, 18, 7], ['off', 'the guard let go, then the run again', 28, 28, 7]]) {
+      const a = R.guard[m], b = B.guard[m];
+      assert(a.blade <= blade && a.free <= free && a.head <= head && a.hips <= 2.6, `${how}: the blade turns ${f1(a.blade)}° in a frame at most (<= ${blade}; ${f1(b.blade)}), the free hand goes ${f1(a.free)} cm (<= ${free}; ${f1(b.free)}), his head ${f1(a.head)} cm (<= ${head}; ${f1(b.head)}), his hips ${f1(a.hips)} cm (<= 2.6; ${f1(b.hips)})`);
     }
     // the blow is the same: the point and the hand on every frame it can land, but the sprint light's first three (the running
     // pose is still in them) and the sprint heavy's (how far its steps got decides 12 cm of it, before the switch too)

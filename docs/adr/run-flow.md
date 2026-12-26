@@ -16,6 +16,8 @@
     frame, his head went 25 cm. With the stick let go just before the press he snapped upright first.
   - **The ways back.** After the second light the sword hand took the way home through his hip and the blade a full turn past his
     back (the hand 38 cm in one frame, the blade 30°); after the sprint's heavy the blade turned 33° in one.
+  - **The guard**, raised out of the run and let go on the move. Going up, the blade turned over 47° in one frame and the free hand jumped
+    the last 36 cm onto the grip. Let go, the blade went up to 96° in a frame and that hand 48 cm, his head 20 cm after a short press.
 - **Decision:** two switches, each on its own, both as before with no parameter until the owner picks from the films.
   - **`?runSwing=c|d`** (`tripoPose.js` `RUN_SWING`, `tripoClip.js` `_carryArm`): he CARRIES the sword. The fist has a path of its own,
     one smooth swing a stride hung from where the clip holds the shoulder, and the arm is solved to it: the elbow works under a blade that
@@ -26,7 +28,8 @@
     rounded, the hips centred, each foot held off the floor until the hips are over it; the arms' rules drift on and off; 10, 8 and 9 frames
     for the running pose to become a heavy's, a light's, the sprint light's (the legs of a heavy 5: with the body's 10 he stood
     in the charge with one foot straight behind the other), also when the stick was let go just before the press; 12 at
-    least for a cut to become the run again, the hand led round the outside of his hip.
+    least for a cut to become the run again, the hand led round the outside of his hip. The guard takes both arms over 0.18 s and gives them
+    back as slowly; its own pose, once it is up, is the owner's pick and as it was.
   - **Pictures only.** Where he is, how he faces and what state he is in are the same on every tick, and the blows land on the same
     frames (`runflow`); windups, reach, speeds and damage are untouched. The sword is drawn in the same place while a blow lands,
     but for the first three frames of the sprint's light (within 5 cm: a little of the run is still in it) and the sprint's heavy (within
@@ -50,6 +53,11 @@
   |---|---|---|---|
   | back into the run, the sword hand | 37 > 16 cm | 17 > 13 cm | 16 > 18 (19) cm |
   | back into the run, the blade | 30 > 17° | 14 > 7° | 31 > 9° |
+
+  | | the blade | the free hand | his head |
+  |---|---|---|---|
+  | into the guard | 44 > 17° | 35 > 11 cm | 8 > 6 cm |
+  | the guard let go, back into the run | 38 > 18° | 41 > 22 cm | 7 > 5 cm |
 
 - **Tried and dropped:** the running pose held 11 frames into the sprint's light (it was still in the cut as the cut landed); a first `c`
   whose elbow bent 48 - 57° (under `tripohands`' limit for "stiff": the carry was changed, not the limit); a blade that trails behind him or lies
