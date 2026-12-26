@@ -12,6 +12,7 @@ export class HeroMotion {
     this.meta = {};
     this.intermediate = {};
     this.effects = new BladeEffects();
+    this.deferBlade = false;
     // Three allocates UUIDs for the geometry, material and mesh. Keep
     // those draws off the replay stream (as in parrySparks).
     const random = Math.random;
@@ -25,9 +26,9 @@ export class HeroMotion {
     this.reset();
   }
 
-  reset() {
+  reset(keepFlame = false) {
     this.pose?.reset();
-    this.effects.reset();
+    this.effects.reset(keepFlame);
     this.trail.reset();
     this.handingBack = false;
     this.releasedAt = NaN;
@@ -65,27 +66,59 @@ export class HeroMotion {
     // A player strike only poses the defender. Keep the player's motion
     // throughout its hit pause. Yield all other crossings to duel contact.
     const contact = duelContact?.active && duelContact.kind !== 'strike';
-    if (contact || !this.accepts(r)) {
-      if (this.pose) this.reset();
+    const accepted = this.accepts(r);
+    const carry = accepted && p.anim.tripoClip?.sw?.carry;
+    if (contact || !accepted) {
+      if (this.pose) this.reset(!!carry);
       this.handingBack = !!contact;
+      if (carry) this.followContact(p);
       return;
     }
     if (this.handingBack) this.releasedAt = p.anim.time;
     this.handingBack = false;
-    if (this.releasedAt === p.anim.time) return;
+    if (this.releasedAt === p.anim.time) {
+      if (carry) this.followContact(p);
+      return;
+    }
     if (this.pose?.rig !== r) this.pose = new HeroPose(this.game);
     r.root.updateMatrixWorld(true);
     this.pending = true;
     this.effects.read(p);
     this.pose.apply(p, this.meta, true, true);
-    if (!this.meta.applied || this.pose.sprinting) return;
-    this.pose.grip.show(p, true);
-    this.effects.show(this.game, p);
+    const posed = this.meta.applied && !this.pose.sprinting;
+    if (posed) this.pose.grip.show(p, true);
+    if (!this.deferBlade) this.projectBlade();
+    if (!posed) return;
     this.trail.sample(p, this.action);
     this.trail.paint(p);
   }
 
+  // Duel contact owns the pose through the clash and its release frame.
+  // Follow that blade without running a second grip or impact pass.
+  followContact(p) {
+    this.flameOnly = true;
+    this.effects.read(p);
+    if (!this.deferBlade) this.projectBlade();
+  }
+
+  // The carried sword moves on the native sprint path, even though it
+  // needs neither an attack trail nor a second finger solve. A camera
+  // override also changes the flame grid and the actor's camera lean.
+  projectBlade() {
+    if (this.flameOnly) return this.effects.show(this.game, this.game.player, true);
+    if (!this.pending) return;
+    if (this.pose.sprinting) {
+      if (!this.pose.carry?.active && !this.deferBlade) return;
+    } else if (!this.meta.applied) return;
+    this.effects.show(this.game, this.game.player);
+  }
+
   restore() {
+    if (this.flameOnly) {
+      this.flameOnly = false;
+      this.effects.restore();
+      return;
+    }
     if (!this.pending) return;
     this.pending = false;
     try {

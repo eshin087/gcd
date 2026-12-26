@@ -113,7 +113,7 @@ class Flame {
     stats.beforeCoreCells = old.coreCells;
     stats.beforeCoreMarks = old.coreMarks;
     const stow = clamp(p.anim.stow || 0);
-    if (stow < 0.97) f._flame(draw.elements, tier, 1 - stow);
+    if (stow < 0.97) f._flame(draw.elements, tier, 1 - stow, !!p.anim.tripoClip?.sw?.carry);
     stats.marks = out.n;
     stats.maxCells = extent(out, out.n, f.game, draw, m.front < 0 ? stats : null, alpha + 1e-6);
 
@@ -737,9 +737,11 @@ export class BladeEffects {
   flame = new Flame();
   strokes = new Strokes();
   stats = {};
-  reset() {
-    this.flame.offsets.clear();
-    this.flame.time = NaN;
+  reset(keepFlame = false) {
+    if (!keepFlame) {
+      this.flame.offsets.clear();
+      this.flame.time = NaN;
+    }
     this.strokes.path.history = null;
     this.strokes.path.lines.length = 0;
     this.strokes.attached.clear();
@@ -770,7 +772,7 @@ export class BladeEffects {
       }
     }
   }
-  show(game, p) {
+  show(game, p, flameOnly = false) {
     const s = this.stats;
     s.marks = s.sparks = s.beforeMarks = s.beforeCells = s.maxCells = 0;
     s.glints = s.strokes = s.coreCells = s.coreMarks = s.tongues = 0;
@@ -781,8 +783,9 @@ export class BladeEffects {
     a.set(0, 0, DIM.drawnTip).applyMatrix4(this.source);
     b.set(0, 0, DIM.drawnTip).applyMatrix4(blade(p));
     s.tipShift = a.distanceTo(b);
-    this.flame.show(game, p, this.source, s);
-    this.strokes.show(p, this.source, s, game.heroAction);
+    const emitter = flameOnly && p.mystic?.emitter ? p.mystic.emitter : this.source;
+    this.flame.show(game, p, emitter, s);
+    if (!flameOnly) this.strokes.show(p, this.source, s, game.heroAction);
     return s;
   }
   restore() {

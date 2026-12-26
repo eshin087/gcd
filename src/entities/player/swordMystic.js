@@ -227,7 +227,8 @@ export class SwordMystic {
     const P = this.player, g = this.game;
     const fdt = Math.max(Number.isFinite(g?.fxDt) ? g.fxDt : 0, Number.isFinite(dt) ? dt : 0);
     if (!(fdt > 0) || !P) return;
-    const e = (P.rig?.blade ?? P.rig?.sword)?.matrixWorld?.elements;
+    const blade = (P.rig?.blade ?? P.rig?.sword)?.matrixWorld;
+    const e = blade?.elements;
     const armed = !!P.rig?.loadout?.weapon;
     const hidden = P.state === 'flurry' || (P.state === 'plunge' && P.pl?.phase === 0) || P.object3d?.visible === false;
     const lb = this._letters();
@@ -239,6 +240,9 @@ export class SwordMystic {
       }
       return;
     }
+    // Contact may already have moved the sword by the time the draw
+    // starts. Keep the transform that actually emitted the loose sparks.
+    if (P.anim?.tripoClip?.sw?.carry) (this.emitter ??= blade.clone()).copy(blade);
     this.t += fdt;
     // the tier (the hero's own streak; it comes up in ~1/rise s and drops at once)
     const t = Math.min(5, Math.max(0, streakTier(P.streak | 0)));
@@ -472,7 +476,7 @@ export class SwordMystic {
    * steel's depth drawn a little toward the camera; each cell breathes on its own beat and re-rolls its
    * mark (the fire boils); from the top cells tongues climb and break off.
    */
-  _flame(e, t, len = 1) {
+  _flame(e, t, len = 1, lockCells = false) {
     const S = FLAME, P = this.player, lb = this.lb;
     const g = this.game, cam = g.camera, pl = g.pipeline;
     const m = cam?.matrixWorldInverse?.elements, pe = cam?.projectionMatrix?.elements, cp = cam?.matrixWorld?.elements;
@@ -543,13 +547,18 @@ export class SwordMystic {
     const zm = (z0 + z1) * 0.5, ax0 = e[8] * zm + e[12], ay0 = e[9] * zm + e[13], az0 = e[10] * zm + e[14];
     if (!proj(ax0, ay0, az0)) return;
     const ax = PRJ.px, ay = PRJ.py, mpp = PRJ.mpp;
+    // With a close perspective camera, lifting the whole flame parallel
+    // to the lens axis pushes the outer letters several cells sideways.
+    // Scale their offsets from screen centre onto the nearer depth plane.
+    const bias = lockCells && cam.isPerspectiveCamera ? 2 * MYSTIC.lift / (H * pe[5]) : 0;
     const sg = this.surge, fr = this.front;
     const heat0 = this._k(S.heat, t) + SPELL.heat * sg, tip = this._k(S.tip, t), cover = Math.max(this._k(S.cover, t), sg);
     const tongue = S.tongue[t] + Math.round(SPELL.tongue * sg), tp = Math.max(this._k(S.tongueP, t), 0.7 * sg), clock = this.t;
     const G = GREEN, col = this._mcol;
     const put = (ci, cj, h) => {
       if (this.w >= MYSTIC.cells) return;
-      const ox = ((ci + 0.5) * cw - ax) * mpp, oy = ((cj + 0.5) * chh - ay) * mpp;
+      const px = (ci + 0.5) * cw, py = (cj + 0.5) * chh;
+      const ox = (px - ax) * mpp - (px - W * 0.5) * bias, oy = (py - ay) * mpp - (py - H * 0.5) * bias;
       // the cell's centre at the steel's depth (the camera's right / up axes), drawn toward the camera
       const x = ax0 + cp[0] * ox + cp[4] * oy + this._cx, y = ay0 + cp[1] * ox + cp[5] * oy + this._cy, z = az0 + cp[2] * ox + cp[6] * oy + this._cz;
       if (!(y > 0.05) || !Number.isFinite(x + y + z)) return;

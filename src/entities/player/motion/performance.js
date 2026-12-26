@@ -3,6 +3,7 @@ import { chargeWalk } from './chargeWalk.js';
 // One solution drives the body, boot soles, scanned wrist, articulated glove,
 // mounted prop and the effect emitter used by the presentation pass.
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { CHARGE } from '../combat.js';
 import { fitGait, tread } from './gait.js';
 import { dance } from './clips.js';
 import { fitRest, blendDeparture } from './restPose.js';
@@ -25,6 +26,26 @@ const rot = (m) => q().setFromRotationMatrix(m).normalize(),
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const uq = (u, w) => q().setFromUnitVectors(u, w);
+
+// Keep the attack clock and its H/RH identity intact. While the button
+// is down, aim the incoming stride at the same C sample the charge will
+// inherit (clock.js). The running tap's overhead windup faces away from
+// that coil. Start it only on release, from the last displayed pose.
+function runningHeavy(c, arriving) {
+  if (!c || c.stage !== 'strike' || c.study || c.gather || (c.token !== 'H' && c.token !== 'RH')) return c;
+  if (arriving && c.switched && c.atk?.pending) c.runGather = true;
+  if (!c.runGather) return c;
+  if (c.atk.pending) {
+    const hold = CHARGE.hold * 60;
+    // RH's sample numbers start at 62. Traverse the low part of C to
+    // its latest entry at 39 instead of starting fully wound up.
+    const frame = c.token === 'RH' ? 22 + 17 * smooth(c.age / hold) : clamp(c.frame, 20, 39);
+    return { ...c, token: 'C', frame, enter: hold - 1 };
+  }
+  c.runGather = false;
+  const room = (c.atk.def.windup - c.atk.t) * 60;
+  return { ...c, switched: true, enter: clamp(0.85 * room, 1, 8) };
+}
 
 // Keep axial turns independent of blade aim. Evaluate corrections after the
 // authored seat solve on its own time, so hit pause or a shorter render tick
@@ -479,8 +500,7 @@ export class SwordPerformance {
     h.approachWeight = 0;
     h.departStep = 1;
     h.grip.gripRelease = 0;
-    const c = this.clock.sample(p, dt);
-    this.stride = c;
+    let c = this.clock.sample(p, dt);
     // Preserve the last real support and sword orientation through the
     // opening seven ticks. The authored strike clock continues underneath.
     if (fromSprint && (c?.token === 'RL' || c?.token === 'RH')) {
@@ -494,6 +514,8 @@ export class SwordPerformance {
       if (c.token === 'L') c.walking = true;
       c.enter = Math.max(c.enter, 4.89);
     }
+    if (p.anim.tripoClip?.sw?.runGather) c = runningHeavy(c, fromSprint || this.moving);
+    this.stride = c;
     // Free glove closes as the actor bears weight, then opens for balance.
     h.grip.gatherWeight = c?.stage === 'roll' ? smooth((c.frame - 17) / 21) * smooth((64 - c.frame) / 20) : 0;
     if (fresh) h.grip.gripFlex = null;
@@ -519,7 +541,7 @@ export class SwordPerformance {
     this.pose(h, p, dt, c, fresh, fingers, dt);
   }
   pose(h, p, dt, c, fresh, fingers, legs) {
-    const moving = (c?.walking || c?.fromBrake) && c.switched ? this.moving : null;
+    const moving = (c?.walking || c?.fromBrake || c?.runGather) && c.switched ? this.moving : null;
     const arrival = c?.token === 'H' && !c.gather && c.switched && !c.study ? this.moving : null;
     // A first charge can be interrupted with the arm extended in front.
     // Its continuation ends behind the hip and needs a different exit.
@@ -625,7 +647,8 @@ export class SwordPerformance {
     // Short ease at either end with an almost constant-speed middle.
     const ramp = 0.185;
     const blend = u < ramp ? (u * u) / (2 * ramp) : u > 1 - ramp ? 1 - ramp - (1 - u) ** 2 / (2 * ramp) : u - ramp / 2;
-    const a = this.tail ? smooth(this.tail.t / this.tail.n) : c?.gather ? blend / (1 - ramp) : smooth(u);
+    const a = this.tail ? smooth(this.tail.t / this.tail.n)
+      : c?.gather || c?.runGather ? blend / (1 - ramp) : smooth(u);
     if (!old) w *= a;
     const mixIn = (prev, target) => (old && a < 1 ? mix(prev, target, a) : target);
     const force = this.tail ? 1 - a : w;
@@ -832,7 +855,7 @@ export class SwordPerformance {
       // Use both *unmixed* endpoints for the wrist and prop. Keep twist
       // independent of the longitudinal motion through the final settle.
       const complete =
-        returning || (c?.travelHeavy && c.age < 8) || ((c?.redirect === 'rise' || c?.walking) && a < 1)
+        returning || (c?.travelHeavy && c.age < 8) || ((c?.redirect === 'rise' || c?.walking || c?.runGather) && a < 1)
           ? r
               .orient(3)
               .multiply(r.orient(7))

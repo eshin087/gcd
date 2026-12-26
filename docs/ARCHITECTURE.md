@@ -1093,6 +1093,13 @@ a sprint exit before the state changes. `SlashFx` reports its own additive
 particle indices to `heroMotion.trail.emitted` so a draw can hide those cells
 without changing the pool's lifetime, damage events or the random stream.
 
+Run 03 (ADR-run-carry) stages the sword arm before the pose graph reads the
+stride. The heavy button can start a low charge pose while the attack clock
+still owns a pending heavy. The flame follows the final visible blade, including
+frames owned by duel contact. A recording that changes the camera sets
+`heroMotion.deferBlade` and calls `projectBlade()` once the camera and actor lean
+are final. The normal game projects during `present()`.
+
 ## Module contracts
 
 ### Player — `src/entities/player/player.js` exports `class Player`

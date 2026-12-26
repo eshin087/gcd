@@ -185,9 +185,16 @@ export const DIAG_RUN = Object.freeze({
 // the wrist could not hold the blade on that forearm, it swung 35° and popped 23° in two frames; the blade pitched with
 // the upper arm (as a): its whole swing stood the point on the ground; a blade lagging the arm 0.07 s: as a at the game
 // camera)
+// c and d retain b for every simulation step, including attack collision.
+// The draw pass stages the carry. In d, the last step also leads into charge.
+const mirrored = Object.freeze({
+  mirror: true, shift: 0.25, arm: 0.7, fore: 0.7, side: 1, pitch: 0.7, low: 55, lift: 12, hold: 1,
+});
 export const RUN_SWING = Object.freeze({
   a: Object.freeze({ arm: 0.45, steady: 1, pitch: 1.0, hold: 1 }),
-  b: Object.freeze({ mirror: true, shift: 0.25, arm: 0.7, fore: 0.7, side: 1, pitch: 0.7, low: 55, lift: 12, hold: 1 }),
+  b: mirrored,
+  c: Object.freeze({ ...mirrored, carry: true }),
+  d: Object.freeze({ ...mirrored, carry: true, runGather: true }),
 });
 
 // the owner's picks, 2026-12-07 (the decision page): guard b, run sword a; neither charge (a new one is being made)
@@ -197,8 +204,9 @@ export const TRIPO_RUN_SWORD_ID = pick('tripoRunSword', TRIPO_RUN_SWORD, 'a');
 // the owner's picks, 2026-12-07 (the decision page): guard into the charge b, the diagonal run b (`=0` the motion before)
 export const GUARD_CHARGE_ID = pick('guardCharge', GUARD_CHARGE, 'b');
 export const DIAG_RUN_ID = pick('diagRun', DIAG_RUN, 'b');
-// the owner's pick, 2026-12-08 (round 2 of the decision page): the run's sword swing b (`=a` the pendulum, `=0` the swing before)
-export const RUN_SWING_ID = pick('runSwing', RUN_SWING, 'b');
+// ADR-run-carry. Run 03 uses the low charge entry. Keep c for the carry
+// alone, b for the mirrored swing, a for the pendulum and 0 for the original.
+export const RUN_SWING_ID = pick('runSwing', RUN_SWING, 'd');
 /** A rig wearing the Tripo model. */
 export const isTripoRig = (rig) => rig?.loadout?.waist === 'tripo.coat';
 /** The guard / charge / run-sword option for this rig, or null (today's motion). */
