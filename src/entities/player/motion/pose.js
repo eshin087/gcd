@@ -7,6 +7,7 @@ import { ActorHeading } from './heading.js';
 import { SwordPerformance } from './performance.js';
 import { nativeSprint } from './clock.js';
 import { sprintStep } from './gait.js';
+import { RunCarry } from './runCarry.js';
 import { Graph } from './graph.js';
 import { Entry, canEase } from './entry.js';
 import { Phrase, ease, bell } from './phrases.js';
@@ -105,6 +106,7 @@ export class HeroPose {
       try {
         this.graph.restore();
       } finally {
+        this.carry?.restore();
         this.actionPose?.restore?.();
       }
     }
@@ -128,14 +130,20 @@ export class HeroPose {
     // more than 0.1 s. Keep the current action through that slow draw.
     const restart = !(dt >= 0 && dt <= 0.1 + 1e-6) || (leap && !continuing) || (dt === 0 && oldGather);
     this.heading.present(p, rig.root, dt, restart);
-    // Let an outgoing attack or roll finish its normal return first. Once
-    // free, the animator already has the complete sprint, including the
-    // fitted hands, sword and skin. Do not re-pose it on a draw or substep.
+    if (p.anim.tripoClip?.sw?.carry) this.carry ??= new RunCarry();
+    const carried = this.carry?.apply(p, dt, restart);
+    // Let an outgoing attack or roll finish its return. Only refresh the
+    // normally complete sprint skin for a foot correction or a new carry.
     if (nativeSprint(p) && right.glove && (restart || this.sprinting || (dt > 0 && !this.performance.last))) {
       if (restart || !this.sprinting) this.reset();
       if (!this.sprinting || dt > 0) {
         graph.read();
         this.bridged = sprintStep(this, p, this.sprinting ? dt : 0);
+        if (carried) {
+          if (!this.bridged) for (const f of graph.frames) f.local.copy(f.node.matrix);
+          this.drape.follow(p, dt, restart || !this.sprinting);
+          this.bridged = true;
+        }
         this.performance.rememberSprint(this, this.bridged);
       }
       this.sprinting = true;
@@ -429,6 +437,7 @@ export class HeroPose {
     }
     this.performance.apply(this, p, delta, fresh, fingers, fromSprint);
     if (fingers) this.performance.fold(this, p, delta);
+    if (fingers && this.carry) this.actionPose.catchCarry(this, p, delta);
     this.drape.follow(p, delta, fresh);
     this.report(meta, delta);
     meta.applied = deferred || graph.show();

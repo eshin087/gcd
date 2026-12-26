@@ -36,7 +36,7 @@ function bone(target, parent, upper, lower, hinge) {
   target.solved.makeBasis(y.clone().cross(z), y, z).setPosition(upper);
   target.relative(parent);
 }
-function solve(h, p, j, mark, load) {
+function solve(h, p, j, mark, load, support) {
   const leg = h.feet[j],
     { upper, lower, foot, a, b } = leg;
   const pelvis = pos(upper),
@@ -48,8 +48,9 @@ function solve(h, p, j, mark, load) {
   const basis = mat().makeRotationFromQuaternion(rot(foot).slerp(turn, load));
   const floor = rest(p.anim.tripoFeet?.soles[leg.left ? 1 : 0] ?? leg.skin, basis) - h.graph.bodyLift;
   local.y = floor + mark.height;
+  const height = end.y + (local.y - end.y) * support;
   end.lerp(local, load);
-  end.y = Math.max(floor, end.y);
+  end.y = Math.max(floor, height);
   const d = end.clone().sub(pelvis),
     length = a + b - 0.003;
   d.y = cap(d.y, -length, length);
@@ -197,6 +198,32 @@ function begin(h, root, sign) {
 function posFrom(m) {
   return v().setFromMatrixPosition(m);
 }
+// Brake on whichever sole is lower. Finish the loose foot's step first,
+// then move the original support into the loaded stance. Keep the starting
+// contacts in floor space so the decelerating root can pass over them.
+function brakeStep(h, p, s, u) {
+  const root = h.rig.root.matrixWorld;
+  if (!s.landing) {
+    s.landing = h.feet.map((leg, j) => {
+      const sole = p.anim.tripoFeet?.soles[leg.left ? 1 : 0] ?? leg.skin;
+      const boot = leg.foot.solved;
+      const height = Math.max(0, pos(leg.foot).y - rest(sole, boot));
+      const pitch = -Math.asin(cap(boot.elements[9], -1, 1));
+      return { at: s.feet[j].at.clone(), face: s.feet[j].face, height, pitch };
+    });
+    s.support = s.landing[0].height <= s.landing[1].height ? 0 : 1;
+  }
+  for (const [j, f] of s.feet.entries()) {
+    const start = s.landing[j];
+    const t = cap(u * 2 - (j === s.support ? 1 : 0));
+    const w = ease(t);
+    const to = plane(stance(s, j), root);
+    f.at.lerpVectors(start.at, to, w);
+    f.face = toward(start.face, aim(s, j, yaw(root)), w);
+    f.pitch = start.pitch + (FLAT - start.pitch) * w;
+    f.height = start.height * (1 - ease(j === s.support ? u * 6 : t)) + 0.05 * arch(t);
+  }
+}
 export function chargeWalk(h, p, c, dt, controller, fresh) {
   const root = h.rig.root.matrixWorld,
     place = posFrom(root);
@@ -209,9 +236,12 @@ export function chargeWalk(h, p, c, dt, controller, fresh) {
     c &&
     p.atk?.pending &&
     c.stage === 'strike' &&
-    ['H', 'HH', 'CC'].includes(c.token) &&
-    c.age >= (loaded ? 11.6 : 3.95);
-  const letGo = s && c?.stage === 'strike' && !gather && ['C', 'CC', 'H', 'HH'].includes(c.token);
+    (c.runGather || (['H', 'HH', 'CC'].includes(c.token) && c.age >= (loaded ? 11.6 : 3.95)));
+  // A sprint tap can still win on the last tick. Release the actual
+  // planted boots over the windup instead of dropping both anchors.
+  const letGo =
+    s && c?.stage === 'strike' && !gather &&
+    (['C', 'CC', 'H', 'HH'].includes(c.token) || (s.landing && c.token === 'RH'));
   if (!c || c.study || !(charging || gather || letGo)) {
     controller.brace = null;
     return;
@@ -221,6 +251,10 @@ export function chargeWalk(h, p, c, dt, controller, fresh) {
   s.last.copy(place);
   if (letGo) {
     s.release = (s.release || 0) + dt;
+    // On an early tap the overhead lift is already unloading the
+    // support leg. Finish lowering the passing boot as the lock fades.
+    if (s.landing && c.token === 'RH')
+      for (const f of s.feet) f.height = Math.max(0, f.height - 3.4 * dt);
     if (s.release >= 0.139) {
       controller.brace = null;
       return;
@@ -228,6 +262,7 @@ export function chargeWalk(h, p, c, dt, controller, fresh) {
   } else {
     s.time += dt;
     s.ready = charging ? smooth(s.ready || 0, 1, dt, 18) : ease((c.age - (loaded ? 11.6 : 4.6)) / (loaded ? 6.4 : 9.3));
+    if (c.runGather) brakeStep(h, p, s, c.age / (c.enter - 1));
     if (gather && loaded) {
       // Carry the old lunge until the shins have passed. Bind the footprint
       // where it arrives instead of pinning it on the wrong side of the turn.
@@ -241,7 +276,7 @@ export function chargeWalk(h, p, c, dt, controller, fresh) {
       if (moving) s.moved = true;
       ground(h, s, dt, moving);
     }
-    if (!s.moved && (!charging || !s.step)) {
+    if (!c.runGather && !s.moved && (!charging || !s.step)) {
       const t = ease(s.time / 0.204),
         angle = yaw(root);
       for (let j = 0; j < 2; j++) {
@@ -251,8 +286,13 @@ export function chargeWalk(h, p, c, dt, controller, fresh) {
     }
   }
   const release = s.release || 0,
-    blend = ease(s.time / 0.085);
+    blend = ease(s.time / (s.landing ? 0.05 : 0.085));
   if (s.ready) adjust(h, s, s.ready, release, dt);
-  const weight = blend * (1 - ease((release - 0.042) / (s.ready ? 0.097 : 0.049)));
-  for (let j = 0; j < 2; j++) solve(h, p, j, s.feet[j], weight);
+  // On a quick tap the passing boot has to travel before the hips rise.
+  // Start releasing its floor position at once, retaining vertical support
+  // until the running heavy can take the weight.
+  const tap = s.landing && !s.ready && c.token === 'RH';
+  const support = blend * (1 - ease((release - 0.042) / (s.ready || tap ? 0.097 : 0.049)));
+  const weight = tap ? blend * (1 - ease(release / 0.139)) : support;
+  for (let j = 0; j < 2; j++) solve(h, p, j, s.feet[j], weight, support);
 }
