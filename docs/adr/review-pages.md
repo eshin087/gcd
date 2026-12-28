@@ -1,5 +1,7 @@
 ## ADR-review-pages — Comparisons reach the owner as one decision page (2026-12-02)
 
+**Superseded 2026-12-27 by ADR-motion-lab-reviews:** the owner retired the decision page; reviews are Motion Lab reviews.
+
 **Context.** On 2026-12-02 an agent handed the owner fourteen before / after clips, three feature switches and a
 list of letters (`a`, `b`, `c`) for two small changes. The owner could not tell what to look at or what to decide,
 and the clips did not even load: the dev server sends `.mp4` as a download, has no range requests, and the files

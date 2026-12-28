@@ -103,10 +103,10 @@ in the report. Do not argue with the watcher, and do not re-run it until it agre
   player until the owner picks.
 - **A clip at the game camera against what ships today**: `.moves/<a>-<m>-compare/compare.mp4` (`--base`),
   plus the sheets. A taste call gets **two or three graded options**, each filmed the same way. The owner sees it
-  as a **decision page** (`node scripts/moves/decide.mjs`, CLAUDE.md "Hand every comparison over as a decision
-  page"): one clip per decision, a blinking box on what to watch, the question, the owner's answer buttons and
-  notes, and a `brief` in the spec so the page's "Copy everything for Claude" text lets any chat carry on; never a
-  folder of files.
+  in a **Motion Lab review** (`scripts/motion/README.md`, CLAUDE.md "Whatever the owner must look at and judge"): one
+  take per decision, opening on the player's view, a plain **What changed**, questions that jump to the frame to
+  watch, and the owner's picks and notes taken in the lab; never a folder of files. The old decision page
+  (`scripts/moves/decide.mjs`) is retired.
 - A **local** preview, not Vercel: `npm run dev` (http://localhost:5173), every variant spelled out as a full
   clickable link, one per line, e.g. `http://localhost:5173/?level=ash&lab&<switch>=b`.
 - The report: the one-sentence problem, what you changed, the checks' Δ for it (and anything that got worse),
