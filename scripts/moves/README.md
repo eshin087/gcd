@@ -170,6 +170,9 @@ the comment at its top says what each does). Keep it to the game's own inputs an
 
 ## The decision page (`decide.mjs`, ADR-review-pages)
 
+**Retired 2026-12-27 (the owner; ADR-motion-lab-reviews): make no new one.** What the owner must judge goes in a Motion Lab
+review (`scripts/motion/README.md`). The script and this section stay so that an old spec can still be built and read.
+
 How a comparison reaches the owner: ONE web page. Per decision: a heading, a plain sentence, the clip with a blinking
 yellow box that fades after a few seconds, the player's camera AND the other angles, and the question. `CLAUDE.md` has the
 rule; this is the tool.
