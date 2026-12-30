@@ -189,3 +189,7 @@ cloth on 17 frames), and the one of the stance's own is the wrist above. `duel t
 camera, `departs` and the hand close-ups by `motioncheck`.
 
 **Next:** the options turned down in rounds 1 to 8 can be deleted, with their tests, in a change of its own.
+
+**On the pull request:** `wyrmdrawn 2/5` failed once the refined hero was the default, with the wyrm's switch innocent: two identical
+fights in one process differed too. The wyrm's fire (`dragon/bulletFx.js`, `beamAcc` / `lickAcc`) keeps the part of a puff it owes from
+frame to frame, so the second fight began with the first one's rest. `SWITCH` now plays each fight in a process of its own, as `FIGHT` does.
