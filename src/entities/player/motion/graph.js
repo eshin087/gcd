@@ -2,6 +2,7 @@
 // decomposing the final camera-facing shear into a joint rotation.
 import { clothIndex, bindTies } from './garment.js';
 import { foldHem, finishMantle, RollContact } from './floor.js';
+import { Cloak, cloakOption } from './cloak.js';
 import { Matrix4, Vector3 } from 'three';
 
 export class Frame {
@@ -50,7 +51,33 @@ class Surface {
       scratch._m = new Matrix4();
       const p = skin.push;
       if (p) scratch.push = { ...p, legs: p.legs.map((l) => ({ ...l })), hit: p.hit.slice(), list: p.list.slice() };
+      if (this.garment) this.hung = scratch;
     }
+  }
+  // The coat on its springs' joints, or its cloak hung as cloth, with
+  // weights of its own (cloak.js, `?cloak=`).
+  wear(rig, live) {
+    if (!this.hung) return;
+    const id = cloakOption();
+    if (id && this.id !== id) {
+      const s = (this.sewn = Object.create(this.hung));
+      s.idx = this.hung.idx.slice();
+      s.wts = this.hung.wts.slice();
+      s.corners = null;
+      s.cloth = new Cloak(rig, s, id);
+      this.id = id;
+    }
+    const cloth = id ? this.sewn.cloth : null;
+    // (put on again, or a cut in time: it is laid out afresh)
+    if (cloth) {
+      if (live.fresh || this.skin !== this.sewn) cloth.fresh = true;
+      cloth.pending += live.dt;
+      cloth.wind.x = live.x;
+      cloth.wind.z = live.z;
+      cloth.busy = live.busy;
+      cloth.locked = live.locked;
+    }
+    this.skin = cloth ? this.sewn : this.hung;
   }
   show() {
     if (this.skin.mesh) this.visible = this.skin.mesh.visible;
@@ -74,11 +101,36 @@ class Surface {
   }
 }
 
+// He stands or walks, his guard up or not: his cloak may hang (cloak.js, `?cloak=b`).
+const STANDS = new Set(['idle', 'run', 'sprint', 'block', 'parry', 'lock', 'heal', 'victory', 'title']);
+
+// What the cloth has still to live through: time, a cut in it, and the
+// living world's one wind where he stands (m/s; none with the piece off).
+class Air {
+  dt = 0;
+  fresh = true;
+  busy = false; // is he at a move (a cut's way back to his stance is not one)
+  locked = false; // has he a foe locked on
+  x = 0;
+  z = 0;
+  at = { x: 0, z: 0, k: 0, alarm: 0 };
+  blow(p) {
+    const life = p.game?.world?.life;
+    const at = life?.on?.('wind') ? life.wind?.at?.(p.position.x, p.position.z, this.at) : null;
+    const some = at && Number.isFinite(at.x + at.z);
+    this.x = some ? at.x : 0;
+    this.z = some ? at.z : 0;
+    this.busy = !STANDS.has(p.state) || p.game?.heroAction?.status === 'strike';
+    this.locked = !!p.lockOn;
+  }
+}
+
 export class Graph {
   frames = [];
   surfaces = [];
   palettes = [];
   inverse = new Matrix4();
+  cloth = new Air();
   constructor(rig) {
     this.root = rig.root;
     this.rollContact = new RollContact(rig);
@@ -107,16 +159,29 @@ export class Graph {
     this.inverse.copy(this.root.matrixWorld).invert();
     for (const f of this.frames) f.read(this.inverse);
   }
-  show() {
+  // The solved joints on the actor, before anything is skinned to them.
+  pose() {
     for (const f of this.frames) {
       const e = f.local.elements;
       for (let i = 0; i < 16; i++) if (!Number.isFinite(e[i])) return false;
     }
     for (const f of this.frames) f.show();
+    if (this.cant?.on) this.cant.show(); // (`?thrust=e`: the sword level in his fist, cant.js)
+    if (this.sleeve?.on) this.sleeve.show(); // (`?thrust=f`: his sleeve still on the arm, sleeveTurn.js)
     this.active = true;
     this.root.updateMatrixWorld(true);
     if (this.bodyLift > 0) {
       this.rig.body.matrix.elements[13] += this.bodyLift;
+      this.root.updateMatrixWorld(true);
+    }
+    return true;
+  }
+  show() {
+    if (!this.pose()) return false;
+    // Two blades cross: turn the chest and arms here, so that the sleeves,
+    // the gloves and the cloth are fitted to the figure that crosses.
+    if (this.contact?.pose) {
+      this.contact.pose.hero.turnFitted(this.contact.share);
       this.root.updateMatrixWorld(true);
     }
     if (this.inversion) this.rollContact.place();
@@ -128,16 +193,27 @@ export class Graph {
       p.skeleton.update();
     }
     for (const s of this.surfaces) {
+      s.wear?.(this.rig, this.cloth);
       s.show();
+      const at = s.skin?.cloth && s.skin.geo.attributes;
+      if (at && this.withFloor) s.skin.cloth.note(at.position.array, at.normal.array);
       if (this.withFloor) foldHem(s.skin, this.rig, this.inverse, this.stitch);
     }
-    if (this.withFloor) for (const s of this.surfaces) if (s.garment) finishMantle(s.skin, this.rig, this.inverse);
-    this.stitch = 0;
+    if (this.withFloor)
+      for (const s of this.surfaces) {
+        if (!s.garment) continue;
+        finishMantle(s.skin, this.rig, this.inverse);
+        const at = s.skin.cloth && s.skin.geo.attributes;
+        if (at) s.skin.cloth.keep(at.position.array, at.normal.array);
+      }
+    this.cloth.dt = this.stitch = 0;
+    this.cloth.fresh = false;
     return true;
   }
   restore() {
     if (!this.active) return;
     for (const f of this.frames) f.restore();
+    this.sleeve?.restore();
     this.root.updateMatrixWorld(true);
     for (const p of this.palettes) {
       if (!p.active) continue;

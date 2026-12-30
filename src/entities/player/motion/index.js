@@ -1,9 +1,12 @@
 // ADR-wild-forks. Temporary hero presentation, after simulation and inside
 // duel contact. No pose, deformed surface or FX edit carries over to hit tests.
 import { quickActive } from '../combos.js';
+import { refined } from '../refine.js';
 import { HeroPose } from './pose.js';
 import { BladeEffects } from './bladeEffects.js';
 import { BladeTrail } from './trail.js';
+import { cloakOption } from './cloak.js';
+import { LEVEL } from './level.js';
 
 export class HeroMotion {
   constructor(game) {
@@ -38,13 +41,63 @@ export class HeroMotion {
     return quickActive() && r?.offHand?.gripReach && r.sword?.userData.swordGlove;
   }
 
+  // `?cleanJoin=a`: the fitted figure stays through a crossing of two blades,
+  // which is found on it and turned into it (duelContact.js, Graph.show).
+  // Handing it back drew the clip the hits are read from for ten frames.
+  get crosses() {
+    // (the cloak as cloth hangs on this figure alone, so it keeps it through a crossing too)
+    if ((refined('cleanJoin') === '0' && !cloakOption()) || !this.accepts(this.game.player.rig)) return false;
+    return !(this.pose?.sprinting && !this.pose.bridged); // (that one is drawn as it is simulated)
+  }
+
+  /**
+   * `?thrust=a|b`: 'thrust' or 'cut' while a level take is on the drawn hero (level.js), else ''. A blade that meets his
+   * (combat/duelContact.js) turns a level blow aside; it does not lift it.
+   */
+  get level() {
+    const { take, status } = this.action;
+    if (refined('thrust') === '0' || !LEVEL[take] || (status !== 'strike' && status !== 'settle') || !this.crosses) return '';
+    return LEVEL[take].blow || '';
+  }
+
+  /** Is he drawn anywhere else than he is simulated: in a cut, on his way out of one, an arm on a way of its own (way.js)? */
+  get apart() {
+    const h = this.pose;
+    return !!h && !!(h.performance.last || h.handover.way || h.handover.going);
+  }
+
+  /** How far his sword has come on its way onto a blow he parries (0..1). */
+  get arrived() {
+    return this.pose?.performance.tail?.way?.share ?? 1;
+  }
+
+  // The joints that will be drawn, without skin, while a crossing is solved.
+  stage(arriving) {
+    if (!this.crosses) return false;
+    const { player: p } = this.game;
+    if (this.pose?.rig !== p.rig) this.pose = new HeroPose(this.game);
+    p.rig.root.updateMatrixWorld(true);
+    let staged = false;
+    try {
+      this.pose.apply(p, this.intermediate, true, true, true);
+      staged = this.crosses && this.pose.stage(arriving);
+    } finally {
+      if (!staged) this.pose.restore();
+    }
+    return staged;
+  }
+
+  unstage() {
+    this.pose.restore();
+  }
+
   // Catch up the motion filters on long frames. Skip the expensive final
   // skin, fingers and effects until there is a frame to display.
   advance() {
     const { player: p, duelContact } = this.game;
     if (
       this.handingBack ||
-      duelContact?.active ||
+      (duelContact?.active && !this.crosses) ||
       !this.accepts(p.rig) ||
       this.releasedAt === p.anim.time ||
       this.pose?.elapsed === p.anim.time
@@ -65,9 +118,10 @@ export class HeroMotion {
     this.meta.applied = false;
     // A player strike only poses the defender. Keep the player's motion
     // throughout its hit pause. Yield all other crossings to duel contact.
-    const contact = duelContact?.active && duelContact.kind !== 'strike';
+    const crossing = duelContact?.active && duelContact.kind !== 'strike';
     const accepted = this.accepts(r);
     const carry = accepted && p.anim.tripoClip?.sw?.carry;
+    const contact = crossing && !this.crosses;
     if (contact || !accepted) {
       if (this.pose) this.reset(!!carry);
       this.handingBack = !!contact;
@@ -84,6 +138,7 @@ export class HeroMotion {
     r.root.updateMatrixWorld(true);
     this.pending = true;
     this.effects.read(p);
+    this.pose.graph.contact = crossing ? duelContact : null;
     this.pose.apply(p, this.meta, true, true);
     const posed = this.meta.applied && !this.pose.sprinting;
     if (posed) this.pose.grip.show(p, true);

@@ -2787,6 +2787,17 @@ async function scenarioTraining() {
     d3.debug.kill();
     for (let i = 0; i < Math.round(8 / DT) && !(T3.ph === 'run' && d3.state !== 'dead' && d3.state !== 'dying'); i++) G3.tick(DT);
     assert(T3.ph === 'run' && T3.cur?.id === 'dummy' && d3.state !== 'dead', `a killing blow sets the dummy up again (${T3.ph}, boss ${d3.state})`);
+    // &lock=1: he starts locked on, and his own key still lets go (a stance or a locked run to look at)
+    const free = !g3.player.lockOn;
+    T3.lock = true;
+    T3.run('dummy');
+    for (let i = 0; i < Math.round(10 / DT) && T3.ph !== 'run'; i++) G3.tick(DT);
+    G3.tick(DT);
+    const held = g3.player.lockOn;
+    g3.player._setLock(false);
+    for (let i = 0; i < 30; i++) G3.tick(DT);
+    assert(free && held && !g3.player.lockOn, `the dummy leaves the lock to the player; &lock=1 starts with it on (${free}, ${held}, let go ${!g3.player.lockOn})`);
+    T3.lock = false;
     T3.stop();
     assert(!Object.prototype.hasOwnProperty.call(d3.brain, 'guardUp') && typeof d3.brain.guardUp === 'function', 'stopped, the dummy gives him his own guard back');
   }

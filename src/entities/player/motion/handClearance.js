@@ -14,6 +14,22 @@ function steer(a, b, r) {
   const turn = q().setFromUnitVectors(a, b);
   return a.clone().applyQuaternion(q().rotateTowards(turn, r)).normalize();
 }
+/** The way from the wrist to the fist, `c`, brought within what the glove, the hilt in it and the forearm allow. */
+export function fitWrist(c, inlet, axis, fore, band, cap, most, times) {
+  // Alternating projections onto two spherical caps and the grip band.
+  // The chosen branch is pinned by the inlet even for a foreshortened grip.
+  for (let i = 0; i < times; i++) {
+    c.copy(steer(inlet, c, cap));
+    const h = c.dot(axis);
+    if (Math.abs(h) > band) {
+      c.projectOnPlane(axis);
+      if (c.lengthSq() < 0.00001) c.copy(inlet).projectOnPlane(axis);
+      c.setLength(Math.sqrt(1 - band * band)).addScaledVector(axis, Math.sign(h) * band);
+    }
+    c.copy(steer(fore, c, most));
+  }
+  return c;
+}
 export function seatWrist(hand, slot, dir, fore, weight = 1, reach = 0) {
   if (weight <= 0) return;
   const axis = Z.clone().applyQuaternion(slot.clone().invert()).applyQuaternion(hand);
@@ -24,18 +40,7 @@ export function seatWrist(hand, slot, dir, fore, weight = 1, reach = 0) {
   const band = 0.604 + 0.143 * reach,
     cap = 0.493 + 0.048 * reach;
   if (change < cap + 0.005 && dot < band + 0.005 && c.angleTo(fore) < 0.83) return;
-  // Alternating projections onto two spherical caps and the grip band.
-  // The chosen branch is pinned by the inlet even for a foreshortened grip.
-  for (let i = 0; i < 3; i++) {
-    c.copy(steer(inlet, c, cap));
-    const h = c.dot(axis);
-    if (Math.abs(h) > band) {
-      c.projectOnPlane(axis);
-      if (c.lengthSq() < 0.00001) c.copy(inlet).projectOnPlane(axis);
-      c.setLength(Math.sqrt(1 - band * band)).addScaledVector(axis, Math.sign(h) * band);
-    }
-    c.copy(steer(fore, c, 0.816));
-  }
+  fitWrist(c, inlet, axis, fore, band, cap, 0.816, 3);
   const before = hand.clone();
   const att = steer(c, inlet, cap + 0.019);
   hand.premultiply(q().setFromUnitVectors(inlet, att));
@@ -62,7 +67,9 @@ export function clearProp(h, starting, prop, was, dt, paired, active) {
     span = y.length();
   if (span < 0.04) return v();
   y.divideScalar(span);
-  const z = Z.clone().projectOnPlane(y);
+  const z = Z.clone();
+  if (h.turned) z.applyAxisAngle(v(0, 1, 0), h.turned);
+  z.projectOnPlane(y);
   const rolling = h.graph.inversion;
   if (rolling) return roomInTuck(h, starting, prop, was, dt);
   if (z.lengthSq() < 0.45) return v();
@@ -94,7 +101,10 @@ export function clearProp(h, starting, prop, was, dt, paired, active) {
       .normalize();
     const projection = d.dot(temp);
     const gap = Math.sqrt(Math.max(0, projection * projection + r * r - len * len)) - projection;
-    move.addScaledVector(temp, gap);
+    // (running across his facing, a foe locked on, the hand goes round his side: straight out of him, never through; fitRest)
+    const across = h.across || 0;
+    move.addScaledVector(temp, gap * (1 - across));
+    if (across) move.addScaledVector(d, (across * (r - len)) / Math.max(len, 0.02));
   };
   for (const t of [0, -0.083, -0.165, 0.091, 0.187, 0.285, 0.393, 0.53, 0.73])
     test(

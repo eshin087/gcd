@@ -41,9 +41,10 @@ export const reviewLists=(lib,cards)=>lib.routesFirst?[...playlists(lib),...card
 // apart, so exports and other browsers get the right label.
 export const pictureType=head=>String.fromCharCode(...head.slice(0,4),...head.slice(8,12))==='RIFFWEBP'?'image/webp':'image/jpeg';
 
-// A short list plays each take from the camera it names. A camera picked by
-// hand stays for the takes that have it.
-export const listCamera=(from,to,cam,short)=>!(short&&cam===from.angle)&&Object.hasOwn(to.angles,cam)?cam:to.angle;
+// Every take opens on the player's own view (ASCII · Player), whichever
+// camera the take before was watched from. A take filmed without that view
+// opens on the camera it names.
+export const openingCamera=t=>Object.hasOwn(t.angles,'ascii')?'ascii':t.angle??Object.keys(t.angles)[0];
 
 export function markedFrame(t,index=0,cam,phase=t.phase??'all'){
   const cue=t.review[index];

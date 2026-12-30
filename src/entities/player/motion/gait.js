@@ -206,7 +206,7 @@ function plan(c, set) {
   if (c.stage === 'roll') key += '_roll';
   if (c.stage === 'strike' && c.atk?.pending) {
     if (c.token === 'CC') key = 'CC_lead';
-    if (c.token === 'H' && c.age >= 2 - 0.00001) key = 'C_lead';
+    if ((c.token === 'H' && c.age >= 2 - 0.00001) || (c.token === 'C' && c.pull)) key = 'C_lead';
   }
   const clip = set[key];
   if (!clip) return;
@@ -530,7 +530,8 @@ function brake(last, goal, q, sole, tick, inv, lift, remaining) {
 // Use the last actual support point for the first part of a lift.
 // Interpolating the residual at high refresh otherwise places the
 // toe in a new footprint before the sole has cleared the ground.
-function handOver(mark, last, hip, a, b, goal, q, shape, tick, inv, lift) {
+// (`calm`, `?cleanJoin=c`: a boot that widens his stance on the way into a charge goes no faster than 12 cm a tick, not 18)
+function handOver(mark, last, hip, a, b, goal, q, shape, tick, inv, lift, calm) {
   if (!last?.boot) return;
   const toe = last.tip.clone().applyQuaternion(q);
   const lock = last.fixed.clone().applyMatrix4(inv).sub(toe);
@@ -566,8 +567,8 @@ function handOver(mark, last, hip, a, b, goal, q, shape, tick, inv, lift) {
       const delta = step.clone().sub(last.pace);
       const speed = delta.length();
       if (speed > 0.054 * tick) step.addScaledVector(delta, -0.83 * (1 - (0.054 * tick) / speed));
-      const target = step.clampLength(0, 0.18).multiplyScalar(tick).add(last.boot);
-      const diff = target.sub(goal).clampLength(0, 0.064);
+      const target = step.clampLength(0, calm ? 0.12 : 0.18).multiplyScalar(tick).add(last.boot);
+      const diff = target.sub(goal).clampLength(0, calm ? 0.11 : 0.064);
       goal.addScaledVector(diff, swing);
       goal.y = Math.max(goal.y, floorY + Math.min(0.0145, Math.max(height, 0)));
       if (goal.y - floorY < 0.013 && last.height < 0.012 && goal.clone().sub(lock).setY(0).length() > 0.004)
@@ -1071,7 +1072,7 @@ export function tread(h, p, c, dt) {
         followFoot(mark, held?.[j], c, leg, goal, fitted, H, shape, tick, world, inv, h.graph.bodyLift);
         const last = held?.[j];
         if (c?.stage === 'strike' || c?.stage === 'charge' || c?.stage === 'settle')
-          handOver(mark, last, H, a, b, goal, fitted, shape, tick, inv, h.graph.bodyLift);
+          handOver(mark, last, H, a, b, goal, fitted, shape, tick, inv, h.graph.bodyLift, c.pull && c.token === 'C' && c.stage === 'strike');
         if (!left && c?.token === 'LLLLL' && c.stage === 'strike')
           acceptStep(mark, last, goal, H, fitted, shape, a + b, world, inv, h.graph.bodyLift, c, tick);
         const planting = landing && (landing.lead === j ? !landing.rest : landing.lateral && landing.t <= 24);

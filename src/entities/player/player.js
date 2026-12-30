@@ -12,7 +12,7 @@ import { flickFromFinish } from './bearing.js';
 import { LIGHT, HEAVY, heavyAfter, SPRINT_ATK, ROLL_ATK, THRUST, CLEAVE, ONE_BREATH, CHARGE, REACH, HIT_FEEL, feel, chargeStats, bandHit, SwordSweep } from './combat.js';
 import { PlayerFx, EDGE_GLINT } from './fx.js';
 import { SlashFx, slashMode } from './slashFx.js';
-import './combos.js'; // (`?combo=`: four light combos for the ending slash, worn on LIGHT at load)
+import { quickActive } from './combos.js'; // (`?combo=`: four light combos for the ending slash, worn on LIGHT at load)
 import { DEFAULT_LOADOUT, swordFromUrl } from './gear/index.js';
 import { CLASH, clashBurst, clashGrind, closestOnSegments } from '../../combat/clashFx.js';
 import { crossingFx } from '../../combat/duelContact.js';
@@ -36,6 +36,7 @@ import { mowSwing } from '../../world/grass.js';
 import { KILL_MOVE } from '../../combat/killFrame.js';
 import { chargeBlend, pendingT } from './heavyEntry.js';
 import { tripoGuard } from './tripoPose.js';
+import { refined } from './refine.js';
 
 // The Wanderer. Owns input → state machine → movement/collision → animation → sword hits → FX.
 // Contract: docs/ARCHITECTURE.md (Player). Combat rules: docs/COMBAT.md + src/combat/rules.js.
@@ -406,6 +407,11 @@ export class Player {
     return this.state !== 'dead' && this.hp > 0;
   }
 
+  /** Are his cuts drawn as fitted takes (motion/, Quick on the Tripo hero)? The animator reads it (anim.js fittedCut). */
+  get quick() {
+    return quickActive();
+  }
+
   /** RMB held and able to block (a blue-tell guard-stagger keeps the guard up). */
   get blocking() {
     return this.state === 'block' || (this.state === 'parry' && this.rmb.held);
@@ -633,7 +639,7 @@ export class Player {
     // struck in the middle of a move (a swing, the charge, a roll) the reaction fades in over a
     // little longer: the pose it leaves is far from the flinch, and 3 frames threw the blade over a
     // metre in one of them
-    const hot = this._midMove();
+    const hot = this._midMove() || this.anim.wide;
     if (knockdown) {
       if (this.state !== 'knockdown') {
         this._interrupt();
@@ -1373,7 +1379,7 @@ export class Player {
       return;
     }
     if (!this.rmb.held) {
-      this._toLoco(0.12);
+      this._toLoco(this._dropT());
       return;
     }
     if (this._tryAction(true, true, true)) return; // attack / roll / drink out of the guard
@@ -1576,7 +1582,7 @@ export class Player {
       this._setKb(nx, nz, GUARD.black.push);
       if (Number.isFinite(nx + nz) && nx * nx + nz * nz > 1e-4) this.yaw = Math.atan2(-nx, -nz);
     }
-    this._enter('stagger', 'guardBreak', 0.07);
+    this._enter('stagger', 'guardBreak', this.anim.wide ? 0.1 : 0.07);
     this.staggerLen = black ? GUARD.black.openDur : guardTune().openDur;
     // (the guard with stakes: held open until the boss's next blow lands, holdMax s at most; that blow capped, ADR-guard-stakes)
     this.openHold = guardStakes() ? Math.max(this.staggerLen, GUARD.stakes.holdMax) : 0;
@@ -3040,7 +3046,8 @@ export class Player {
     this.want.z = this.rollDir.z * along;
     this.atk = null;
     this.chargeK = 0;
-    this._enter('roll', lean ? 'lean' : back ? 'backstep' : 'roll', 0.05);
+    // (`?cleanJoin=a`: his trunk turns into a step back over six frames, not three)
+    this._enter('roll', lean ? 'lean' : back ? 'backstep' : 'roll', back && !lean && refined('cleanJoin') !== '0' ? 0.1 : 0.05);
     if (!back) this.anim.kickCoat(TUNE.rollCoatKick);
     this._emit('player:roll', { backstep: back, lean });
     if (!lean) this.fx.dust(this.position.x, this.position.z, back ? 5 : 9, back ? 0.7 : 1);
@@ -3066,10 +3073,26 @@ export class Player {
     if (t >= R.attackAfter && this._tryAction(t >= R.rollAfter, true, false)) return;
     if (t >= R.moveAfter && (this.intent.len > 0.1 || this.rmb.held)) {
       if (this.rmb.held) this._startBlock(0.1);
-      else this._toLoco(0.12);
+      else this._toLoco(this._riseT());
       return;
     }
-    if (t >= R.dur) this._toLoco(0.12);
+    if (t >= R.dur) this._toLoco(this._riseT());
+  }
+
+  /** How long he is seen getting up out of a roll (s). `?cleanJoin=a`: with a foe locked on he turns back to face them as
+   *  well, up to right about, and has up to a tenth of a second more for it. He can act as soon as before. */
+  _riseT() {
+    if (!this.lockOn || refined('cleanJoin') === '0') return 0.12;
+    return 0.12 + 0.1 * smoothstep(0.4, 1.4, Math.abs(wrapAngle(this._aimYaw(this.yaw) - this.yaw)));
+  }
+
+  /** And how long he is seen letting a guard down (s). `?cleanJoin=a`: guarding he stands with his left side to the foe, so
+   *  his hips have half a turn to make into a run to his left. Seen only: he moves as soon as before. */
+  _dropT() {
+    const { intent: I } = this;
+    if (!this.lockOn || I.len < 0.1 || refined('cleanJoin') === '0') return 0.12;
+    const aim = this._aimYaw(this.yaw);
+    return 0.12 + 0.1 * Math.max(0, Math.sin(wrapAngle(Math.atan2(I.x, I.z) - aim)));
   }
 
   // --- attacks -----------------------------------------------------------

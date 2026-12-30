@@ -1,5 +1,5 @@
 // Shared Motion Lab master SHA-256 (including its original example).
-export const masterHash='b399b365994359af3aa7d5a559ce53151b66ae7c41978606c93faa37f78df2ad';
+export const masterHash='9797d1e940ef3a0d102fbbb4669301ca924a06afc1cf1bb9a75cd5d4913a6151';
 
 // A playlist alias can differ from the recorded name. Use the recording
 // for playback, and the existing library identity for separate offline notes.

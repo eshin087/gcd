@@ -434,7 +434,7 @@ function refArm() {
   ARM_REF.blade[1] = S.sw[1];
   ARM_REF.fight[0] = REF_READY.sw[0];
   ARM_REF.fight[1] = REF_READY.sw[1];
-  ARM_REF.flat = (90 - FLAT_ROLL) * DEG;
+  ARM_REF.flat = (90 - (REF_READY.roll ?? FLAT_ROLL)) * DEG;
   return ARM_REF;
 }
 // the sword elbow's pole the moves that swing the blade take over their envelope (`?idles=ref`: refStance.js
@@ -801,7 +801,7 @@ export const EASE_TRICKS = [
 /** Grip: the blade turns a little in the hand and back, the point dipping; the free hand closes and opens. */
 function fightGrip(p, P, A, u, e) {
   const k = kf(u, [0.15, 0, 0.35, 1, 0.55, -0.6, 0.75, 0]);
-  flatAt(p, P, FIGHT_FLAT[0] + 0.5 * k, e);
+  flatAt(p, P, FIGHT_FLAT[0] + 0.5 * k * (REF_READY.turn ?? 1), e); // (`?heroStance=b`: the edge stays on the foe)
   aimTo(p, P.swD, FIGHT_AIM[0] - 4 * k, FIGHT_AIM[1] - 5 * Math.abs(k), 0.8 * e);
   p[P.rH + 1] -= 0.015 * Math.abs(k) * e;
   const sh = kf(u, [0.2, 1, 0.32, 0, 0.5, 0, 0.62, 1]);

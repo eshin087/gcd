@@ -85,6 +85,7 @@ function hipClear(h, mount) {
   const original = world(mount.solved);
   if (!nearHip.some(({ root }) => original.distanceToSquared(root) < 0.88 ** 2)) return;
   let delta = 0;
+  const most = 0.234 * h.performance.apart;
   for (let iter = 0; iter < 5; iter++) {
     const d = v(),
       matrix = mount.solved;
@@ -123,10 +124,10 @@ function hipClear(h, mount) {
     // Keep contact light as the cloth yields.
     d.addScaledVector(adjustment, 0.145 / (1 + adjustment.length() / 0.041));
     if (d.lengthSq() < 1e-9) break;
-    d.clampLength(0, Math.max(0, 0.234 - delta));
+    d.clampLength(0, Math.max(0, most - delta));
     delta += d.length();
     rotateArm(h, arm, base, d);
-    if (delta >= 0.234) break;
+    if (delta >= most) break;
   }
 }
 function openClear(h, mount, carry, step) {
@@ -162,7 +163,9 @@ function openClear(h, mount, carry, step) {
   // The higher the crossing above the belt, the further the
   // free fingers need to travel before the next grip.
   const high = easeRange(0.05, 0.18, center.y - h.pelvis.solved.elements[13]);
-  const limit = 0.228 + (0.012 + 0.056 * high) * step;
+  // (`?cleanJoin=a`: it comes off the hilt, or onto it, on a way of its own: freeArm.js. A return that changed its mind has one too,
+  // and `b`'s keeps out of the sword's way by itself)
+  const limit = (0.228 + (0.012 + 0.056 * high) * step) * (h.performance.tail?.free?.share ?? h.performance.aside?.room ?? h.handover.room) * (h.freeRoom ?? 1);
   const wings = [[0, 0.023, 0.027], ...end.slice(7)].map(([x, z, r]) => [point(mount.solved, x, 0, z), r]);
   // Include the closed gauntlet itself, even during the brief interval
   // that it is on the rear mount while its partner is already opening.
@@ -374,7 +377,12 @@ function sleeves(h, arm, early = 0) {
   // returning to walk. Include the upper thigh as the knee rotates.
   if (right && h.performance.tail && h.performance.game.player.state === 'run') {
     const leg = h.feet.find((x) => !x.left);
-    foot.push([point(leg.upper.solved, 0, -0.018, -0.008), 0.15], [point(leg.upper.solved, 0, -0.34, -0.008), 0.135]);
+    // (on a way of its own the arm is let back onto it as it gets there, not in the one frame the return is over)
+    const k = 1 - (h.performance.tail.way?.share ?? 0);
+    foot.push(
+      [point(leg.upper.solved, 0, -0.018, -0.008), 0.15 * k],
+      [point(leg.upper.solved, 0, -0.34, -0.008), 0.135 * k]
+    );
   }
   // During a travelling overhead return the forward thigh can pass
   // directly under the outer sleeve before the knee straightens.
@@ -428,7 +436,7 @@ function sleeves(h, arm, early = 0) {
     }
   }
   let total = 0;
-  const limit = sweep ? 0.293 : right ? 0.151 : foot.length && h.performance.stride?.token === 'Roll' ? 0.455 : 0.249;
+  const limit = sweep ? 0.293 : right ? 0.151 * h.performance.apart : foot.length && h.performance.stride?.token === 'Roll' ? 0.455 : 0.249;
   const free = arm.wrist,
     pass = right ? sleeveR : sleeveL;
   for (let j = 0; j < 4; j++) {

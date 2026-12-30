@@ -133,7 +133,7 @@ function apart(what, look) {
 async function rows() {
   const look = env.GCD_LOOK ?? '0', say = (o) => out('R ' + JSON.stringify(o));
   if (env.GCD_WHAT === 'fight') for (const seed of seeds) {
-    const f = await fight(ROOT, look, seed, secs);
+    const f = await fight(ROOT, look === 'flip' ? '0' : look, seed, secs, { flip: look === 'flip' ? (i) => (i % 97 < 50 ? 'a' : '0') : null });
     f.rows.forEach((r) => say(r));
     say({ seed, worn: f.worn, moves: f.moves, err: !!f.err });
   }
@@ -149,9 +149,9 @@ async function rows() {
 }
 
 /** Both looks of a scenario at once; each take's frames with what is said of it at its end. */
-async function both(what) {
+async function both(what, other = 'a') {
   const takes = (l) => { const t = []; let r = []; for (const x of l) if (Array.isArray(x)) r.push(x); else { t.push({ ...x, rows: r }); r = []; } return t; };
-  const [a, b] = (await Promise.all([apart(what, '0'), apart(what, 'a')])).map(takes);
+  const [a, b] = (await Promise.all([apart(what, '0'), apart(what, other)])).map(takes);
   return a.map((x, i) => [x, b[i] ?? { rows: [], worn: 0 }]);
 }
 
@@ -162,9 +162,11 @@ async function parity() {
   }
 }
 
+// (each fight in a process of its own: the fire keeps the part of a puff it still owes from frame to frame, bulletFx.js, so
+// a second fight in the same process began with what the first one left, and could draw one puff more)
 async function flips() {
-  const seed = seeds[0], a = await fight(ROOT, '0', seed, secs), b = await fight(ROOT, '0', seed, secs, { flip: (i) => (i % 97 < 50 ? 'a' : '0') }), i = same(a.rows, b.rows);
-  assert(i < 0 && b.worn > 0 && !b.err, `SWITCH: flipped every ${(50 / 60).toFixed(1)} s, worn ${b.worn} of ${b.rows.length} frames: ${i < 0 ? 'every frame the same' : say(a.rows, b.rows, i)}`);
+  const [a, b] = (await both('fight', 'flip'))[0], i = same(a.rows, b.rows);
+  assert(i < 0 && a.rows.length === secs * 60 && !a.worn && b.worn > 0 && b.worn < b.rows.length && !b.err, `SWITCH: flipped every ${(50 / 60).toFixed(1)} s, worn ${b.worn} of ${b.rows.length} frames: ${i < 0 ? 'every frame the same' : say(a.rows, b.rows, i)}`);
 }
 
 async function moves() {

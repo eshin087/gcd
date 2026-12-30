@@ -5,7 +5,7 @@ import {decisionText,noteKeyFor,pickKeyFor,takeLabel,packetFor} from './reviewTo
 import assert from 'node:assert/strict';
 import {match,checkPair,validateTake} from './pair.js';
 import {searchTakes} from './search.js';
-import {openTake,reviewRoute,playlists,reviewLists,listCamera,sceneView} from './library.js';
+import {openTake,reviewRoute,playlists,reviewLists,openingCamera,sceneView} from './library.js';
 import {landmark,measure,overlay} from './review.js';
 import {captureExport,placement,visibleInView,jointTrace,drawSplit} from './compare.js';
 
@@ -185,6 +185,90 @@ test('different timing, move, immunity, resource, resolution or camera fails the
     assert.throws(()=>checkPair(recording(),second),/Unmatched/,String(mutate));
   }
 });
+test('a contact and the camera may land a hair apart, never a millimetre',()=>{
+  for(const [by,ok] of [[.0007,true],[-.0007,true],[.0011,false]])for(const move of [t=>t.frames[1].events[0].point[1]+=by,t=>t.frames[1].view[12]+=by]){
+    const b=recording();
+    move(b);
+    if(ok)assert.ok(checkPair(recording(),b));
+    else assert.throws(()=>checkPair(recording(),b),/Unmatched/);
+  }
+  // Nothing else about the hit is loose, nor a point that only one of them has.
+  for(const mutate of [e=>e.damage=.0001,e=>e.type='hit',e=>delete e.point]){
+    const b=recording();
+    mutate(b.frames[1].events[0]);
+    assert.throws(()=>checkPair(recording(),b),/events/);
+  }
+});
+test('a hand camera may ride on its own hand, through one lens, and each film keeps its own view',async()=>{
+  // The second hand is three meters away, and turned a quarter.
+  const turned=[0,1,0,0,-1,0,0,0,0,0,1,0,-3,.5,0,1];
+  const pair=angle=>[recording(),recording()].map((t,k)=>{
+    t.spec.angle=angle;
+    // (a stored matrix carries the last digit's rounding)
+    if(k)for(const f of t.frames){f.view=[...turned];f.view[15]-=f.frame*2.2e-16;f.player.points.palmL=[-.5,-3,0]}
+    else for(const f of t.frames)f.player.points.palmL=[0,0,0];
+    return t;
+  });
+  for(const angle of ['hand','handBack','handL','handLBack']){
+    const [a,b]=pair(angle),both=match(a,b),row=both.frames[1];
+    assert.deepEqual([row.view,row.comparedView],[a.frames[1].view,b.frames[1].view]);
+    // Each hand lies in the middle of its own picture.
+    const {a:one,b:two}=placement(row,'player','palmL',angle);
+    assert.deepEqual([one,two].map(p=>p.map(Math.round)),[[480,270],[480,270]]);
+    // Neither pane borrows a place from the other one.
+    const panels=[0,1].map(()=>({children:[{style:{}},{},{},{}]}));
+    drawSplit({children:panels},both,1,'player','palmL',{pointer:true});
+    assert.doesNotMatch(panels[1].children[1].innerHTML,/stroke-dasharray="4 3"/);
+    const saved=JSON.parse(await (await captureExport(both,{frame:1,point:'palmL'},true)).text());
+    assert.deepEqual(saved.map(t=>t.frames[1].view),[a.frames[1].view,b.frames[1].view]);
+    assert.ok(saved.every(t=>!('comparedView' in t.frames[1])));
+  }
+  for(const angle of ['game','ascii','close','bodyLeft','anatomy'])assert.throws(()=>checkPair(...pair(angle)),/view/,angle);
+  for(const mutate of [v=>v[1]*=1.01,v=>v[3]=.01,v=>v[15]=2,v=>v[0]=.1]){
+    const [a,b]=pair('handL');
+    mutate(b.frames[1].view);
+    assert.throws(()=>checkPair(a,b),/view/,String(mutate));
+  }
+  // The fight itself is compared as ever.
+  const [a,b]=pair('hand');
+  b.frames[1].combat.boss[0]--;
+  assert.throws(()=>checkPair(a,b),/combat/);
+  assert.ok(!('comparedView' in match(recording(),recording()).frames[1]));
+});
+test('a declared departure keeps the clock and the camera, and everything before it',()=>{
+  const pair=()=>[recording(),recording()].map((t,k)=>{
+    t.spec.departs=1;
+    const row=t.frames[1];
+    if(k){
+      row.player.phase={...row.player.phase,name:'Piercing Gale'};
+      row.combat.boss[0]=300;
+      row.events=[];
+    }
+    return t;
+  });
+  const [a,b]=pair();
+  assert.equal(match(a,b).frames[1].player.phase.name,'Footwork / Piercing Gale');
+  assert.equal(match(a,b).frames[0].player.phase.name,'Footwork');
+  for(const mutate of [
+    t=>delete t.spec.departs,t=>t.spec.departs=2,t=>t.frames[0].combat.player[0]--,t=>t.frames[0].events.push({type:'hit'}),
+    t=>t.frames[1].time+=.004,t=>t.frames[1].steps++,t=>t.frames[1].view[12]+=.4
+  ]){
+    const [x,y]=pair();
+    mutate(y);
+    assert.throws(()=>checkPair(x,y),/Unmatched|Invalid/,String(mutate));
+  }
+  // Two cameras on one build never part.
+  const [,side]=pair(),[,own]=pair();
+  side.spec.angle='left';
+  assert.ok(checkPair(own,side,{acrossViews:true}));
+  side.frames[1].combat.boss[0]--;
+  assert.throws(()=>checkPair(own,side,{acrossViews:true}),/combat/);
+  for(const at of [0,2,1.5,'1',null]){
+    const x=recording(),y=recording();
+    x.spec.departs=y.spec.departs=at;
+    assert.throws(()=>checkPair(x,y),/departure/);
+  }
+});
 test('cross-camera check skips the view but never skips gameplay parity',()=>{
   const a=recording(),b=recording();
   b.spec.angle='left';
@@ -239,15 +323,13 @@ test('playlists follow the phases unless the review puts them first',()=>{
   assert.deepEqual(reviewLists({takes:[t]},cards),cards);
 });
 
-test('a playing list takes each camera a take names, and keeps the one picked by hand',()=>{
-  const angles={ascii:['a','b'],bodyLeft:['c','d'],bodyRight:['e','f']};
-  const from={angles,angle:'bodyLeft'},to={angles,angle:'bodyRight'};
-  assert.equal(listCamera(from,to,'bodyLeft',true),'bodyRight');
-  assert.equal(listCamera(from,to,'ascii',true),'ascii');
-  assert.equal(listCamera(from,{angles:{game:['g','h']},angle:'game'},'ascii',true),'game');
-  // Everything of a phase, and a library that names no camera, play on as before.
-  assert.equal(listCamera(from,to,'bodyLeft',false),'bodyLeft');
-  assert.equal(listCamera({angles},{angles},'bodyLeft',true),'bodyLeft');
+test('every take opens on the player view, whatever camera it names',()=>{
+  const angles={bodyLeft:['c','d'],ascii:['a','b'],bodyRight:['e','f']};
+  assert.equal(openingCamera({angles}),'ascii');
+  assert.equal(openingCamera({angles,angle:'bodyRight'}),'ascii');
+  // Filmed without it: the camera the take names, else its first.
+  assert.equal(openingCamera({angles:{close:['g','h'],game:['i','j']},angle:'game'}),'game');
+  assert.equal(openingCamera({angles:{close:['g','h'],game:['i','j']}}),'close');
 });
 
 test('leaving a body view goes to a scene camera the take has',()=>{

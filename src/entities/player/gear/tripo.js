@@ -1685,6 +1685,7 @@ class TripoSkin {
       const l = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1;
       N[i * 3] = qx / l; N[i * 3 + 1] = qy / l; N[i * 3 + 2] = qz / l;
     }
+    this.cloth?.lay(P, N, S); // (the drawn cloak as cloth: motion/cloak.js)
     if (this.push) this._push(P);
     this.geo.attributes.position.needsUpdate = true;
     this.geo.attributes.normal.needsUpdate = true;

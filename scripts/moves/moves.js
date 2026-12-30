@@ -21,6 +21,8 @@ function stage(ctx, dist = 3) {
   const hx = heroSubject ? bx - dist : bx + dist;
   p.debug.teleport(hx, bz);
   g.input.releaseVirtual();
+  // (`lock`: with the boss locked on; since `?stance=lock` he takes his fighting stance only then)
+  if (ctx.mv?.lock && !p.lockOn) p.takeLock?.();
   for (let i = 0; i < 50; i++) {
     p.debug.teleport(hx, bz);
     p.yaw = Math.atan2(bx - hx, 0);
@@ -181,6 +183,18 @@ const HERO = {
     what: 'the guard held 2 s (its PEAK key frame: the middle, the held pose)', dist: 5, max: 3, tail: 0, middle: true,
     start: (c) => press(c.g, '@block'),
     done: (c, f) => f >= 120,
+  },
+  guardLock: {
+    what: 'locked on to the boss: his fighting stance (0.5 s), the guard raised, held 1 s, lowered', dist: 5, max: 3, tail: 24, lock: true,
+    start: () => true,
+    frame: (c, f) => { if (f === 30) press(c.g, '@block'); if (f === 90) free(c.g, '@block'); },
+    done: (c, f) => f > 90 && c.g.player.state !== 'block',
+  },
+  strafeLock: {
+    what: 'locked on to the boss: a run round him up the screen, and the stop', dist: 5, max: 3, tail: 30, lock: true,
+    start: (c) => { c.g.input.setVirtualAxis(0, 1); },
+    frame: (c, f) => { if (f === 75) c.g.input.setVirtualAxis(0, 0); },
+    done: (c, f) => f >= 75 && c.g.player.groundVel && Math.hypot(c.g.player.groundVel.x, c.g.player.groundVel.z) < 0.2,
   },
   parry: parry(0.1, 'a parry of the boss\'s first normal / blue blow'),
   parryString: parryString(0.1, 'every blow of a boss string parried (the block tapped 0.1 s before each)'),
