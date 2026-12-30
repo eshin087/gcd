@@ -1,10 +1,10 @@
-## 2026-12-27 — The hero's stance, cloak, locked run, thrusts and joins, behind switches (claude/hero-refine, ADR-hero-refine)
+## 2026-12-27 — The hero's stance, cloak, locked run, thrusts and joins, redrawn (claude/hero-refine, ADR-hero-refine)
 
 The owner asked for "another comprehensive refinement pass on gcd's character animations" and named five faults. Each
 was measured on the hero as he is drawn (`HeroMotion.present()`), in his own axes, before anything was changed. Each has
-a switch of its own, `0` (the motion before, frame for frame) until the owner picks. There are seven rounds: `?refine=a` is the
-first, `b` to `g` the ones after it, each made from the owner's notes on the one before; the Lab's `refine`
-row steps through all of them.
+a switch of its own, `0` the motion before, frame for frame. There are nine rounds: `?refine=a` is the
+first, `b` to `i` the ones after it, each made from the owner's notes on the one before; the Lab's `refine`
+row steps through all of them. The owner accepted the ninth whole on 2026-12-29 and the game opens with it; `?refine=0` is the motion before.
 
 **Round 1 (`?refine=a`)**
 
@@ -133,6 +133,11 @@ stutters.
 - Turned back while building it: the hold out of a running heavy as the second charge (its accepted thrust would have changed, and his left hand
   jumped 29 cm), and the same join without a way for the sword arm (the blade went through him).
 
+**Shipped (2026-12-29)**. `REFINE_DEFAULT` in `refine.js` is the ninth round, for the hero the game ships with. Another outfit, `?heroMotion=0`
+and a suite with no address keep the motion before: the block figure those build was never what the new poses were fitted to (its sword stands
+68 to 69° off the forearm in the stance; the hero's own wrist bends 29 to 34° there over a minute of standing, 30 to 49 before). The suites of
+the pass's single parts say `?refine=0` first, so each still looks at its own part alone.
+
 **One blow of the fight changes:** the heavy after a running or rolling light is Piercing Gale (54) as after every other
 light, not Rising Crescent (50, with more stagger). Every other blow lands on the same tick for the same damage.
 
@@ -183,5 +188,4 @@ which these suites do not build (the guard out of it sinks 11 cm of 12, the parr
 cloth on 17 frames), and the one of the stance's own is the wrist above. `duel training` (the dummy's `&lock=1`); the opening
 camera, `departs` and the hand close-ups by `motioncheck`.
 
-**Next:** the owner's pick on round 9's Motion Lab (the earlier rounds stay beside it). What is accepted becomes the default,
-`HANDOVER.md`'s lines on hold E, the Tripo guard and the cloak's boards give way, and what was turned down can be deleted.
+**Next:** the options turned down in rounds 1 to 8 can be deleted, with their tests, in a change of its own.

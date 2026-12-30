@@ -1685,7 +1685,7 @@ export class Lab {
     // the refinement pass (player/refine.js, ADR-hero-refine): each press goes on to a switch's next option (off, a, b, c ...). A
     // reload: the cloak and the locked run are built with him
     const rfr = el('div', 'lab-row', null, body);
-    el('span', 'lab-lbl', 'refine', rfr).title = "the hero's refinement pass, each part off or at one of its options (a the first round's, and on from there): the stance and guard, the run with a foe locked on, the cloak as cloth, the level thrusts, the clean joins (reloads; ?refine=e turns the fifth round on, ?refine=d the fourth, ?refine=c the third, ?refine=b the second, ?refine=a the first)";
+    el('span', 'lab-lbl', 'refine', rfr).title = "the hero's refinement pass, each part off or at one of its options (a the first round's, and on from there): the stance and guard, the run with a foe locked on, the cloak as cloth, the level thrusts, the clean joins (reloads; the game opens with the ninth round, ?refine=i; ?refine=0 the motion before, ?refine=a to h the rounds between)";
     const rfg = el('div', 'lab-grid', null, rfr);
     rfg.style.flex = '1';
     for (const [name, [label, tip]] of Object.entries(REFINE_NAMES)) {

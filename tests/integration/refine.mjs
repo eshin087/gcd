@@ -35,10 +35,12 @@
 // Round h, after g (2026-12-28): that guard with a foe locked on; with none (`free`) he guards as he did before the pass, all of him
 // Round i, after h (2026-12-28): the way into a charge (`cleanJoin=c`), which is drawn alone: the blows are the ones they were; the rest of it is
 // cleanJoin.mjs's (`smooth`).
+// The owner picked it whole (2026-12-29): the page opens with it, checked here address by address.
 // The one blow the pass changes on purpose, the heavy after a running or rolling light, is cleanJoin.mjs's.
 // usage: node refine.mjs <repoRoot> [a|b|c|d|e|f|g|h|i] [blows|still|held|free|raised|run|steel|settles]   (round i and every part, unless told; from `held` on: not a's)
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { makeHarness, DT } from './moveHarness.mjs';
 
 const args = process.argv.slice(3), id = args.find((a) => /^[a-i]$/.test(a)) ?? 'i', only = args.find((a) => a !== id);
@@ -50,6 +52,21 @@ const { HeroMotion } = await imp('src/entities/player/motion/index.js');
 const ROUND = REFINE_ROUND[id];
 assert.ok(Object.keys(ROUND).length === 5 && Object.entries(ROUND).every(([k, x]) => x !== '0' && refined(k) === x), `?refine=${id} turns every part on`);
 assert.equal(holdMode(), `s${ROUND.heroStance}`, 'and he stands in its stance');
+
+// what the game opens with: the owner's pick on the hero it ships with; the motion before on another outfit, without the drawn layer, with no address
+if (id === 'i') {
+  const page = globalThis.location, all = (x) => Object.fromEntries(Object.keys(ROUND).map((k) => [k, x?.[k] ?? '0']));
+  const OPENS = { '': REFINE_ROUND.i, '?level=ash': REFINE_ROUND.i, '?heroLook=tripo': REFINE_ROUND.i, '?refine=0': null, '?refine=h': REFINE_ROUND.h, '?heroLook=ref11': null, '?heroMotion=0': null,
+    '?cloak=0': { ...REFINE_ROUND.i, cloak: '0' }, '?refine=0&cloak=c': { cloak: 'c' }, '?heroLook=ref11&refine=i': REFINE_ROUND.i, none: null };
+  let n = 0;
+  for (const [q, want] of Object.entries(OPENS)) {
+    globalThis.location = q === 'none' ? undefined : new URL(`http://localhost/${q}`);
+    const m = await import(`${pathToFileURL(path.resolve(process.argv[2] ?? '.', 'src/entities/player/refine.js')).href}?opens=${n++}`);
+    assert.deepEqual(Object.fromEntries(Object.keys(ROUND).map((k) => [k, m.refined(k)])), all(want), `the page ${q || 'with nothing asked'} opens with`);
+  }
+  globalThis.location = page;
+  console.log(`  ${n} addresses open with the motion they should`);
+}
 
 /** A foe who stands and takes it, `gap` m off, locked on. `S.see()`: the figure as it is drawn (once `S.draws` is set). */
 function stage(on, gap, heroStance = ROUND.heroStance, more = {}, locked = true) {

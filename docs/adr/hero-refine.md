@@ -1,4 +1,4 @@
-## ADR-hero-refine — The hero's stance, locked run, cloak, thrusts and joins, redrawn behind switches (2026-12-26)
+## ADR-hero-refine — The hero's stance, locked run, cloak, thrusts and joins, redrawn (2026-12-26)
 
 **Context**
 
@@ -24,9 +24,9 @@ no number is a matter of the camera.
 
 **Decision**
 
-One switch for each complaint in `src/entities/player/refine.js`, each `0` (the motion before, frame for frame) until
-the owner picks. Eight rounds were made. `?refine=a` turns on the first, below; `?refine=b` the second, which answers the
-owner's notes on it; `?refine=c` to `h` the ones after it, each from their notes on the one before. A round
+One switch for each complaint in `src/entities/player/refine.js`, `0` the motion before, frame for frame. Nine rounds were made;
+the owner accepted every part of the ninth on 2026-12-29, and the game opens with it. `?refine=a` turns on the first, below; `?refine=b` the second, which answers the
+owner's notes on it; `?refine=c` to `i` the ones after it, each from their notes on the one before. A round
 keeps what was accepted of the earlier ones. An own switch beside any of them wins (`?refine=i&cloak=0`).
 
 - `?heroStance=a` (`heroStance.js`): a stance with the blade drawn out behind his right hip and the left shoulder at the
@@ -279,8 +279,11 @@ And two states of the fight are not two motions: if the player holds one button,
   owner's hands (`tripohands`). The free cuts' joins improve with `cleanJoin`; a roll from a stand with no foe locked on
   is untouched.
 - The cloth costs about 0.3 ms of script a frame and one skinned mesh's upload.
-- What the owner accepts becomes the default, and HANDOVER.md's lines on hold E, `?moveGuard`, the Tripo guard and the
-  cloak's boards give way to it; the switches stay with `=0`. The looks they turned down of the earlier rounds can go then.
+- The ninth round is the default since 2026-12-29 (`REFINE_DEFAULT`), for the hero the game ships with. HANDOVER.md's lines on hold E, `?moveGuard`,
+  the Tripo guard and the cloak's boards give way to it where a foe is locked on; `?refine=0` brings them back. The other outfits and `?heroMotion=0` keep the
+  motion they were fitted to: on the block figure that wears them the stance's sword stands 68 to 69° off the forearm (`integ heroref` asks
+  for 60 of a hold), where the hero's own wrist bends 29 to 34° in it (30 to 49 before). The headless suites that give no address build that
+  figure with the motion before. The options turned down in the earlier rounds can be deleted in a change of their own.
 - Tests: `refine a|b|c|d|e|f|g|h|i` (the fight is the one it was; how rounds `b` to `h` hold, raise and carry the sword), `cleanjoin` (`smooth`: no stop on the way into a charge),
   `cloak a|b|c`, `thrust a|b|c|d|e|f|g`, and `tripohands`, `runcarry`,
   `sprintpose`, `duelcontact` and `wildforks` with every switch on.

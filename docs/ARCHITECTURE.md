@@ -1101,8 +1101,10 @@ frames owned by duel contact. A recording that changes the camera sets
 `heroMotion.deferBlade` and calls `projectBlade()` once the camera and actor lean
 are final. The normal game projects during `present()`.
 
-**The refinement pass (ADR-hero-refine).** Five switches in `entities/player/refine.js`, each `0` (the motion
-before, frame for frame) until the owner picks: `heroStance`, `lockRun`, `cloak`, `thrust`, `cleanJoin`.
+**The refinement pass (ADR-hero-refine).** Five switches in `entities/player/refine.js`: `heroStance`, `lockRun`, `cloak`,
+`thrust`, `cleanJoin`. The game opens with the ninth round (`REFINE_DEFAULT`, the owner's pick); `0` is the motion before, frame
+for frame. The default holds for the hero the game ships with: another `?heroLook=`, `?heroMotion=0` and a suite with no address
+stand at `0` unless told, and `?refine=0` turns all five off.
 There are nine rounds. `?refine=a|b|c|d|e|f|g|h|i` turns a whole one on (`REFINE_ROUND`: what was accepted of an earlier one stays in
 it) and one beside it wins (`?refine=i&cloak=0`). A switch has options of its own (`REFINE_IDS`: `cleanJoin` ends at `c`,
 `cloak` ends at `c`, `lockRun` at `e`; `heroStance` has an `e` beside `d`, the same guard on other feet, a `g` beside `f`, half as far down, an

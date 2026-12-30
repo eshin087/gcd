@@ -143,12 +143,14 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## The hero
 
-- **[owner, 2026-12-27/28: picked, not shipped yet] A redrawn stance, guard, locked run, cloak, thrusts and joins** (ADR-hero-refine):
-  five switches, all `0` by default; `?refine=i` holds every pick, and one thing of it is not judged yet: the way into a charge
-  (`?cleanJoin=c`: one motion from the press on, no stop where the heavy becomes a charge). Until
-  it ships the lines below on hold E, the Tripo guard and the cloak's hem stand as they are. What ships replaces its line.
-  Accepted, and all in `?refine=i`: the clean joins (`?cleanJoin=a`: no old heavy between two
-  moves, cuts into his guard, out of cuts into a charge, a roll or the run), the cloak (`?cloak=c`: the cape before in motion, hanging as cloth once he stands and as he backs off), the locked run
+- **[owner, 2026-12-27/29] A redrawn stance, guard, locked run, cloak, thrusts and joins** (ADR-hero-refine; defaults since 2026-12-29):
+  five switches, `?heroStance=j`, `?lockRun=e`, `?cloak=c`, `?thrust=g`, `?cleanJoin=c`; `?refine=0` is the motion before, `?<switch>=0` one of them off.
+  Only the hero the game ships with has them: the other outfits (`?heroLook=`) and `?heroMotion=0` keep the motion they were fitted to
+  (on the block figure the stance's sword stands 69° off the forearm; on him the wrist bends 34° at the most, 49° before).
+  With a foe locked on, this replaces the lines below on hold E, the arms on the move and the Tripo guard.
+  Picked over nine rounds: the clean joins (no old heavy between two
+  moves, cuts into his guard, out of cuts into a charge, a roll or the run), the way into a charge (one motion from the press on, no stop
+  where the heavy becomes a charge; out of a second heavy he coils on the side he stands on), the cloak (`?cloak=c`: the cape before in motion, hanging as cloth once he stands and as he backs off), the locked run
   ahead and sideways (`?lockRun=b`), the straight running light (`?thrust=b`), the stance (`?heroStance=c`: the original pose, the blade rolled upright, the feet less splayed),
   the guard's feet (from `?heroStance=e`: they stay where he stands, nothing steps as it goes up), the guard's sword at 34° on the
   player's screen (`?heroStance=i`, picked over 30°), the locked run backward (`?lockRun=e`), the first heavy, the standing and the running
@@ -170,7 +172,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   (a little too low; the original's 38° was too high); the left hand bent off the forearm as he stops backing off; a sword arm that
   turns about its own length during a thrust, its sleeve included. Round 6 (`?refine=f`): a rolling light whose arm climbs to the hand.
   Round 7 (`?refine=g`): the 34° guard with no foe locked on; the sword swung once round in front of him between a second heavy and its charge.
-- **[owner, 2026-12-06] The coiled guard while locked on** (ADR-tripo-hero, `?stance=lock` + hold E, the defaults):
+- **[owner, 2026-12-06; its arms, sword and feet redrawn 2026-12-29, above] The coiled guard while locked on** (ADR-tripo-hero, `?stance=lock` + hold E; as it was: `?refine=0`):
   locked onto a target he takes hold E, the coiled guard, and keeps it through the run and the stop; unlocked he
   stands at ease. Picked of three filmed holds (K the middle guard, E, the blade upright) over staying at ease; it
   narrows 2026-12-01's no fight stance (ADR-no-fight-stance, `?stance=ease`) to the unlocked game. `?stance=fight`
@@ -243,7 +245,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   Tripo hero": every other look keeps `today`'s deep crouch; `a` / `c` the others filmed). The guard sinks the hips 9 cm, the knees 58 deg and pointing ahead
   (before: 26 cm, 92 deg, pushed out: a frog squat once the feet stayed planted). Picked of three filmed crouches
   (A 74 deg, B 58, C 45) on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural".
-- **[owner, 2026-12-07] The Tripo hero's guard B and his run sword A** (ADR-tripo-guard-run, `?tripoGuard=b`,
+- **[owner, 2026-12-07; the guard with a foe locked on redrawn 2026-12-29, above] The Tripo hero's guard B and his run sword A** (ADR-tripo-guard-run, `?tripoGuard=b`,
   `?tripoRunSword=a`; `=0` the motion before; picked on a decision page over `a` and today's): in the guard he stands
   upright (chest 12°, not 24°) with the sword elbow hanging, and his feet settle into a fighting base (right foot back
   and turned out, left at the foe), which bends ADR-308's `?guardFeet=a` on the Tripo hero only; in the run the blade is
