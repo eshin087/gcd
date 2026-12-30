@@ -274,6 +274,7 @@ function scene(h, p, last, dt) {
   // follow-through across the short default combat-ready recoil, then
   // hand back as the ordinary idle lowers the arm. Any new action wins.
   const from = last?.key === 'recover' ? last.preceding : last?.key;
+  if (from === 'roll' && anim.armsIn) return; // (`?cleanJoin=a`: out of a step back the arms are already on their way, way.js)
   const openTail = from === 'rollCut' || from === 'drawCut' || returningOpen.has(from);
   const settleTime = openTail ? 0.7 : recoverLong.has(from) ? 0.542 : 0.24;
   if (last && state === 'idle' && p.stateT < settleTime) {

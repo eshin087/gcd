@@ -143,6 +143,33 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## The hero
 
+- **[owner, 2026-12-27/28: picked, not shipped yet] A redrawn stance, guard, locked run, cloak, thrusts and joins** (ADR-hero-refine):
+  five switches, all `0` by default; `?refine=i` holds every pick, and one thing of it is not judged yet: the way into a charge
+  (`?cleanJoin=c`: one motion from the press on, no stop where the heavy becomes a charge). Until
+  it ships the lines below on hold E, the Tripo guard and the cloak's hem stand as they are. What ships replaces its line.
+  Accepted, and all in `?refine=i`: the clean joins (`?cleanJoin=a`: no old heavy between two
+  moves, cuts into his guard, out of cuts into a charge, a roll or the run), the cloak (`?cloak=c`: the cape before in motion, hanging as cloth once he stands and as he backs off), the locked run
+  ahead and sideways (`?lockRun=b`), the straight running light (`?thrust=b`), the stance (`?heroStance=c`: the original pose, the blade rolled upright, the feet less splayed),
+  the guard's feet (from `?heroStance=e`: they stay where he stands, nothing steps as it goes up), the guard's sword at 34° on the
+  player's screen (`?heroStance=i`, picked over 30°), the locked run backward (`?lockRun=e`), the first heavy, the standing and the running
+  charge (`?thrust=f`: the running charge's arm is their measure for a thrust: level, one line with the sword, nothing turning), the
+  rolling light (`?thrust=g`), and the heavy after it, which is Piercing Gale now (54, was 50 with more stagger).
+  The guard with NO foe locked on stays the one that ships (`?heroStance=j`: the 34° guard is for a foe he is locked on to).
+  How he holds the sword in the stance and the thrusts: straight, the thin edge toward him and his foe, the flat to his left and
+  right. The guard is the exception: they had it so in round 3 and went back to the original, flat to the foe.
+  Turned down, don't bring back. Round 1 (`?refine=a`): a side-on stance with the blade drawn out behind his hip and a guard
+  held level; a cloth cloak that lies on his legs as he moves; a locked run that trails the sword behind him; a sword arm that
+  winds up in the thrusts. Round 2 (`?refine=b`): the stance with both forearms raised and the guard with its sword arm lowered
+  (they want the original two poses, the sword straight and the feet less splayed); the left arm held folded as he backs off;
+  a rolling light with the elbow out at the shoulder. Round 3 (`?refine=c`): the guard with the edge to the foe and the right elbow
+  raised; the four thrusts rebuilt from the trunk up. Both are to be the original with one thing changed: the guard's right arm a
+  little lower; the thrusts level and without a twist. And the cape's lower half as he backs off, fanned out behind him.
+  Round 4 (`?refine=d`): the guard's sword as steep as the original's from the player's view, and its right arm; a sword hand
+  moved or bent to hold the thrusts level (it is to be the original's, only the sword straight in it); the left forearm pointing
+  at the foe as he stops backing off. Round 5 (`?refine=e`): the guard's sword at 15° on the player's screen (far too low) and at 24°
+  (a little too low; the original's 38° was too high); the left hand bent off the forearm as he stops backing off; a sword arm that
+  turns about its own length during a thrust, its sleeve included. Round 6 (`?refine=f`): a rolling light whose arm climbs to the hand.
+  Round 7 (`?refine=g`): the 34° guard with no foe locked on; the sword swung once round in front of him between a second heavy and its charge.
 - **[owner, 2026-12-06] The coiled guard while locked on** (ADR-tripo-hero, `?stance=lock` + hold E, the defaults):
   locked onto a target he takes hold E, the coiled guard, and keeps it through the run and the stop; unlocked he
   stands at ease. Picked of three filmed holds (K the middle guard, E, the blade upright) over staying at ease; it

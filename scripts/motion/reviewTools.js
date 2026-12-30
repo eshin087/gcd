@@ -281,7 +281,8 @@ export function installReviewTools({scope,title,context,play,seek,showClean,step
     if(e.target.matches('select,#divider')&&['home','end','arrowleft','arrowright'].includes(key))return;
     e.preventDefault();
     if(e.repeat && !['arrowleft','arrowright','-','=','+'].includes(key))return;
-    if(!context()&&!['[',']','?','escape','enter','h','n'].includes(key))return;
+    // K and X stay on while a recording loads: choose() knows whether this take has been seen.
+    if(!context()&&!['[',']','?','escape','enter','h','n','k','x'].includes(key))return;
     actions[key]();
   });
   return {refresh,setInline,status,flash};

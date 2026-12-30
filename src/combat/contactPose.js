@@ -11,6 +11,13 @@ const rotation = () => new THREE.Quaternion();
 const identity = rotation();
 const yAxis = new THREE.Vector3(0, 1, 0);
 const xAxis = new THREE.Vector3(1, 0, 0);
+// `?thrust=a`: how far a crossing may turn a level blow (rad): aside at the chest, aside at the shoulder, and up or down
+// at the shoulder. The other blade comes the rest of the way to it.
+const LEVEL = {
+  thrust: { chest: 0.2, arm: 0.32, rise: 0.09 },
+  // (a cut turned about his upright only runs further along its own plane)
+  cut: { chest: 0.39, arm: 0.84, rise: 0.09 },
+};
 
 class Hinge {
   constructor(offset) {
@@ -47,6 +54,15 @@ class Hinge {
     this.firstLift = rotation();
     this.grip = vector();
     this.authored = vector();
+    this.heldLeanK = rotation();
+    this.heldLiftK = rotation();
+    this.relative = new THREE.Matrix4();
+    this.arc = new THREE.Matrix4();
+    this.step = new THREE.Matrix4();
+    this.level = '';
+    this.upright = vector();
+    this.spin = rotation();
+    this.unspin = rotation();
   }
 
   read(rig, edge, from, to, reset = true) {
@@ -54,7 +70,10 @@ class Hinge {
     const { chest, sword, arms } = rig;
     this.frame.copy(chest.matrixWorld);
     this.inverse.copy(this.frame).invert();
-    this.origin.copy(arms.R.upper.position);
+    // (a fitted figure's joints stand in their matrices, not in their position: HeroMotion.stage)
+    if (arms.R.upper.matrixAutoUpdate) this.origin.copy(arms.R.upper.position);
+    else this.origin.setFromMatrixPosition(arms.R.upper.matrix);
+    if (this.level) this.upright.setFromMatrixColumn(rig.root.matrixWorld, 1).transformDirection(this.inverse);
     this.waist.set(0, -0.02, 0).applyMatrix4(rig.pelvis.matrixWorld);
     this.radius = 0.174 * Math.hypot(this.frame.elements[0], this.frame.elements[1], this.frame.elements[2]);
     this.hand.setFromMatrixPosition(sword.matrixWorld).applyMatrix4(this.inverse);
@@ -82,7 +101,24 @@ class Hinge {
     return out.copy(v).sub(this.origin).applyQuaternion(this.lift).add(this.origin).applyQuaternion(this.lean);
   }
 
+  /** A turn cut down to what a level blow may take: `max` about his upright (aside), `rise` about anything across it. */
+  aside(q, max, rise) {
+    const { x, y, z } = this.upright;
+    const angle = 2 * Math.atan2(q.x * x + q.y * y + q.z * z, q.w);
+    const twist = this.spin.setFromAxisAngle(this.upright, angle);
+    if (rise > 0) {
+      q.multiply(this.unspin.copy(twist).invert());
+      this.limit(q, rise);
+    } else q.identity();
+    q.multiply(twist.setFromAxisAngle(this.upright, THREE.MathUtils.clamp(angle, -max, max)));
+  }
+
   update() {
+    if (this.level) {
+      const { chest, arm, rise } = LEVEL[this.level];
+      this.aside(this.lean, chest, 0);
+      this.aside(this.lift, arm, rise);
+    }
     this.originAt(this.neck, 0.205, 0);
     this.originAt(this.skull, 0.455, 0.018);
     this.carry(this.start, this.a).applyMatrix4(this.frame);
@@ -205,6 +241,34 @@ class Hinge {
     this.lift.copy(this.firstLift);
     chest.updateMatrixWorld(true);
     sword.updateMatrixWorld(true);
+  }
+
+  /** The same turn, on joints drawn from their matrices (the hero's fitted figure, motion/graph.js). The graph takes
+   *  them back itself; every sleeve, glove and piece of cloth fitted after this follows. */
+  turnFitted(weight) {
+    const { body, chest, arms, sword } = this.rig;
+    if (!(weight > 0)) return;
+    const lean = this.heldLeanK.identity().slerp(this.lean, weight);
+    const lift = this.heldLiftK.identity().slerp(this.lift, weight);
+    const at = this.from.setFromMatrixPosition(arms.R.upper.matrix);
+    const relative = this.relative.copy(body.matrixWorld).invert().multiply(chest.matrixWorld);
+    // chest space: about the shoulder, then about the chest's own joint
+    const arc = this.arc.makeRotationFromQuaternion(lean);
+    arc.multiply(this.step.makeTranslation(at.x, at.y, at.z));
+    arc.multiply(this.step.makeRotationFromQuaternion(lift));
+    arc.multiply(this.step.makeTranslation(-at.x, -at.y, -at.z));
+    sword.matrix.premultiply(arc.premultiply(relative).multiply(this.step.copy(relative).invert()));
+    chest.matrix.multiply(this.step.makeRotationFromQuaternion(lean));
+    this.turnLimb(arms.R.upper, lift);
+    if (this.pair) this.turnLimb(arms.L.upper, lift);
+  }
+
+  turnLimb(node, turn) {
+    const e = node.matrix.elements, x = e[12], y = e[13], z = e[14];
+    node.matrix.premultiply(this.step.makeRotationFromQuaternion(turn));
+    e[12] = x;
+    e[13] = y;
+    e[14] = z;
   }
 
   restore() {
@@ -378,13 +442,15 @@ export class ContactPose {
     return Math.max(a.crossDepth, b.crossDepth);
   }
 
-  apply(k) {
-    this.hero.apply(k);
+  // `fitted`: the hero's half is turned into his fitted joints as they are shown (Graph.show), not here.
+  apply(k, fitted = false) {
+    this.fitted = fitted;
+    if (!fitted) this.hero.apply(k);
     this.foe.apply(k);
   }
 
   restore() {
-    this.hero.restore();
+    if (!this.fitted) this.hero.restore();
     this.foe.restore();
   }
 }

@@ -8,11 +8,12 @@
 // - The share link: `?level=<id>&show=<situation id>` (training.js ids: `move-<ability>` for a boss
 //   move) plays that situation looped on load, the panels closed: one click and a friend sees the
 //   move. `&answer=` the hero's answer to a move, `&speed=` the game speed, `&stage=lab` the
-//   training room. Read once by the Lab on its first frame with a boss (lab.js `_showFromUrl`).
+//   training room, `&lock=1` free play that starts locked on. Read once by the Lab on its first frame
+//   with a boss (lab.js `_showFromUrl`).
 
 export const LIVE_ORIGIN = 'https://thegcd.vercel.app';
 // (the params that belong to the page that made the link, not to the clip it shares)
-const LOCAL_ONLY = ['lab', 'training', 'show', 'answer', 'speed', 'loop', 'review'];
+const LOCAL_ONLY = ['lab', 'training', 'show', 'answer', 'speed', 'loop', 'review', 'lock'];
 
 export const norm = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 export const words = (q) => norm(q).split(' ').filter(Boolean);
@@ -151,14 +152,14 @@ export async function copyText(text) {
   }
 }
 
-/** The clip a page asks for (`?show=`, `&answer=`, `&speed=`), or null. */
+/** The clip a page asks for (`?show=`, `&answer=`, `&speed=`, `&lock=1`), or null. */
 export function showRequest(search = globalThis.location?.search ?? '') {
   try {
     const q = new URLSearchParams(search);
     const show = q.get('show');
     if (!show) return null;
     const speed = Number(q.get('speed'));
-    return { show, answer: q.get('answer'), speed: Number.isFinite(speed) && speed > 0 && speed <= 2 ? speed : 1, loop: q.get('loop') !== '0' };
+    return { show, answer: q.get('answer'), speed: Number.isFinite(speed) && speed > 0 && speed <= 2 ? speed : 1, loop: q.get('loop') !== '0', lock: q.get('lock') === '1' };
   } catch {
     return null;
   }

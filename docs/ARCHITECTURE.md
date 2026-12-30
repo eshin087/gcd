@@ -1084,7 +1084,8 @@ styles, updates on `visualStep` and clears its transient marks on retry.
 `advance()` carries the filters through intermediate sim ticks. The view
 passed to `duelContact.render` calls `present()` before the pipeline and
 `restore()` in a finally block. Guard and recoil crossings own the player
-until the first release pose has elapsed. The attack clock writes the current
+until the first release pose has elapsed (unless `heroMotion.crosses`, below).
+The attack clock writes the current
 motion to `game.heroAction` for the draw. Only presentation reads that record.
 
 `setCombo('a')` selects Quick on the default Tripo hero. A light with
@@ -1099,6 +1100,106 @@ still owns a pending heavy. The flame follows the final visible blade, including
 frames owned by duel contact. A recording that changes the camera sets
 `heroMotion.deferBlade` and calls `projectBlade()` once the camera and actor lean
 are final. The normal game projects during `present()`.
+
+**The refinement pass (ADR-hero-refine).** Five switches in `entities/player/refine.js`, each `0` (the motion
+before, frame for frame) until the owner picks: `heroStance`, `lockRun`, `cloak`, `thrust`, `cleanJoin`.
+There are nine rounds. `?refine=a|b|c|d|e|f|g|h|i` turns a whole one on (`REFINE_ROUND`: what was accepted of an earlier one stays in
+it) and one beside it wins (`?refine=i&cloak=0`). A switch has options of its own (`REFINE_IDS`: `cleanJoin` ends at `c`,
+`cloak` ends at `c`, `lockRun` at `e`; `heroStance` has an `e` beside `d`, the same guard on other feet, a `g` beside `f`, half as far down, an
+`i` beside `h`, a little steeper, and `j`: `i` with a foe locked on, the guard before without).
+Read one with
+`refined(name)`, set it live with `setRefined(name, id)`. None of them moves him or his hits
+(`tests/integration/refine.mjs`), except the heavy after a running or rolling light, below.
+Each round reads the same tables one row over, and the ones already shown stay what they were, bit for bit: a change made for
+a later one in a file they share sits behind the switch it belongs to (`since('heroStance', 'c')`: at `c` and at every option after it).
+
+- `heroStance.js` holds the redrawn hold and guard as rows of data. `write()` puts a row on the pose channels
+  and `asHold()` makes it a hold like the others, with its `row`. A hold whose feet stand the other way round
+  must not change which foot a cut steps off: `anim.js` `_stood()` keeps the step the first cut had. With it on,
+  `Grip.stepFree` shuts the free glove while he stands or runs locked on (`digits.fist`, 0..1 in 7 ticks) and
+  `Digits.turn` folds its four fingers at the knuckles, over a hinge measured from the skin no copy of the glove bends.
+  Round `b` has a hold (both hands on the hilt) and no guard of its own: `GUARD_ARM.b` lowers the sword arm of
+  `refStance.js` `refGuard()`. The guard's raise out of a stand and its way down keep `?tripoGuard=b`'s blend (`anim.js`
+  `standsGuard()`); only out of a drawn cut (`heroMotion.apart`) does the guard's arm take a way.
+  Round `c` is the hold and the guard before with the sword's edge turned to the foe: `COILED.c`, `GUARD_ARM.c` and, for the
+  feet under the guard, `GUARD_BASE.c` (one row for each foot ahead, so nothing steps). `GUARD_ARM.c.flat` is the blade's flat as
+  it is seen, so its `turn` is 0: `TripoGrip` adds none of the guard hand's half turn. Out of a run `RunCarry` lets go of the
+  arm at once and the `Handover` alone takes the sword to the guard, over `WAY.far` ticks for each radian it has to come round.
+  Rounds `d` and `e` keep `c`'s hold and have the original guard back, its half turn and its flat to the foe with it: `GUARD_ARM.d`
+  slides both fists down the blade's line (`low`, m) and says where the elbow goes. `d` has no row in `GUARD_BASE`, so the guard's
+  feet are the original's; `e` has `c`'s.
+  Its `f`, `g`, `h` and `i` (rounds `e` to `g`) name the grip and the blade outright (`hand`, `sw`), by what the player sees: up on his screen is up and ahead.
+  Out of a stand its arms go up over a `rise`, on the animator's own fade (`refStance.js` `riseGuard()`): nothing at either end of it,
+  and less of it the less of a turn the blade has to make.
+  `j` picks its row as the guard goes up: `guardRow(A)` gives `i` or, with no foe locked on, `own` (the guard before: no row in
+  `GUARD_BASE`, only the blade's direction for a crossing), and `A.guardLock` keeps that choice until it is down.
+- `lockRun.js` works inside `TripoClip.step` while a foe is locked on and he does not sprint (`share(A)`). It
+  turns the hips, the chest and the head, carries the sword arm (`back`), plants the soles and keeps the hips as low as
+  he stands (`plant`: `dip`, `walk`). Whatever it
+  leaves on a joint no clip resets, it gives back (`ribs`, the chest). While a blow moves him (`THROWN`) it holds his way
+  and his step: they are read from his speed, and a blow from behind turns that about.
+  Round `b` has a `carry`: `motion/runCarry.js` draws both arms as in the free run, by a share of their own (`armed()`, a spring
+  each way, `into`), and `TripoClip` mixes the sword from the stance's hold to the run's as the two are seen, `TripoGrip`'s quarter
+  turn in the hand taken in. Round `c` is `b` with `back.free`: how much of the clip's own swing the left arm has as he backs off.
+  Round `d` is `c` with `back.hangs`, where that arm is while the run's share of it comes and goes (a start, a stop), `slack`, how
+  much sooner the swing leaves it, and `past`, how far round to backing off he is for it. Round `f`'s `e` is `d` with `back.limp`: how much
+  of the hand's own direction is given up for the forearm's line on the way to the hilt. `clear()` (`heroMotion.freeRoom`, 1 .. 0) is how much
+  of `bodyClearance.js`'s rule for the free fingers is left as they come onto it.
+- `motion/level.js` corrects the takes Roll, H, C and RL once, into a copy, when `Takes` first reads one.
+  `heroMotion.level` is `thrust` or `cut` while such a take is drawn, and `ContactPose` then turns a warded
+  blade aside and never up. A row's `arm` (round `b`) also says where the elbow and the fist are turned on the way.
+  Round `c` lays `EDGE`'s rows over `LEVEL`'s: `flat` keys which way the blade's flat faces (square to his sides), and `over`,
+  `ahead`, `open` and `hand` say where the fist and the elbow are, in place of `arm`. `RL`, the running light, has no row there.
+  Round `d` reads `KEEP` in place of both: rows for the sword arm alone, over the take's own body, `whole` ones (they hold from
+  its first frame to its last). `Takes` is asked with the stage: the dodge roll plays the rolling light's take up to the light, and is
+  not lent its rows (`lent`).
+  Round `e` reads `OWN`, whose rows are `kept`: the arm, the wrist and the fist stay the take's. `up` and `foe` say where the blade is
+  to point, and `motion/cant.js` turns the sword to it inside the fist, on the joints as they are shown (`graph.show()`), 22 degrees at the
+  most. The fingers it then leans on give way (`Cant.give`, on the skin `Grip` has fitted), or the hilt comes out through the first one.
+  Everything before that (`Way`, `Handover`, the wrist's limits) goes on reading the sword on the line the glove holds it on.
+  Round `f` reads `STILL`: `OWN`'s rows and `hold`, `palm`, `still` and `arm`, which keep the hand on the forearm as the take has it at
+  full reach and the forearm behind the blade. Its `cloth` says how the sleeve of the upper arm lies: `Takes.cloth()` gives the turn at which
+  it stands still to the eye, and `motion/sleeveTurn.js` puts it there on the pieces as they are shown (`graph.show()` / `restore()`),
+  in place of the turn `TripoGrip._armTwist()` reads off the simulated arm.
+  Round `g` reads `EVEN` for the rolling light and `STILL` for the rest: `cuff` is how high the end of the forearm is over the
+  shoulder, at the distance the take has it.
+- `motion/way.js` (the sword arm) and `motion/freeArm.js` (the other) join two drawn poses nothing authored
+  joins: a hand goes round his ribs on one side and keeps to it. `Handover` starts one by itself wherever the
+  drawn pose jumps, and keeps an elbow under 9 cm a tick (`WAY.elbow`). Give a new join a `Way`, never a blend across
+  his body. The fist goes with the sword on it (`Way.ride`), and the sword turns inside the fist whichever way round adds up to the
+  least to the eye (`Way.slid`); beside round `a`'s stance it still goes by the forearm. With `cleanJoin=b` a way that
+  would bend the wrist past `WAY.wrist.most` (`strain()`) goes over his shoulder instead (`WAY.past`), the blade behind him, and the free arm
+  makes way for it (`FreeArm.aside()`, `performance.aside`), also when he is let go on the way (`hasten()`, `out`). The way to a parry is paced in the frames of
+  its freeze, not in ticks; `heroMotion.arrived` (0..1) is how far it has come, and `DuelContact` turns him by that much.
+  Out of a thrust held level (`e`), the way is `steady`: his ribs come up out of the lunge before the arm is home, so the cuff's height is
+  led as it is off the floor, not in his ribs. `Cant.ease()` lets the sword back into the fist meanwhile, and the room `seatWrist()`
+  gives a straight arm closes over the same way. A way to a guard is not `steady`.
+  A roll out of a move has one as well, and the fist turns with his trunk meanwhile: `RollContact.place()` keeps the
+  sword out of the floor too, so a blade that trails the roll lifts all of him. `AttackClock` starts a take anew for a roll
+  out of a roll (`track.rolled`).
+- `motion/clock.js` and `motion/carry.js` draw the way into a charge (`cleanJoin=c`). A held heavy is Piercing Gale's wind-up for 0.3 s
+  and a charge after that, two states of the fight; drawn, it is one motion. A press still down where the attack clock slows leans over
+  into the charge's own take (`lean()`: H into C, HH into CC, mixed over 9 ticks, `track.lean`), at the pace it has, and one law of the ticks the button has been
+  down (`pull()` / `pulled()`) takes it back to the bottom of the coil through both states. Let go early it leans back (`unlean()`).
+  A press that was down before he was free (`LEAN.late`), or a charge straight out of a blow, picks the coil by the side that blow left him on (`coil()`).
+  `track.carry` is the join for it: `Carry` plays the new take from its first frame and lets what he is drawn off it run out over 8 to 20
+  ticks, from the speed he is moving at. `performance.before` keeps the pose a tick back for that. Out of a running heavy the sword arm has to come round him,
+  so that one is a `Way`, eased in (`track.soft`), and `chargeWalk.js` plants the boots where the thrust left them.
+  A charge out of a run (`runGather`) keeps the entry it had.
+- The glove closed on the hilt is shown by the simulation as soon as ITS hand is there; `performance.bridge()` shows the
+  open one until the drawn arm is. Anything set by visibility like this is set again in `performance.repaint()`: a second
+  paint of the same tick (a pause, a second camera, a screen over 60 Hz) comes with `dt` 0 and takes that path.
+- `heroMotion.crosses` is true while the drawn figure can stay in its take through a contact of two blades.
+  `DuelContact` then stages him (`stage()` / `unstage()`), solves the crossing on the joints that will be
+  drawn, and shares the turn out by its own weight. With it false, the crossing owns the player as above.
+- `motion/cloak.js` replaces the model's three cape boards by a net of cloth hung from the drawn shoulders,
+  stepped at 120 Hz from `graph.show()`. It reads the figure's joints, the floor and `world.life.wind`, and
+  writes only the drawn surface. A cut in time (a teleport, a reset, a hidden tab) lays it out afresh.
+  In round `b` the model's own sheet leads it (`led`, 0..1): 1 is that sheet, point for point, and nothing is solved; 0 is the
+  net hung off his back. It is let go only while he stands (`Air.busy`, `led.speed`, `led.turn`).
+  `c` lets it go as he backs off from a foe too (`Air.locked`; `backing`, 0..1, by how much of his speed is backward from the way his
+  hips and chest face, not from his foe). The net is drawn to a hang of its own there (`hangs()`): the sculpted sheet turned about his
+  shoulders by a damped swing that feels his change of speed, and by the leg that reaches back, each side by its own.
 
 ## Module contracts
 
@@ -3633,7 +3734,8 @@ ABILITIES `share` and the Training bar's `SHARE` copy such a link (on a dev host
 address, `LIVE_ORIGIN`). Not in the store build (no Lab there).
 **Review links** (ADR-review-links): `?show=dummy` (Training's DUMMY, `training.js` `DUMMY`, not in `SITUATIONS`) is
 free play on the boss loaded: AI off, his guard held down (`Training._guardDown`), health refilled under 30 %, set up
-again after a kill, the hero in god mode in sword reach with his own aim; it runs until stopped. `?show=approach`
+again after a kill, the hero in god mode in sword reach with his own aim; it runs until stopped. With `&lock=1` he starts
+locked on (his hold, guard and locked run show from the first frame; the lock key still lets go). `?show=approach`
 (`APPROACH`, duelists only, not in `SITUATIONS` either) shows his footwork: 9 m off, he comes in and goes round, no attack,
 looped (ADR-hal-touch). On a local page with
 `?show=` or `&review=<label>` the review bar (`dev/reviewBar.js`) posts `{ verdict: 'approve' | 'changes', note,

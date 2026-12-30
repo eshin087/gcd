@@ -59,6 +59,9 @@ error and on Ctrl-C.
   the frames the data describes: say so.
 - **Pass 1** records the data. From it the tool finds the window (from 0.1 s before the move, or before the
   hit a combo move is about, to its end), the key frames, the 14 strip frames and the crop.
+  For the hero these are the numbers of the simulated figure, the one his hits are read from. The figure on screen is
+  posed after it (`HeroMotion.present()`, ADR-wild-forks) and may be softer: with `?cleanJoin=a` a red bar at a join is
+  often nothing anyone sees. The tiles and the clip show the drawn hero; measure him between `present()` and `restore()`.
 - **Pass 2** runs the move again and grabs the strip tiles, the clip frames (the full frame beside the close
   crop) and the contact frame.
 - **Pass 3** runs it once more per key frame, stopped at that frame, and films the pose from four sides with
@@ -153,7 +156,8 @@ acceleration in the middle of a fast cut. They are hints for where to look, not 
 chain, the sheet about that hit), `join1to2` .. `join4to5` (two hits and the join between them), `combo`
 (all five), `heavy`, `dodge` (a roll up the screen), `backstep`, `guard` (up, held 1 s, down), `guardHeld` (held 2 s; its PEAK key frame is the middle, the held pose: a move's `middle: true`), `parry` /
 `perfectParry` (the block tapped 0.1 / 0.04 s before the boss's first real beat lands), `run` (to screen-left
-1.25 s, then the stop), `idle` (3 s of the fight stance). Aliases: `light1`..`light5`, `join12`..., `hold`.
+1.25 s, then the stop), `idle` (3 s of the stand at ease), and with the boss locked on, as he takes his fighting stance
+only then: `guardLock` (the stance, then the guard) and `strafeLock` (a run round him and the stop). Aliases: `light1`..`light5`, `join12`..., `hold`.
 The hit names follow combo `a` (`?combo=` changes the cuts, not the names).
 
 A boss's: every Lab ability (`dragon.debug.abilities()`; a move of a later phase puts him in that phase

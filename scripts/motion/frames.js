@@ -8,6 +8,10 @@ const size=12;
 async function start(){
   const lib=await library(true),cards=await (await fetch('./frames.json')).json();
   if(!Array.isArray(cards)||cards.length!==lib.takes.length)throw Error('The marked frames are missing. Use the review index.');
+  // The two versions go by the review's own names here too. Only phase 1 has rig guides.
+  const [before,after,guide]=document.querySelector('.compareKey').children;
+  if(lib.labels)for(const [i,el] of [before,after].entries())el.textContent='● '+lib.labels[i];
+  guide.hidden=!lib.takes.some(t=>t.phase==='1');
   const order=new Map(lib.takes.map((t,i)=>[t.name,i]));
   const groups=new Map([['all',lib.takes]]);
   function group(key,title,list){
@@ -17,7 +21,7 @@ async function start(){
   }
   group('first','Priority takes',reviewRoute(lib));
   for(const p of lib.phases??[])group(p.id,p.short+' · '+p.title,lib.takes.filter(t=>t.phase===p.id));
-  for(const p of playlists(lib))group(p.id,p.short,p.entries.map(t=>lib.takes[order.get(t.name)]));
+  for(const p of playlists(lib))group(p.id,p.short??p.title,p.entries.map(t=>lib.takes[order.get(t.name)]));
   const filters=['query','section','feedback'];
   const drawer=$('drawer'),compact=matchMedia('(max-width:540px)');
   function sizeDrawer(){

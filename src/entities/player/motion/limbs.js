@@ -668,7 +668,8 @@ export class Leg extends Limb {
     }
     // A low passing foot can still be in swing. Only seed support on a
     // true lock, in the upright actor frame before the camera shear.
-    const lock = near && loco && sole?.length && p.anim.feet?.[this.left ? 1 : 0]?.lock;
+    const own = p.anim.lockRun?.holds ? p.anim.lockRun.feet : null; // (the run with a foe locked on plants its own)
+    const lock = near && loco && sole?.length && (own ? own[this.left ? 1 : 0].on : p.anim.feet?.[this.left ? 1 : 0]?.lock);
     const planted = lock && low < (this.planted ? 0.015 : 0.009);
     if (planted) {
       const model = p.rig.root;

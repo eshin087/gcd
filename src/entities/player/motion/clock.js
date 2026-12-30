@@ -3,6 +3,8 @@ import { swingFlow } from './flow.js';
 // Presentation clock only. No movement distances, input buffers, action definitions,
 // contact samples, effects lifetimes or damage parameters are changed here.
 import { dance } from './clips.js';
+import { refined, since } from '../refine.js';
+import { CHARGE_IN } from '../heavyEntry.js';
 const limits = (x, a, b) => Math.max(a, Math.min(x, b));
 const sat = (x) => limits(x, 0, 1);
 const smooth = (x) => sat(x) ** 2 * (3 - 2 * sat(x));
@@ -80,6 +82,74 @@ function loaded(c, t) {
 // Match by time past that action, including when a provisional tap turns
 // into a hold (or a short hold is released) midway through a continuation.
 const spacing = dance.CC.peaks[0] - dance.HH.peaks[0];
+// `?cleanJoin=c`: a press that is still held where the attack clock all but stops (heavyEntry.js) is on its way into the charge,
+// and H and C wind up alike for 26 frames, HH and CC for fifty. So from there on he is drawn in the charge's own take, over
+// `over` ticks, and goes on in it when the charge begins. It takes over at the pace the wind-up has, which settles (`ease`, ticks)
+// into the one that has him all the way back when the charge is full. Before that he stopped with the clock, went on into the
+// launch of the thrust, and was pulled back out of it in four ticks.
+// A press that has been down for more than `late` ticks before he was free for it goes there at once.
+const LEAN = { over: 9, ease: 3, full: 72, coil: 12, ahead: 1, late: 3 };
+const partner = { H: ['C', LEAN.ahead], HH: ['CC', spacing] };
+// The second coil brings the sword from in front of him round to his back in 24 of its 95 frames and hardly moves in the others:
+// at one pace all through it whips round once and then waits. How much of the time each frame gets, added up; and back.
+const share = (f) => 0.45 + 0.8 * smooth((f - 97) / 7) * smooth((127 - f) / 8);
+const times = [0];
+for (let f = 0; f < 200; f++) times.push(times[f] + share(f + 0.5));
+const taken = (f) => times[Math.floor(f)] + (f % 1) * (times[Math.floor(f) + 1] - times[Math.floor(f)]);
+function frameAt(time) {
+  let f = Math.floor(limits(time / 1.25, 0, 198));
+  while (f < 198 && times[f + 1] <= time) f++;
+  return f + limits((time - times[f]) / (times[f + 1] - times[f]), 0, 1);
+}
+/** From `hold` (ticks the button has been down) on: at frame `at`, `rate` frames a tick. */
+function pull(c, hold, at, rate) {
+  const { ease, full, coil } = LEAN;
+  const span = Math.max(4, full - hold),
+    lag = ease * (1 - Math.exp(-span / ease));
+  let end = c.peak - coil;
+  if (c.token === 'CC') {
+    rate *= share(at);
+    at = taken(at);
+    end = taken(end);
+  }
+  c.pull = { hold, at, rate, pace: (end - at - rate * lag) / (span - lag) };
+  c.wait = null;
+}
+function pulled(c, hold) {
+  const { at, rate, pace, hold: from } = c.pull,
+    t = Math.max(0, hold - from);
+  if (hold >= LEAN.full) return c.peak - LEAN.coil;
+  const now = at + pace * t + (rate - pace) * LEAN.ease * (1 - Math.exp(-t / LEAN.ease));
+  return c.token === 'CC' ? frameAt(now) : now;
+}
+/** Into the charge's take, from the frame drawn last. */
+function lean(c, hold, frame, rate) {
+  const [token, by] = partner[c.token] ?? [c.token, 0];
+  if (token !== c.token) c.lean = { token: c.token, by: -by, u: 0 };
+  c.via = c.token;
+  c.token = token;
+  c.peak = dance[token].peaks.at(-1);
+  pull(c, hold, frame + by, limits(rate, 0.5, 2.2));
+}
+/** Let go before it was one: back into the heavy's, which has the rest of its wind-up to go. */
+function unlean(c, frame, t) {
+  const [token, by] = partner[c.via];
+  c.lean = { token, by, u: 1 - (c.lean?.u ?? 1) };
+  c.token = c.via;
+  c.peak = dance[c.token].peaks.at(-1);
+  c.start = frame - by;
+  c.fromTap = t;
+  c.pull = null;
+}
+/** Straight into a charge, the button down since before he was free: the coil on the side his last blow has left him on. */
+function coil(from, f = 0, rate = 1) {
+  rate = limits(rate ?? 1, 0.6, 1.4);
+  if (from === 'H') return { token: 'CC', at: Math.min(f + spacing, 100), rate };
+  if (from === 'C') return { token: 'CC', at: Math.min(f, 90 + 0.55 * Math.max(0, f - 90), 100), rate };
+  if (from === 'RH') return { token: 'C', at: 39, rate: 0.35, way: 18 }; // (his arm has to come round him: way.js)
+  if (from === 'HH' || from === 'CC') return { token: 'C', at: 30, rate: 0.5 };
+  return { token: 'C', at: 8, rate: 1.6 };
+}
 function settle(clip, peak, t) {
   // Inside four of the longer returns, following the pose track at a
   // constant multiple compressed the fastest hand movement. Allocate
@@ -195,6 +265,7 @@ export class AttackClock {
     const gather = (token === 'H' || token === 'C') && prev?.token[0] === 'L' && !prev.study;
     return (this.track = {
       gather,
+      match,
       redirect,
       fromLoad: redirect === 'rise' && prev?.token[0] === 'C',
       swept: redirect === 'rise' && prev?.token === 'CC',
@@ -242,9 +313,14 @@ export class AttackClock {
     const sim = dt * 60,
       t = a?.t * 60;
     let c = this.track;
+    const was = c?.frame ?? 0,
+      from = c?.token,
+      hold = (p.hb?.t ?? 0) * 60,
+      soft = since('cleanJoin', 'c');
     if (c) {
       c.switched = false;
       c.age += sim;
+      if (c.lean && (c.lean.u += sim / LEAN.over) >= 1) c.lean = null;
     }
     const lastAttack = () => this.previous?.atk;
     const legit = a && !a.rip && !a.exec && !p.anim.toss?.eff;
@@ -258,7 +334,11 @@ export class AttackClock {
       c.cycle = idx > 60 && (idx - 60) % 33 < sim * 1.06;
       title = 'Sprint';
     } else if (phase === 'roll' && !p.rollBack && !p.anim.toss?.eff) {
-      if (c?.stage !== 'roll') c = this.start('Roll', 'roll', time, null, 17);
+      // (`?cleanJoin=a`: a roll out of a roll is a roll of its own. The take used to jump from
+      // his landing back to its first frame, turned to the new way, with nothing in between)
+      const again = c?.stage === 'roll' && p.stateT < c.rolled && refined('cleanJoin') !== '0';
+      if (c?.stage !== 'roll' || again) c = this.start('Roll', 'roll', time, null, 17);
+      c.rolled = p.stateT;
       // Spend the limited roll window on the airborne inversion and the
       // non-axial return of the glove. The approach already contains steps.
       const t = Math.max(0, p.stateT * 60);
@@ -306,6 +386,24 @@ export class AttackClock {
           c.enter = 4.89;
         }
       }
+      if (soft && a.pending && !c.runGather && !c.pull && c.token !== 'RH') {
+        const late = c.switched && hold - t > LEAN.late;
+        if (late && c.token === 'H' && (from === 'HH' || from === 'CC')) {
+          // (after a second heavy he stands wound up for the first coil already)
+          const { at, rate } = coil(from);
+          Object.assign(c, { token: 'C', via: 'H', carry: true, frame: at });
+          c.peak = dance.C.peaks.at(-1);
+          pull(c, hold - sim, at, rate);
+        } else if (late) {
+          lean(c, hold - sim, c.start, 1);
+          c.carry = from === 'Roll';
+        } else if (partner[c.token] && previous?.atk === a && previous.tick >= CHARGE_IN.wait * d.windup * 60 - 1e-6)
+          lean(c, hold - sim, was, c.rate ?? 1.5);
+      }
+      if (c.pull && !a.pending) {
+        if (partner[c.via]) unlean(c, was, Math.max(0, t - sim));
+        else c.pull = null;
+      }
       if (c.token === 'CC' && !a.pending) {
         const now = c.frame - spacing;
         c = this.start('HH', 'strike', time, a, now);
@@ -321,6 +419,8 @@ export class AttackClock {
         const delta = c.peak - c.start - c.span;
         const adjustment = delta * smooth(beat / (c.span * 0.8));
         c.frame = Math.min(dance[c.token].count - 1, c.start + beat + adjustment + swingOffset(c.token, beat - c.span));
+      } else if (c.pull) {
+        c.frame = pulled(c, hold);
       } else if (c.token === 'CC') {
         c.frame = reach(Math.max(t, p.hb?.t * 60 || 0), 72, c.start, c.peak - 12, true);
       } else {
@@ -335,7 +435,7 @@ export class AttackClock {
       }
       if (a.pending) {
         title = 'Heavy · gathering';
-        if (c.token === 'H' || c.token === 'HH') {
+        if (!c.pull && (c.token === 'H' || c.token === 'HH')) {
           // Stock provisional H can pause its opening while charge time elapses.
           const u = Math.max(t, (p.hb?.t ?? 0) * 49);
           c.wait = reach(u, c.span, c.start, c.peak);
@@ -353,7 +453,19 @@ export class AttackClock {
         else c.frame = Math.max(c.frame, c.wait);
       }
     } else if (phase === 'charge' && !p.anim.toss?.eff) {
-      if (c?.stage !== 'charge') {
+      if (c?.stage !== 'charge' && soft && c?.stage === 'strike' && c.atk?.pending && !c.runGather && (partner[c.token] || c.pull || c.token === 'CC')) {
+        // (one motion: the same take goes on, and what he came into it from goes on fading)
+        if (!c.pull) lean(c, hold - sim, was, c.rate ?? 1.5);
+        if (c.gather) c.slow = c.age;
+        Object.assign(c, { stage: 'charge', atk: null, age: 0, from: Math.max(0.3, p.hb?.t ?? 0.3) });
+      } else if (c?.stage !== 'charge' && soft && !c?.runGather && !(c && c.token[0] === 'L')) {
+        const { token, at, rate, way } = coil(from, was, c?.rate);
+        c = this.start(token, 'charge', time, null, at);
+        if (way) Object.assign(c, { enter: way, soft: true });
+        else c.carry = true;
+        c.from = Math.max(0.3, p.hb?.t ?? 0.3);
+        pull(c, hold - sim, at, rate);
+      } else if (c?.stage !== 'charge') {
         const two = c?.token === 'CC' || c?.token === 'C' || (c?.token === 'HH' && lastAttack());
         const token = two ? 'CC' : 'C';
         const at = two
@@ -367,7 +479,7 @@ export class AttackClock {
         c.from = Math.max(0.3, p.hb?.t ?? 0.3);
       }
       const held = (p.hb?.t ?? c.from) - c.from;
-      c.frame = reach(held * 60, Math.max(1, (1.2 - c.from) * 60), c.start, c.peak - 12, true);
+      c.frame = c.pull ? pulled(c, hold) : reach(held * 60, Math.max(1, (1.2 - c.from) * 60), c.start, c.peak - 12, true);
       if ((p.hb?.t ?? 0) > 1.2) c.frame += 0.65 * Math.sin(Math.min(1.56, (p.hb.t - 1.2) * 4.7));
       title = titles[c.token] + ((p.hb?.t ?? 0) >= 1.2 ? ' · held' : ' · charging');
     } else if (phase === 'heavy' && legit && k === 'cleave') {
@@ -395,6 +507,7 @@ export class AttackClock {
       c.weight = smooth((dance[c.token].count - 1 - c.frame) / 17);
       if (!c.weight) c = null;
     } else c = null;
+    if (c && sim > 0) c.rate = c.switched ? null : (c.frame - was) / sim;
     this.previous = { state: phase, atk: a, tick: t };
     this.track = c;
     if (c && c.stage === 'roll' && p.stateT > 0.434) c.weight = smooth((0.6 - p.stateT) / 0.166);

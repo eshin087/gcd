@@ -5,7 +5,14 @@ import { chargeWalk } from './chargeWalk.js';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { CHARGE } from '../combat.js';
 import { fitGait, tread } from './gait.js';
-import { dance } from './clips.js';
+import { Takes } from './level.js';
+import { Cant } from './cant.js';
+import { SleeveTurn } from './sleeveTurn.js';
+import { along, clasp, near } from './freeArm.js';
+import { Hold, WAY, Way } from './way.js';
+import { Carry } from './carry.js';
+import { refined } from '../refine.js';
+import { GUARD_ARM, guardRow } from '../heroStance.js';
 import { fitRest, blendDeparture } from './restPose.js';
 import { solePlant, transfer, fitStance, fitKnee } from './footing.js';
 import { seatWrist } from './handClearance.js';
@@ -26,6 +33,19 @@ const rot = (m) => q().setFromRotationMatrix(m).normalize(),
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const uq = (u, w) => q().setFromUnitVectors(u, w);
+const leaving = new Hold();
+const foot = new Matrix4();
+/** `?cleanJoin=a`: a way of its own for the sword arm wherever nothing authored joins two poses (way.js). */
+const clean = () => refined('cleanJoin') !== '0';
+/**
+ * One cut into another that is not the next of its own chain (`unwind`). `gather`: rad, a chest with further to go than
+ * this into a heavy or a charge gathers over `heavy` ticks. `rate`: rad a tick, about as fast as his chest goes round
+ * into anything else; `roll`: and the most ticks a roll gives that. `long`: ticks, a turn into a roll that takes longer
+ * than this has the ground let go of his boots, and his thighs of his sword hand, by and by.
+ */
+const UNWIND = { gather: 0.9, heavy: 13.6, rate: 0.35, roll: 8, tuck: 12, long: 4.5 };
+// (a roll's get-up with no foe locked on is the approved one, `?rollRise=b`)
+const rising = (p) => p.anim.fromKey === 'roll' && !p.lockOn;
 
 // Keep the attack clock and its H/RH identity intact. While the button
 // is down, aim the incoming stride at the same C sample the charge will
@@ -50,7 +70,7 @@ function runningHeavy(c, arriving) {
 // Keep axial turns independent of blade aim. Evaluate corrections after the
 // authored seat solve on its own time, so hit pause or a shorter render tick
 // does not integrate an extra correction. Preserve the socket and grip length.
-function recoverGrip(h, c, hand, slot, dir, distal, save) {
+function recoverGrip(h, c, hand, slot, dir, distal, save, baked, whole, kept) {
   if (!c || c.study || !(c.stage === 'settle' || c.stage === 'strike')) return;
   const rows = recovery[c.token],
     t = c.frame;
@@ -65,9 +85,18 @@ function recoverGrip(h, c, hand, slot, dir, distal, save) {
   // Only use the uncorrected history to limit the next source pose.
   // On interruption the next action inherits the actual displayed grip.
   save.returnPose = { track: c, hand: hand.clone(), slot: slot.clone(), world: save.world.slice() };
-  hand.premultiply(turn);
-  dir.applyQuaternion(turn);
-  slot.premultiply(q().setFromAxisAngle(Z, -get(5)));
+  if (!baked) { // (a level take has this turn in it already: level.js)
+    let socket = get(5);
+    if (kept && c.weight < 1) {
+      // (`?thrust=e`: the take was made for this turn, so the two go out of him together)
+      turn.slerp(q().identity(), 1 - c.weight);
+      socket = Math.atan2(Math.sin(socket), Math.cos(socket)) * c.weight;
+    }
+    hand.premultiply(turn);
+    dir.applyQuaternion(turn);
+    slot.premultiply(q().setFromAxisAngle(Z, -socket));
+  }
+  if (whole) return; // (and `?thrust=b` the sleeve's)
   const lower = h.right.lower;
   const sleeve = q().setFromAxisAngle(distal, get(6)).multiply(rot(lower.solved));
   lower.solved.compose(pos(lower.solved), sleeve, unit);
@@ -78,22 +107,27 @@ function recoverGrip(h, c, hand, slot, dir, distal, save) {
 
 const one = 1 / 16384;
 class Reader {
-  use(track) {
-    const { samples, stride, count } = dance[track.token];
+  use(track, takes) {
+    const { samples, stride, count } = takes.get(track.token, track.stage);
     const f = clamp(track.frame, 0, count - 1);
     this.data = samples;
     this.i = Math.floor(f) * stride;
     this.j = Math.min(count - 1, Math.floor(f) + 1) * stride;
     this.w = f - Math.floor(f);
+    // (on its way from one take into another that goes the same way: clock.js `lean`)
+    const { lean } = track;
+    this.part = lean ? 1 - smooth(lean.u) : 0;
+    if (lean) (this.other ??= new Reader()).use({ token: lean.token, stage: track.stage, frame: track.frame + lean.by }, takes);
   }
   float(k) {
-    return (this.data[this.i + k] * (1 - this.w) + this.data[this.j + k] * this.w) * one;
+    const x = (this.data[this.i + k] * (1 - this.w) + this.data[this.j + k] * this.w) * one;
+    return this.part ? x + (this.other.float(k) - x) * this.part : x;
   }
   vec(k) {
     return v(this.float(k), this.float(k + 1), this.float(k + 2));
   }
   orient(k) {
-    return q()
+    const own = q()
       .fromArray(this.data, this.i + k)
       .normalize()
       .slerp(
@@ -102,6 +136,7 @@ class Reader {
           .normalize(),
         this.w
       );
+    return this.part ? own.slerp(this.other.orient(k), this.part) : own;
   }
 }
 function mix(a, b, w) {
@@ -232,7 +267,7 @@ function plant(h, p, leg, cache, s, weight, dt, study, c) {
 }
 // Sweeping to rest can take the lower end through a thigh even when
 // both samples are clear. Reproject the short wrist arc inside reach.
-function freeKnee(h, center, axis, socket, save) {
+function freeKnee(h, center, axis, socket, save, share = 1) {
   const change = v(),
     d = v();
   for (const leg of h.feet) {
@@ -255,7 +290,7 @@ function freeKnee(h, center, axis, socket, save) {
     elbow = pos(lower.solved);
   const a = lower.node.position.length(),
     b = edge.length();
-  const line = socket.clone().add(change.clampLength(0, 0.102)).sub(start);
+  const line = socket.clone().add(change.clampLength(0, 0.102).multiplyScalar(share)).sub(start);
   const dist = clamp(line.length(), Math.abs(a - b) + 0.02, a + b - 0.00035);
   line.normalize();
   const pole = elbow.clone().sub(start).projectOnPlane(line);
@@ -278,6 +313,31 @@ function freeKnee(h, center, axis, socket, save) {
   save.world[14].copy(up);
   save.world[15].copy(lo);
 }
+/** How far to his left something of his faces, rad. */
+const faces = (w) => {
+  const side = v(1, 0, 0).applyQuaternion(w);
+  return Math.atan2(-side.z, side.x);
+};
+/** A drawn pose as it stands in the axes of a root that has turned by `-a` under it. `spin`: that turn, the way round
+ *  that his hips and his chest have less of it to go. A cut leaves them wound up to one side, and half a turn into a roll
+ *  away from his foe took his chest over 200 degrees round where 110 did. */
+function carried(old, a) {
+  const turn = q().setFromAxisAngle(v(0, 1, 0), a),
+    hips = faces(old.world[1]),
+    chest = faces(old.world[3]),
+    go = (x) => Math.abs(hips + x) + Math.abs(chest + x),
+    other = a - 2 * Math.PI * Math.sign(a);
+  return {
+    ...old,
+    spin: go(other) < go(a) ? other : a,
+    nodes: old.nodes.map((m, i) => (i ? m : mat().makeRotationFromQuaternion(turn).multiply(m))),
+    world: old.world.map((w) => w.clone().premultiply(turn)),
+    hand: old.hand.clone().premultiply(turn),
+    offset: old.offset.clone().applyQuaternion(turn),
+    lead: old.lead?.clone().applyQuaternion(turn),
+  };
+}
+
 function anchors(h) {
   const {
     body,
@@ -361,9 +421,11 @@ function followTurn(prev, target, carry, limit, cap) {
 }
 export class SwordPerformance {
   sample = new Reader();
+  cant = new Cant();
   constructor(game) {
     this.game = game;
     this.clock = new AttackClock(game);
+    this.sleeve = new SleeveTurn(game.player);
     this.reset();
   }
   // Same actor-space inputs as the idle-to-action blend below. Cache
@@ -383,11 +445,14 @@ export class SwordPerformance {
       dst.nodes[i].copy(bridged ? bone.local : bone.node.matrix);
       dst.world[i].setFromRotationMatrix(bone.solved).normalize();
     }
-    const glove = h.right.glove;
-    dst.hand.setFromRotationMatrix(glove.source).normalize();
-    dst.offset.copy(glove.position).sub(dst.socket.copy(edge).applyMatrix4(h.right.lower.source));
-    dst.slot.setFromRotationMatrix(glove.node.matrix).normalize();
-    dst.z = glove.node.matrix.elements[14];
+    const { glove, lower } = h.right;
+    // (`?cleanJoin=a`: his arm may still be on its way into the run, way.js: as it is drawn there)
+    const where = h.handover.way ? 'solved' : 'source',
+      slot = h.handover.way ? glove.local : glove.node.matrix;
+    dst.hand.setFromRotationMatrix(glove[where]).normalize();
+    dst.offset.setFromMatrixPosition(glove[where]).sub(dst.socket.copy(edge).applyMatrix4(lower[where]));
+    dst.slot.setFromRotationMatrix(slot).normalize();
+    dst.z = slot.elements[14];
   }
   fold(h, p, dt) {
     const previous = this.moving;
@@ -410,6 +475,10 @@ export class SwordPerformance {
       this.marks = null;
       this.readySteps = 1;
       this.ground = null;
+      if (clean()) {
+        this.bridge(h, p, dt);
+        this.keep(h);
+      }
       return;
     }
     fitGait(h, p, this.stride);
@@ -440,8 +509,13 @@ export class SwordPerformance {
       blade.relative(h.body);
       h.right.glove.solved.multiplyMatrices(blade.solved, h.right.glove.local);
     }
-    this.handoff = blendDeparture(h, p, dt, this.stride, this.handoff);
+    // (a way to a pose that is itself still on the move has that pose at its own pace)
+    const owned = clean() && !!(this.tail?.way || (h.handover.way && !h.handover.way.first));
+    this.handoff = blendDeparture(h, p, dt, this.stride, this.handoff, owned);
+    if (clean()) this.bridge(h, p, dt);
+    h.freeRoom = p.anim.lockRun?.clear(p.anim, p.anim.cur[45]) ?? 1; // (P.twoHand)
     clearance(h);
+    if (clean() && !this.stride) this.settle(h);
     // A walking cancel can start a new chain on the first frame after
     // a release finishes. The last seated pose and the idle solver's
     // unblended target can both be stale. Keep the actual drawn one.
@@ -465,8 +539,96 @@ export class SwordPerformance {
       hingeNormal(h, h.right, edge, this.planes?.[0], dt),
       hingeNormal(h, h.left, negY, this.planes?.[1], dt),
     ];
+    if (clean()) this.keep(h);
+  }
+  // His trunk and legs as they are drawn, the steps fitted to the floor in them (gait.js). A move without those steps
+  // that breaks into a cut starts from there, not from where the cut's own track has his feet.
+  keep(h) {
+    if (!this.nodes) return;
+    this.drawn ??= Array.from({ length: 11 }, mat);
+    this.drawn.forEach((m, i) => m.copy(this.nodes[i][0].local));
+  }
+  // How far the foot with the longer way to go is from where he stands now (m).
+  step(h) {
+    let far = 0;
+    for (const i of [7, 10]) {
+      foot.copy(this.drawn[0]);
+      for (const k of [1, i - 2, i - 1, i]) foot.multiply(this.drawn[k]);
+      const to = this.nodes[i][0].solved.elements;
+      far = Math.max(far, Math.hypot(foot.elements[12] - to[12], foot.elements[14] - to[14]));
+    }
+    return far;
+  }
+  /** As he was drawn last, whatever drew him: his trunk and legs (`keep`), his arms and the sword in them (way.js). */
+  lately(h) {
+    const { drawn, free } = h.handover;
+    const nodes = [...this.drawn, ...free.drawn, drawn.upper, drawn.lower].map((m) => m.clone());
+    const at = new Map();
+    const world = this.nodes.map(([frame, parent], i) => {
+      const m = nodes[i].clone();
+      if (parent) m.premultiply(at.get(parent));
+      at.set(frame, m);
+      return rot(m);
+    });
+    return {
+      nodes,
+      world,
+      hand: world[3].clone().multiply(drawn.hand),
+      offset: drawn.dir.clone().multiplyScalar(0.116).applyQuaternion(world[3]),
+      slot: drawn.slot.clone(),
+      z: drawn.z,
+    };
+  }
+  standing(old) {
+    if (!clean() || !this.drawn) return old;
+    this.cache = [{}, {}];
+    this.ground = this.contacts = null;
+    return { ...old, nodes: old.nodes.map((m, i) => (i < 11 ? this.drawn[i].clone() : m)) };
+  }
+  // What draws him changes here with nothing of its own to join the two (way.js).
+  bridge(h, p, dt) {
+    const loco = p.state === 'idle' || p.state === 'run' || p.state === 'sprint';
+    const source = this.stride ? 'take' : this.tail ? 'tail' : loco ? 'loco' : p.state;
+    const own = source === 'take' || source === 'tail' || p.state === 'parry';
+    // (a guard comes up out of a run or a roll in the time the approved one takes out of his stance; round 1's was up in five frames)
+    const hold = refined('heroStance'), { drawn, known } = h.handover, guard = GUARD_ARM[guardRow(p.anim)]?.blade;
+    let rise = source === 'block' && hold !== 'a' ? 60 * p.anim.blendDur : 0;
+    // (round 3's: and the longer the further it has to come round. In the same time its point went 0.7 m in a frame, out of a run
+    // to his right)
+    if (rise && guard && known && h.handover.source !== source) rise = Math.max(rise, WAY.far * v().copy(drawn.blade).transformDirection(drawn.chest).angleTo(v(...guard)));
+    const going = h.handover.apply(h, source, own, dt, p.anim.armsIn, rise);
+    // The second hand closes on the hilt when the hilt has come.
+    h.handover.closing = !!h.pair.hand?.node.visible;
+    this.reaching = going && h.handover.closing;
+    if (this.reaching) h.actionPose.present(h, false);
+  }
+  /** How far his arms are kept off his own legs (`clearance`). Turning into a roll the sword hand goes from one side of his
+   *  thigh to the other in a frame or two: pushed off it to the one side and then to the other it went 80 cm in a tick, so
+   *  it is let past, and kept off again as he gets there. */
+  get apart() {
+    const { cross } = this;
+    if (this.stride?.stage !== 'roll' || !cross?.way || !(cross.span > UNWIND.long)) return 1;
+    return 1 - smooth(cross.time / 2.5) + smooth((cross.time - cross.span + 4) / 4);
+  }
+  // A move that starts next starts from the arms as they are drawn, not from where they were still going.
+  settle(h) {
+    const { idle } = this;
+    if (!idle || this.last || !this.nodes || h.pair.hand?.node.visible) return;
+    for (let i = 11; i < this.nodes.length; i++) {
+      const [frame] = this.nodes[i];
+      idle.nodes[i].copy(frame.local);
+      idle.world[i].copy(rot(frame.solved));
+    }
+    const grip = h.right.glove.local,
+      held = h.entry.mount.solved.clone().multiply(grip);
+    idle.hand.copy(rot(held));
+    idle.offset.copy(pos(held)).sub(edge.clone().applyMatrix4(h.right.lower.solved));
+    idle.slot.copy(rot(grip));
+    idle.z = grip.elements[14];
   }
   reset() {
+    this.cant.reset();
+    this.sleeve.reset();
     this.brace = null;
     this.steps = null;
     this.moving = null;
@@ -487,10 +649,88 @@ export class SwordPerformance {
     this.idle = null;
     this.cross = null;
     this.tail = null;
-    this.open = false;
+    this.aside = null;
+    this.open = this.reaching = false;
+    this.was = '';
   }
   repaint(h) {
-    if (this.open || this.seated) h.actionPose.present(h, this.seated);
+    if (this.open || this.seated || this.reaching) h.actionPose.present(h, this.seated);
+  }
+  // Out of one cut into the next. The next winds up on his other side as often as not, and four frames took his chest
+  // round to there: 200 degrees of it for a charge after the running heavy, 67 of them in one frame. The further it has
+  // to go the longer it has, up to all the time there is: a heavy and a charge gather as they do out of a light.
+  // His sword arm goes there on a way of its own (way.js), `round` ticks at the most.
+  // (and the same out of a run round his foe, a step back or a guard, `old`, when his chest is that far off)
+  unwind(c, old) {
+    if (c.match || c.fromSprint) return;
+    const r = this.sample,
+      room = c.stage === 'roll' ? UNWIND.roll : (c.preparation ?? c.span);
+    r.use(c, this.takes);
+    const far = old.world[3].angleTo(r.orient(3).multiply(r.orient(7)).multiply(r.orient(11)));
+    if (old !== this.last && far < UNWIND.gather) return;
+    // (over in a roll the sword goes with his ribs, not after them through the floor)
+    if (c.stage === 'roll') c.round = UNWIND.tuck;
+    if ((c.token[0] !== 'H' && c.token[0] !== 'C') || c.gather || old !== this.last)
+      c.enter = Math.max(c.enter, Math.min(room, (1.5 * far) / UNWIND.rate));
+    else if (far > UNWIND.gather) {
+      c.gather = true;
+      c.enter = Math.max(c.enter, UNWIND.heavy);
+      c.round = c.stage === 'charge' ? WAY.longest : room - 1;
+    } else if (this.cross?.way) c.round = room - 1; // (let go before he has got there)
+  }
+  // A take's own pose, as `save` keeps one: where the way into it goes.
+  taken(out) {
+    const r = this.sample,
+      turn = q();
+    out.nodes[0].makeTranslation(r.float(0), r.float(1) + 0.1, r.float(2));
+    for (const i of [1, 2, 3, 14, 15]) {
+      const [{ node }, , idx] = this.nodes[i],
+        own = r.orient(idx);
+      out.nodes[i].compose(node.position, own, node.scale);
+      turn.multiply(own);
+      if (i === 3) out.world[3].copy(turn);
+    }
+    turn.multiply(inverseScan);
+    out.hand.copy(turn).multiply(r.orient(63));
+    out.slot.copy(r.orient(67));
+    out.offset.copy(r.vec(71)).normalize().applyQuaternion(turn);
+    return out;
+  }
+  // What a join carries on from (carry.js): every joint's own turn, his hips' place, and the fist on his forearm. Of a pose
+  // kept from a frame before (`save`), or of a take as it is read now.
+  parts(old) {
+    if (!old) {
+      const r = this.sample;
+      return {
+        turns: [q(), ...this.nodes.slice(1).map(([, , idx]) => r.orient(idx)), r.orient(63), r.orient(67)],
+        moves: [v(r.float(0), r.float(1) + 0.1, r.float(2)), r.vec(71).normalize().multiplyScalar(0.116), v()],
+      };
+    }
+    const fore = old.world[15].clone().multiply(inverseScan).invert();
+    return {
+      turns: [...old.nodes.map(rot), fore.clone().multiply(old.hand), old.slot.clone()],
+      moves: [pos(old.nodes[0]), old.offset.clone().applyQuaternion(fore), v(0, 0, old.z)],
+    };
+  }
+  carry(c, ticks) {
+    const { old } = this.cross, r = this.sample, { before } = this,
+      step = before?.of === old ? before.ticks : 0,
+      at = (back) => (r.use({ ...c, frame: Math.max(0, c.frame - back * (c.pull?.rate ?? 0)) }, this.takes), this.parts());
+    const now = this.parts(old), goal = at(ticks), blade = v(), chest = q(), end = q();
+    const out = new Carry(now, step ? this.parts(before.pose) : null, step, goal, step ? at(ticks + step) : null);
+    // (how long it takes: by how far his chest, his hands and the sword have to go)
+    const there = this.taken({ nodes: Array.from({ length: 16 }, mat), world: [, , , q()], hand: q(), slot: q(), offset: v(), z: 0 });
+    const place = (o) => {
+      let m = o.nodes[0].clone();
+      for (const i of [1, 2, 3, 14, 15]) m.multiply(o.nodes[i]);
+      return edge.clone().applyMatrix4(m);
+    };
+    chest.copy(old.world[3]);
+    end.copy(there.world[3]);
+    blade.copy(Z).applyQuaternion(old.slot.clone().invert()).applyQuaternion(old.hand);
+    out.last(place(old).distanceTo(place(there)), chest.angleTo(end), blade.angleTo(v(0, 0, 1).applyQuaternion(there.slot.clone().invert()).applyQuaternion(there.hand)));
+    r.use(c, this.takes);
+    return out;
   }
   apply(h, p, dt, fresh, fingers, fromSprint) {
     if (fresh) this.reset();
@@ -514,6 +754,32 @@ export class SwordPerformance {
       if (c.token === 'L') c.walking = true;
       c.enter = Math.max(c.enter, 4.89);
     }
+    // Running to his left with a foe locked on his chest is half a turn from
+    // where a cut winds up. Bring it round over the windup, not its first step.
+    const across = p.anim.lockRun;
+    if (across && c?.switched && c.stage === 'strike' && !this.last)
+      c.enter += (c.token === 'L' ? 3.8 : 5) * smooth((across.chest - 0.1) / 0.9) * across.share(p.anim);
+    // A roll turns his root onto its way in one tick. Out of a cut, and with a
+    // foe locked on out of anything, he goes into it from where he was drawn,
+    // not from that much further round.
+    const stands = h.rig.root.matrixWorld.elements,
+      yaw = Math.atan2(stands[8], stands[10]);
+    let eased = clean();
+    if (c?.switched && c.stage === 'roll') {
+      const locked = across?.turned || 0;
+      eased ||= !!locked;
+      if (this.last) {
+        this.last = this.standing(this.last);
+        const turn = locked || (clean() ? near(this.yaw - yaw) : 0);
+        if (turn) this.last = carried(this.last, turn);
+      } else if (locked && this.idle) this.idle = carried(this.idle, locked);
+    }
+    this.swung = near(this.yaw - yaw) || 0;
+    this.yaw = yaw;
+    if (across) across.turned = 0;
+    this.takes ??= new Takes((this.nodes ??= anchors(h)));
+    const old = this.last ?? (p.lockOn ? this.idle : null);
+    if (eased && c?.switched && !c.study && old && !c.carry) this.unwind(c, old);
     if (p.anim.tripoClip?.sw?.runGather) c = runningHeavy(c, fromSprint || this.moving);
     this.stride = c;
     // Free glove closes as the actor bears weight, then opens for balance.
@@ -547,15 +813,26 @@ export class SwordPerformance {
     // Its continuation ends behind the hip and needs a different exit.
     const lifting = c?.fromLoad && !c.swept;
     this.nodes ??= anchors(h);
+    this.takes ??= new Takes(this.nodes);
+    this.cant.free();
+    this.sleeve.free();
     const mount = h.entry.mount,
       grip = h.right.glove,
       body = h.body,
       r = this.sample;
+    let ticks = dt * 60; // (how far on a way into a take is: `cross.time`)
+    if (!c || (c.switched && !(this.aside?.span > this.aside?.t))) this.aside = null;
+    const late = !!this.aside && c.switched; // (let go while the sword is still on its way down past him)
     const refuse = p.anim.toss?.eff || p.state === 'dead' || p.state === 'deathblow' || p.atk?.rip || p.atk?.exec;
     if (!c) {
       this.steps = null;
       h.actionPose.apply(h, p, dt, fresh, fingers);
       if (!refuse) fitRest(h, p, dt);
+      // (`?cleanJoin=a`, a blow parried: he goes onto it from where he is drawn, whatever drew him there, in the frames of
+      // its freeze. A second one parried out of the first is the simulated figure's own)
+      const struck = clean() && !refuse && p.anim.key === 'parry' && this.was !== 'parry' && h.handover.known;
+      this.was = p.anim.key;
+      if (struck && !this.last && p.anim.armsIn) this.last = fresh || !this.drawn ? this.idle : this.lately(h);
       if (!this.last || refuse) {
         this.open = false;
         this.last = null;
@@ -577,33 +854,72 @@ export class SwordPerformance {
             };
         return;
       }
-      if (!this.tail) {
+      if (!this.tail || struck) {
         const unwind = this.last.world[3].angleTo(rot(h.chest.solved));
+        const loco = p.state === 'idle' || p.state === 'run' || p.state === 'sprint';
         this.tail = {
-          old: this.last,
+          old: loco ? this.last : this.standing(this.last),
           path: [],
+          // (a hand on the hilt stays there)
+          held: struck && !this.open && !this.reaching && h.handover.closing && !!h.pair.hand?.node.visible,
           t: 0,
           n:
             p.state === 'idle'
-              ? 4
-              : p.state === 'roll' || p.state === 'parry'
+              ? clean() && !rising(p)
+                ? Math.max(4 + 8 * smooth((unwind - 0.35) / 1.25), Math.min(13, this.step(h) / 0.06))
+                : 4
+              : p.state === 'parry' || (p.state === 'roll' && !clean())
                 ? 3
                 : 7 + 5 * smooth((unwind - 0.35) / 1.25),
         };
       }
-      this.tail.t += dt * 60;
-      if (this.tail.t >= this.tail.n) {
+      if (struck) {
+        const { tail } = this;
+        // (his root faces the blow at once, 30 degrees round out of a run: he turns there in those frames, too)
+        if (this.swung) tail.old = carried(tail.old, this.swung);
+        tail.key = 'parry';
+        tail.since = 0;
+        tail.way = new Way(h, h.handover.drawn, refined('heroStance') === 'a' ? 1 : WAY.parry.least, { kind: 'parry' });
+        tail.free = h.handover.free;
+        tail.free.leave(h, tail.n, true, 'parry', tail.n);
+      } else if (clean() && p.state !== 'parry' && !p.anim.unposed && (this.tail.way || !rising(p))) {
+        // (out of a thrust, the sword still held level in his fist, his hand and the sword come down to where they go. A
+        // guard is up with his ribs, and goes up with them)
+        const { tail } = this,
+          { key } = p.anim,
+          steady = key !== 'block' && (tail.t ? !!tail.way?.steady : this.cant.on),
+          how = { hurry: WAY.hurry[key], kind: key, steady };
+        if (!tail.t) {
+          this.cant.begin();
+          tail.way = new Way(h, leaving.kept(this.last), tail.n, how);
+          tail.since = 0;
+        } else if (tail.way && key !== tail.key && p.anim.armsIn && h.handover.known) {
+          // (a guard only tapped, a step back pressed at once: he is bound for somewhere else now, from where he is drawn)
+          tail.way = new Way(h, h.handover.drawn, Math.max(WAY.least.any, tail.n - tail.t), how);
+          tail.since = tail.t;
+          tail.free = h.handover.free;
+          tail.free.leave(h, tail.way.n, true, key);
+        }
+        tail.key = key;
+      }
+      if (!p.anim.unposed) this.tail.t += dt * 60; // (unposed: there is nothing to return to yet but the cut)
+      const { n, since, way, free } = this.tail;
+      if (this.tail.t >= Math.max(n, way ? since + Math.max(way.n, free?.n ?? 0) : 0)) {
         this.open = false;
         this.last = null;
         this.tail = null;
         return;
       }
+      // (where this return is going to: a crossing out of a parry is found there, HeroPose.stage)
+      if (p.state === 'parry') this.tail.to = [...this.nodes.map(([f]) => f), mount, grip].map((f) => [f, f.local.clone()]);
     } else {
       this.tail = null;
       h.actionPose.reset();
-      r.use(c);
+      r.use(c, this.takes);
       if (c.stage === 'settle' && c.weight < 1) fitRest(h, p, dt);
       if (c.switched || c.cycle) {
+        this.cant.begin();
+        const out = late ? this.cross?.way?.tuck : 0;
         const extra = moving
           ? 1.2 * smooth((moving.lead.x + 0.014) / 0.213) * smooth((moving.lead.z + 0.39) / 0.25)
           : 0;
@@ -626,6 +942,16 @@ export class SwordPerformance {
           this.cross.old = { ...arrival, nodes: body.slice(0, 11).concat(arrival.nodes.slice(11)) };
           c.travelHeavy = true;
         }
+        if (c.carry && this.cross.old) {
+          this.cross.carry = this.carry(c, dt * 60);
+          this.cross.span = this.cross.carry.n;
+        }
+        if (c.round) {
+          const goal = this.taken({ nodes: Array.from({ length: 16 }, mat), world: [, , , q()], hand: q(), slot: q(), offset: v(), z: 0 });
+          this.cross.way = new Way(h, leaving.kept(this.last ?? this.cross.old), c.enter, { goal, most: c.round, out });
+          c.lowExit = 0;
+          if (this.cross.way.past && h.handover.known) this.aside = h.handover.free;
+        }
         if (!this.last) {
           const soles = !c.study && c.stage === 'strike' && this.idle?.soles;
           this.cache = soles || [{}, {}];
@@ -635,7 +961,9 @@ export class SwordPerformance {
         // A deliberate hold has more time to unwind than a tap. Consume
         // that time continuously, never restarting when the input commits.
         const pending = c.gather && c.atk?.pending;
-        this.cross.time += dt * 60 * (pending ? 1 - 0.345 * smooth((c.age - 1) / 5) : 1);
+        ticks *= pending || c.slow ? 1 - 0.345 * smooth(((c.slow ?? c.age) - 1) / 5) : 1;
+        this.cross.time += ticks;
+        if (this.cross.carry) this.cross.carry.t = this.cross.time;
       }
       // A slow frame must not consume two opening poses at once. Keep
       // the entry interval fixed even if the same pose is repainted.
@@ -645,14 +973,37 @@ export class SwordPerformance {
     const old = this.tail?.old ?? this.cross?.old;
     const u = this.cross ? clamp(this.cross.time / this.cross.span) : 1;
     // Short ease at either end with an almost constant-speed middle.
-    const ramp = 0.185;
+    const ramp = c?.soft ? 0.4 : 0.185;
     const blend = u < ramp ? (u * u) / (2 * ramp) : u > 1 - ramp ? 1 - ramp - (1 - u) ** 2 / (2 * ramp) : u - ramp / 2;
-    const a = this.tail ? smooth(this.tail.t / this.tail.n)
+    const a = this.tail ? along(this.tail.key === 'parry' ? 'parry' : '', this.tail.t / this.tail.n)
       : c?.gather || c?.runGather ? blend / (1 - ramp) : smooth(u);
     if (!old) w *= a;
+    // (the sword arm's own way back: round him, and as long as that takes)
+    let way = this.tail?.way;
+    if (way) {
+      const { tail } = this;
+      way.t = tail.t - tail.since;
+      if (way.aim(h) && way.t > 0 && way.kind !== 'parry' && h.handover.known) {
+        // (the hold he is going to has changed over in one tick, as a resting hand's does: from how he is drawn, then)
+        // (and not home before his ribs are)
+        const left = Math.max(WAY.least.any, tail.n - tail.t);
+        way = tail.way = new Way(h, h.handover.drawn, left, { hurry: WAY.hurry[tail.key], kind: tail.key, steady: way.steady });
+        tail.since = tail.t - dt * 60;
+        way.t = dt * 60;
+      }
+    } else if (this.cross?.way) {
+      way = this.cross.way;
+      way.t = Math.min(way.n, this.cross.time);
+      this.taken(way.goal);
+      way.aim(h);
+    }
+    const home = way ? way.share : a;
+    if (this.tail && way?.steady) this.cant.ease(Math.min(1, this.tail.t / (this.tail.since + way.n)));
     const mixIn = (prev, target) => (old && a < 1 ? mix(prev, target, a) : target);
+    const carry = this.tail || this.cross?.carry?.done ? null : this.cross?.carry;
     const force = this.tail ? 1 - a : w;
     const baseG = mat().multiplyMatrices(mount.solved, grip.local);
+    const hilt = this.tail?.held ? mount.solved.clone() : null;
     const returning = c?.stage === 'settle' && w < 1;
     const exit = this.tail ? rot(h.chest.solved).invert() : null;
     const inlet0 = returning || exit ? pos(baseG).sub(edge.clone().applyMatrix4(h.right.lower.solved)) : null;
@@ -702,16 +1053,29 @@ export class SwordPerformance {
         }
         m = mix(m, target, w);
       }
-      if (exit) {
+      // (bound for somewhere else since: the free arm has a way of its own to there, below)
+      const loose = (this.tail?.free || this.aside) && i > 10 && i < 14;
+      if (loose) m = this.aside ? m : node.local.clone();
+      else if (exit) {
         const last = old.nodes[i],
-          turn = sweep(this.tail.path, i, rot(last), rot(m), a);
+          turn = sweep(this.tail.path, i, rot(last), rot(m), idx >= 55 ? home : a);
         m = mat().compose(pos(last).lerp(pos(m), a), turn, unit);
+      } else if (carry) {
+        const own = i ? pos(m) : carry.move(0, pos(m));
+        m = mat().compose(own, carry.turn(i, rot(m)), unit);
       } else if (c?.gather && old && a < 1) {
         // Preserve the turning direction even when the sampled start crosses
         // a half-turn during the blend. Do not pass through the guard pose.
         const last = old.nodes[i];
         m = mat().compose(pos(last).lerp(pos(m), a), sweep((this.cross.path ??= []), i, rot(last), rot(m), a), unit);
-      } else m = mixIn(old?.nodes[i], m);
+      } else {
+        const goal = m;
+        m = mixIn(old?.nodes[i], m);
+        if (idx < 0 && old?.spin && a < 1) {
+          const from = rot(old.nodes[0]).premultiply(q().setFromAxisAngle(v(0, 1, 0), -old.spin));
+          m.compose(pos(m), from.slerp(rot(goal), a).premultiply(q().setFromAxisAngle(v(0, 1, 0), old.spin * (1 - a))), unit);
+        }
+      }
       if (idx < 0 && c?.stage === 'run' && c.age > 55) {
         // Lower the pelvis into the loaded leg between additional strides.
         // This affects the displayed body only.
@@ -731,7 +1095,7 @@ export class SwordPerformance {
       }
       const at = idx < 0 ? pos(m) : node.node.position;
       const orientation = rot(m);
-      if (prev?.world[i] && idx >= 43) {
+      if (prev?.world[i] && idx >= 43 && !loose) {
         const base = rot(parent.solved),
           goal = base.clone().multiply(orientation);
         const rise = c?.redirect === 'rise';
@@ -838,9 +1202,32 @@ export class SwordPerformance {
       save.nodes.push(node.local.clone());
       save.world.push(rot(node.solved));
     }
+    if (way) {
+      if (way.kind === 'parry') way.still(h.chest.solved);
+      else if (this.tail?.since) way.arm(h, home); // (bound for somewhere else since: from how it was drawn then, not in the cut)
+      way.place(h, home, dt * 60);
+      const free = this.tail?.free;
+      if (!hilt) free?.carry(h, p.anim.unposed ? 0 : dt * 60);
+      for (const i of free ? [11, 12, 13, 14, 15] : [14, 15]) {
+        save.nodes[i].copy(this.nodes[i][0].local);
+        save.world[i].copy(rot(this.nodes[i][0].solved));
+      }
+    }
+    if (this.aside) {
+      if (late) this.aside.hasten(h, way ? way.n : c.enter);
+      else if (c.switched) this.aside.aside(h, way.n);
+      if (!this.aside.carry(h, ticks)) this.aside = null;
+      for (const i of [11, 12, 13]) {
+        save.nodes[i].copy(this.nodes[i][0].local);
+        save.world[i].copy(rot(this.nodes[i][0].solved));
+      }
+    }
+    // (a roll he has to turn into is off the floor before he is all the way round: the boots let go meanwhile, not in the
+    // one tick he goes over)
+    const lift = tumbling && this.cross?.way && this.cross.span > UNWIND.long ? 1 - smooth((this.cross.time - 1) / 5.5) : 1;
     if (legs)
       for (let j = 0; j < 2; j++)
-        plant(h, p, h.feet[j], this.cache[j], c ? r.float(74 + j) : 1, force, legs, c?.study, c);
+        plant(h, p, h.feet[j], this.cache[j], c ? r.float(74 + j) : 1, force * lift, legs, c?.study, c);
     const arm = h.right.lower.solved,
       fore = rot(arm).multiply(inverseScan);
     const socket = edge.clone().applyMatrix4(arm);
@@ -878,14 +1265,21 @@ export class SwordPerformance {
       const short = r.vec(71).normalize().applyQuaternion(complete).multiplyScalar(0.116);
       offset.lerp(short, w);
     }
-    if (old && a < 1) {
-      if (c?.gather) {
+    if (old && home < 1) {
+      if (carry) {
+        const back = fore.clone().invert();
+        hand = fore.clone().multiply(carry.turn(16, back.clone().multiply(hand)));
+        offset = carry.move(1, offset.applyQuaternion(back)).applyQuaternion(fore);
+      } else if (c?.gather && !way) {
         // Blend the grip in forearm space. The parent already carries the
         // upper arm and torso contribution, so a second world blend is wrong.
         const align = fore.clone().multiply(inverseScan.clone().invert()).multiply(old.world[15].clone().invert());
         const begin = old.hand.clone().premultiply(align);
         hand = begin.slerp(hand, a);
         offset = old.offset.clone().applyQuaternion(align).lerp(offset, a);
+      } else if (way) {
+        hand = way.grasp(h, home, q());
+        offset = way.palm(h, home, v()).multiplyScalar(0.116);
       } else if (exit) {
         const begin = old.world[3].clone().invert(),
           now = rot(h.chest.solved);
@@ -900,8 +1294,9 @@ export class SwordPerformance {
             : old.hand.clone().slerp(hand, a);
         offset = old.offset.clone().lerp(offset, a);
       }
-      slot = old.slot.clone().slerp(slot, a);
-      z = old.z + (z - old.z) * a;
+      const begin = way?.rides ? way.from.z : old.z; // (he may be on another way since: from where that set out)
+      slot = carry ? carry.turn(17, slot) : way?.rides ? way.slid(slot, home, q()) : old.slot.clone().slerp(slot, home);
+      z = carry ? carry.move(2, v(0, 0, z)).z : begin + (z - begin) * home;
     }
     // Keep enough room for the low end of a turning arc. Move the
     // attached glove and its wrist target together before seating.
@@ -922,11 +1317,24 @@ export class SwordPerformance {
         offset.applyQuaternion(raise);
       }
     }
-    if (prev) {
+    // `?thrust=a`: the tilt a level blow asks for, read off the take itself, before any limit on how fast an arm turns.
+    let level = null;
+    const held = prev && c ? this.takes.share(c.token, c.frame, c.stage) : 0;
+    if (held > 0) {
+      const aim = Z.clone().applyQuaternion(r.orient(67).invert());
+      for (const k of [63, 0, 59, 55, 11, 7, 3]) aim.applyQuaternion(k ? r.orient(k) : inverseScan);
+      const now = Z.clone().applyQuaternion(slot.clone().invert()).applyQuaternion(hand);
+      level = Math.asin(clamp(now.y, -1, 1));
+      level += (Math.asin(clamp(aim.y, -1, 1)) - level) * w * a;
+    }
+    // (a blow he parries is met in time, however far that is)
+    if (prev && way?.kind !== 'parry') {
+      // (over in a roll the fist goes with his trunk, and has its own turn on top of that)
+      const over = tumbling && this.cross?.way ? rot(h.chest.solved).multiply(prev.world[3].clone().invert()) : null;
       hand = followTurn(
         prev.hand,
         hand,
-        ride?.hand,
+        ride?.hand ?? over,
         dt *
           turnScale *
           ((tumbling
@@ -942,9 +1350,24 @@ export class SwordPerformance {
       );
       slot = prev.slot.clone().rotateTowards(slot, dt * turnScale * (ride ? 27.5 : 22));
     }
+    // An arm that is late round the swing takes the short way, which dips the blade on its way to a level line. It may be
+    // late sideways. Its tilt stays the take's.
+    if (level !== null) {
+      const now = Z.clone().applyQuaternion(slot.clone().invert()).applyQuaternion(hand);
+      const across = v(-now.z, 0, now.x);
+      if (across.lengthSq() > 0.05) {
+        const tilt = q().setFromAxisAngle(across.normalize(), (level - Math.asin(clamp(now.y, -1, 1))) * held);
+        hand.premultiply(tilt);
+        offset.applyQuaternion(tilt);
+      }
+    }
     const distal = negY.clone().applyQuaternion(fore);
     const vec = offset.lengthSq() < 1e-5 ? distal.clone() : offset.clone().normalize();
-    const direction = distal.clone().applyQuaternion(q().rotateTowards(uq(distal, vec), 0.61));
+    // (at the end of a way back the wrist is held as the pose he comes to holds it)
+    const own = way && !c ? smooth((home - 0.5) / 0.5) : 0;
+    // (`?thrust=b` has the wrist where the glove can be already: level.js)
+    const seated = c ? this.takes.seated(c.token, c.frame, c.stage) : 0;
+    const direction = distal.clone().applyQuaternion(q().rotateTowards(uq(distal, vec), 0.61 + 0.2 * seated + own));
     // A near-axial extension needs room for the heel to roll around
     // the fixed fingers. Open the band with the measured extension.
     const straight = smooth(
@@ -953,19 +1376,35 @@ export class SwordPerformance {
     // Both charged exits turn around the shoulder. Give the back of
     // the sleeve clearance before opening the extension band again.
     const sweepOut = c?.fromLoad ? smooth((1 - a) / 0.33) : 0;
-    seatWrist(hand, slot, direction, distal, 1, straight * w * (1 - sweepOut));
-    recoverGrip(h, c, hand, slot, direction, distal, save);
+    // (out of a level thrust that room closes over the whole way home: all at once, it tipped the sword up for three ticks)
+    const band = way?.steady && !c ? straight * (1 - home) : straight * w * (1 - sweepOut);
+    seatWrist(hand, slot, direction, distal, 1 - own, band);
+    recoverGrip(h, c, hand, slot, direction, distal, save, !!c && this.takes.baked(c.token), !!c && this.takes.whole(c.token), !!c && this.takes.kept(c.token));
+    if (way) way.bend(h, hand, slot, direction, dt * 60);
     offset.copy(direction).multiplyScalar(0.116);
+    if (way) way.lift(hand, slot, socket.y + offset.y, z, home);
     const prop = hand.clone().multiply(slot.clone().invert());
     const axis = Z.clone().applyQuaternion(prop);
     const point = socket.clone().add(offset).addScaledVector(axis, -z);
     if (!tumbling) {
-      freeKnee(h, point, axis, socket, save);
+      freeKnee(h, point, axis, socket, save, way && !c ? 1 - home : 1);
       point.copy(socket).add(offset).addScaledVector(axis, -z);
     }
     mount.solved.compose(point, prop, unit);
     mount.relative(body);
     local(grip, mount, slot, v(0, 0, z));
+    // (`?thrust=e`: the hand is the take's, and the sword lies level in it, as it is shown: cant.js)
+    const line = c && this.takes.line(c.token, c.frame, c.stage, axis);
+    if (line) this.cant.aim(mount, grip, hand, line, w, old ? a : 1);
+    const cloth = c && this.takes.cloth(c.token, c.frame, c.stage);
+    if (cloth) this.sleeve.aim(cloth.turn, cloth.much * w);
+    if (hilt) {
+      clasp(h, hilt, mount.solved);
+      for (const i of [11, 12, 13]) {
+        save.nodes[i].copy(this.nodes[i][0].local);
+        save.world[i].copy(rot(this.nodes[i][0].solved));
+      }
+    }
     const palm = h.grip.right;
     const toward = direction.clone().negate().applyQuaternion(hand.clone().invert()).normalize();
     palm.active = true;
@@ -979,11 +1418,13 @@ export class SwordPerformance {
     if (!palm.lining)
       Object.assign(palm, { lining: Object.assign(Object.create(fill), { cB: palm.cB, nB: v(), uB: v(), vB: v() }) });
     for (const k of ['nB', 'uB', 'vB']) palm.lining[k].copy(fill[k]).applyQuaternion(palm.flex);
-    this.open = !!c || a < 0.65;
+    this.open = !hilt && (!!c || !!way || a < 0.65);
     this.repaint(h);
     Object.assign(save, { hand, offset, slot, z });
+    this.before = { of: save, pose: this.last ?? this.idle, ticks: dt * 60 };
     this.last = save;
-    if (!this.tail && a >= 1) this.cross = null;
+    if (!this.before.pose) this.before = null;
+    if (!this.tail && a >= 1 && home >= 1) this.cross = null;
     if (h.shoulderFit) {
       h.shoulderFit.strength = force;
       h.shoulderFit.clearance = force;

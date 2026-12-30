@@ -485,7 +485,9 @@ export function foldHem(s, rig, inv, dt) {
     dt < 0 ? target : prev + Math.min(dt * 7.35, Math.max(-dt * 4.95, (target - prev) * (1 - Math.exp(-dt * 26)))));
   const wing = new Vector3(1, 0, 0).transformDirection(rel);
   const spread = Math.abs(wing.dot(normal));
+  const hung = s.cloth?.mine; // (the cloth keeps off the sword and the floor itself: cloak.js)
   for (let k = 0; k < p.length; k += 3) {
+    if (hung && hung[k / 3]) continue;
     if (sweep > 0.001 && s.rest[k + 1] < 1.429) {
       const a = p[k] - pivot.x,
         b = p[k + 1] - pivot.y,

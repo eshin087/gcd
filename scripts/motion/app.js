@@ -2,7 +2,7 @@ import {portablePage,portableConfig} from './portable.js';
 import {playbackClock} from './timeline.js';
 import {cameras,isSurface,isBody} from './record.js';
 import {installSearch} from './search.js';
-import {library,openTake,prefetchViews,findView,reviewRoute,reviewLists,listCamera,sceneView} from './library.js';
+import {library,openTake,prefetchViews,findView,reviewRoute,reviewLists,openingCamera,sceneView} from './library.js';
 import {inspector,jump,canTransfer,frameLabel} from './inspector.js';
 import {captureExport,visibleInView,canTrace} from './compare.js';
 import {installCleanView} from './clean.js';
@@ -15,7 +15,7 @@ const modes=['split','before','after','wipe','audit','transfer'];
 const showClean=installCleanView();
 const shown={actual:true,solved:true,pointer:true,zoom:true,trace:params.get('trace')==='1'};
 const localPicks=new Map();
-let warm,timing,lib,phases,route,tools,entry,take,controller,display,playing=false,request,frame=0,clock=0,start=0;
+let warm,timing,lib,phases,route,tools,entry,take,seen,controller,display,playing=false,request,frame=0,clock=0,start=0;
 let focusUI=params.get('focusUI')==='1',guidedUI=focusUI;
 let mode=params.get('mode'),role,point,rate=1,resume=true;
 const phaseOf=t=>t.phase??'all';
@@ -66,11 +66,13 @@ function nextOpen(){
   $('take').onchange();
 }
 function choose(button){
-  if(!entry||!take||!$('busy').hidden||$('verdict').hidden)return;
+  if(!entry||$('verdict').hidden)return;
+  // A take you have watched keeps your pick while another camera of it loads. One that has not shown yet says so.
+  if(!take&&entry!==seen)return tools.flash('Still loading · nothing saved');
   const key=button?.dataset.pick||'',name=entry.name;
   if(key&&!Object.hasOwn(choices,key))return;
-  const info=context(),cam=$('cam');
-  const detail=key?{status:choices[key],build:info.view,frame:info.frame,camera:cam.selectedOptions[0]?.textContent||cam.value}:null;
+  const cam=$('cam');
+  const detail=key?{status:choices[key],build:title(),frame:frameLabel(frame),camera:cam.selectedOptions[0]?.textContent||cam.value}:null;
   localPicks.set(name,key);
   pickContext.set(name,detail);
   try{
@@ -106,9 +108,13 @@ function link(){
   url.hash='';
   return url.href;
 }
+// The address keeps your place in the take. The camera is only in a copied
+// link: opened again, the page starts on the player's own view.
 function remember(){
   if(!take)return;
-  try{history.replaceState(null,'',link())}catch{/* Clipboard and download still work. */}
+  const url=new URL(link());
+  url.searchParams.delete('cam');
+  try{history.replaceState(null,'',url.href)}catch{/* Clipboard and download still work. */}
 }
 // Draw from a small moving set of decoded images on large recordings.
 // The source URLs and the frame clock are unchanged. Never hold a whole clip
@@ -206,9 +212,8 @@ function stopList(reset=false){
   listUI();
 }
 function nextList(row){
-  const angle=listCamera(entry,row,$('cam').value,!!(shortList()||phase()?.entries));
   $('take').value=row.name;
-  load({listAdvance:true,angle});
+  load({listAdvance:true});
 }
 function advanceList(){
   const rows=entries(), index=rows.findIndex(t=>t.name===entry.name);
@@ -523,7 +528,7 @@ async function load({angle,first=false,same=false,listAdvance=false}={}){
     point=first&&params.get('point')||entry.point||prompts()[0]?.point||'palmR';
     frame=first&&params.has('f')?Number(params.get('f')):auto?0:entry.frame??prompts()[0]?.frame??0;
   }
-  camerasFor(angle??((shortList()||phase()?.entries)&&!same?entry.angle:$('cam').value));
+  camerasFor(angle??(same?$('cam').value:openingCamera(entry)));
   $('player').textContent=lib.player??'gcd';
   $('boss').textContent=entry.boss??'Opponent';
   $('record').hidden=!lib.live;
@@ -560,6 +565,7 @@ async function load({angle,first=false,same=false,listAdvance=false}={}){
     $('evidence').textContent=[[take.spec.revision,take.comparison?.spec.revision].filter(Boolean).map(r=>r.slice(0,8)).join(' → '),cadence,take.spec.size?.join(' × ')].filter(Boolean).join(' · ');
     reviewList($('reviewPrompts'));
     ready(true);
+    seen=entry;
     inspect();
     if(first&&params.get('clean')==='1')showClean(true);
     if(first&&params.get('inline')==='1')tools.setInline(true);
@@ -696,9 +702,9 @@ async function boot(){
     $('round').value=phaseOf(t);
     takeMenu(t.name);
     mode=undefined;
-    load({angle:t.angle??Object.keys(t.angles)[0]});
+    load();
   });
-  $('round').onchange=()=>{takeMenu();mode=undefined;load({angle:entries()[0].angle})};
+  $('round').onchange=()=>{takeMenu();mode=undefined;load()};
   $('take').onchange=()=>load();
   $('locate').onclick=locate;
   $('cam').onchange=()=>load({same:true});

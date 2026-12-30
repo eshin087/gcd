@@ -32,8 +32,8 @@ export async function captureExport(take,selection,include=false,{signal,progres
     const item={...report,spec:{...layer.spec,build:after?'Astra':'Game'},query:layer.query,digest:layer.digest};
     if(!corrected)return item;
     item.frames=data.frames.map(row=>{
-      const {comparison,...out}=row;
-      if(after)out.observations=comparison;
+      const {comparison,comparedView,...out}=row;
+      if(after){out.observations=comparison;out.view=viewOf(row,true)}
       for(const k of ['player','boss']){
         const {skin,...p}=row[k];
         if(after&&skin){
@@ -142,12 +142,15 @@ function shoulderDial(deg,prior,color,left,low){
     '<text y="64" font-size="16" fill="'+color+'" stroke="#060f19" stroke-width="4" paint-order="stroke">'+deg.toFixed(1)+'°</text></g></g>';
 }
 
+// Both films share one camera. Only a hand camera can ride on each recording's own hand (pair.js).
+export const viewOf=(f,after)=>after&&f.comparedView||f.view;
+
 // A single crop for both panes. Whenever possible keep both landmarks
 // inside the viewport, even on a frame with a large correction.
 export function placement(f,actor,joint,angle) {
   const pose=f[actor];
   const a=project(landmark(pose,joint),f.view);
-  const b=pose.skin&&project(landmark(pose.skin,joint),f.view);
+  const b=pose.skin&&project(landmark(pose.skin,joint),viewOf(f,true));
   const hip=project(pose.points.pelvis,f.view);
   // Hand cameras already track the selected wrist. The hip can be several
   // screens away and would drag the fingers to the edge on each turn.
@@ -177,7 +180,7 @@ export function canTrace(key){
 
 export function jointTrace(take,index,actor,key,after=false,offset=0){
   if(!canTrace(key))return '';
-  const row=take.frames[index],view=row.view;
+  const row=take.frames[index],view=viewOf(row,after);
   const count=row.displayDt!=null?take.frames.length:Math.floor(take.fps*.2),tint=after?cyan:orange;
   function half(dir){
     const pts=[];
@@ -211,10 +214,12 @@ export function drawSplit(root,take,index,actor,joint,shown) {
   const height=/^knee[LR]$/.test(joint)&&take.query?.stage==='lab'&&take.comparison?.query?.stage==='lab';
   const title=height?joint.at(-1)+' knee height':joint==='contact'?pose.contact.label:markers[joint]??'Landmark';
   const {a,b,hand,offset}=placement(f,actor,joint,take.spec.angle);
-  const [anchorX,anchorY]=a??b??[0,0];
-  const left=anchorX-offset>240, low=anchorY<270;
   for (let i=0;i<2;i++) {
     const panel=root.children[i], point=i?b:a, color=i?cyan:orange;
+    // Two hands filmed by their own cameras share no place on the picture. Each pane goes by its own point.
+    const view=viewOf(f,i>0),apart=!!f.comparedView;
+    const [anchorX,anchorY]=(apart?point:a??b)??[0,0];
+    const left=anchorX-offset>240, low=anchorY<270;
     const [img,svg,caption,detail]=panel.children;
     img.src=(i?take.corrected:take.images)[index];
     img.style.left=(-offset/4.8)+'%';
@@ -225,18 +230,18 @@ export function drawSplit(root,take,index,actor,joint,shown) {
     const measured=i?pose.skin:pose;
     const cm=height&&point?measured.points[joint][1]*100:localCm(measured?.metrics,joint);
     let overlay=shown.pointer&&point ? pointerAt(point[0]-offset,point[1],title,color,joint,anchorX-offset,anchorY,cm,height) : '';
-    if(height&&shown.pointer&&point)overlay=kneeRuler(measured.points,joint,f.view,offset,point)+overlay;
+    if(height&&shown.pointer&&point)overlay=kneeRuler(measured.points,joint,view,offset,point)+overlay;
     if(shown.pointer && point && joint==='turn'){
       const body=i?pose.skin.points:pose.points;
-      const other=project(body.shoulderL,f.view);
+      const other=project(body.shoulderL,view);
       if(other)overlay='<path d="M'+(other[0]-offset)+' '+other[1]+' L'+(point[0]-offset)+' '+point[1]+'" stroke="'+color+'" stroke-width="2.5"/>'+
         ring(other[0]-offset,other[1],5,color)+overlay;
       overlay+=shoulderDial((i?pose.skin:pose).metrics.turn,i?pose.metrics.turn:null,color,!left,low);
     }
     if(shown.pointer && point && pose.points.head && joint==='lean') {
       const body=i?pose.skin.points:pose.points;
-      const base=project(body.pelvis,f.view);
-      const vertical=project([body.pelvis[0],body.head[1],body.pelvis[2]],f.view);
+      const base=project(body.pelvis,view);
+      const vertical=project([body.pelvis[0],body.head[1],body.pelvis[2]],view);
       if(base && vertical) {
         const start='M'+(base[0]-offset)+' '+base[1]+' L';
         overlay='<path d="'+start+(vertical[0]-offset)+' '+vertical[1]+'" stroke="#fff" stroke-opacity=".75" stroke-dasharray="4 5" stroke-width="1.5"/>'+
@@ -248,14 +253,14 @@ export function drawSplit(root,take,index,actor,joint,shown) {
       const bending=/^(bend|flex|pole|elbow|knee)/.test(joint);
       const side=/[LR]$/.test(joint)?joint.at(-1):['twist','cuff','cuffGap'].includes(joint)?'R':'L';
       const links=/^(compression|bend|ankle|knee|boot)/.test(joint)?['hip'+side,'knee'+side,'ankle'+side]:['shoulder'+side,'elbow'+side,'palm'+side];
-      const arc=links.map(key=>project(body[key],f.view));
+      const arc=links.map(key=>project(body[key],view));
       if(arc.every(Boolean)){
         const dots=bending?[arc[0],arc[2]]:[arc[1]];
         overlay='<polyline points="'+arc.map(([x,y])=>(x-offset)+','+y).join(' ')+'" stroke="'+color+'" fill="none" stroke-width="2.5"/>'+
           dots.map(([x,y])=>ring(x-offset,y,5,color)).join('')+overlay;
       }
     }
-    if(i && shown.pointer && a && b && Math.hypot(a[0]-b[0],a[1]-b[1])>=4){
+    if(i && !apart && shown.pointer && a && b && Math.hypot(a[0]-b[0],a[1]-b[1])>=4){
       // Same projected location as the left pane. The inset retains it too.
       overlay='<circle cx="'+(a[0]-offset)+'" cy="'+a[1]+'" r="10" fill="none" stroke="'+orange+'" stroke-width="2" stroke-dasharray="4 3"/>'+overlay;
     }
@@ -270,7 +275,7 @@ export function drawSplit(root,take,index,actor,joint,shown) {
     if(!detail.hidden) {
       // Center one common 4× crop between the two poses. Both circles
       // stay in frame through the crouch and the return to standing.
-      const [ax,ay]=a??point, [bx,by]=b??point;
+      const [ax,ay]=apart?point:a??point, [bx,by]=apart?point:b??point;
       const x=limit((ax+bx)/2,point[0]-18,point[0]+18);
       const y=limit((ay+by)/2,point[1]-9,point[1]+9);
       const [crop,dot]=detail.children;

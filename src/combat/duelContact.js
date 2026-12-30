@@ -6,6 +6,7 @@ import { contactOn } from './contact.js';
 import { ContactPose } from './contactPose.js';
 import { impactK } from './impact.js';
 import { DEFENSE } from './rules.js';
+import { refined } from '../entities/player/refine.js';
 
 const { smoothstep } = THREE.MathUtils;
 const copy = v => v && { x: v.x, y: v.y, z: v.z };
@@ -34,6 +35,7 @@ export class DuelContact {
     this.lift = 0;
     this.pending = null;
     this.axis = new THREE.Vector3();
+    this.facing = new THREE.Matrix4();
     this.up = new THREE.Vector3(0, 1, 0);
     this.heroEdge = new THREE.Vector3();
     this.foeEdge = new THREE.Vector3();
@@ -84,7 +86,7 @@ export class DuelContact {
     draw(point.x, point.y, point.z, o);
   }
 
-  approach(g, p, d) {
+  approach(g, p, d, staged = false) {
     const previous = this.active ? this.lift : 0;
     this.lift = 0;
     this.active = false;
@@ -92,13 +94,21 @@ export class DuelContact {
     // sleeves. No crossing or spark before the game awards one.
     if (d.mode !== 'act' || !(p.state === 'block' || (p.state === 'idle' && p.time - p.rmb.parryT <= DEFENSE.parryWindow)) ||
       p.position.distanceToSquared(d.position) > 9 || !this.accepts(d)) return;
+    if (staged) this.approaching(g, p, d, previous);
+    else this.stage(false, () => this.approaching(g, p, d, previous));
+  }
+
+  approaching(g, p, d, previous) {
     const { hero, foe } = this.pose;
+    hero.level = '';
     this.pose.read(p, d);
     // An incoming thrust on a raised guard can otherwise turn
     // overhead in one frame. Ease up over the last few frames of
     // the wind-up, only for a real close approach along the centre.
     const act = d.brain.act;
-    const dir = foe.to.subVectors(foe.end, foe.start).transformDirection(hero.inverse);
+    // (`?heroStance=`: along the way he faces: a guard with his shoulder at the foe has its chest turned from him)
+    const ahead = refined('heroStance') !== 'a' ? hero.inverse : this.facing.copy(p.rig.root.matrixWorld).invert();
+    const dir = foe.to.subVectors(foe.end, foe.start).transformDirection(ahead);
     if (act && !foe.pair && dir.z < -0.94 && p.time - p.rmb.parryT <= DEFENSE.parryWindow) {
       for (const beat of act.beats) {
         if (beat.done || beat.feint || !beat.def?.zone || beat.def.cast || beat.def.projectile) continue;
@@ -121,6 +131,20 @@ export class DuelContact {
     this.weight = 1;
   }
 
+  // `?cleanJoin=a` (player/refine.js): the blades cross on the figure that will be drawn. Before, a crossing was solved on
+  // the simulated pose and shown on it, and a cut the boss warded or traded turned back into the old clip for its length.
+  // `arriving` (a parry): his sword may still be on its way there for two or three frames of the freeze. That contact is
+  // found on the pose he arrives at, and what it turns comes on with him.
+  stage(arriving, solve) {
+    const view = this.game.heroMotion;
+    const staged = view?.stage?.(arriving) === true;
+    try {
+      return solve();
+    } finally {
+      if (staged) view.unstage();
+    }
+  }
+
   // Run after both actors and before the particle and light pools advance.
   step() {
     const g = this.game, p = g.player, d = g.dragon;
@@ -136,6 +160,10 @@ export class DuelContact {
     const dt = this.fresh || paused ? 0 : g.realDt;
     this.fresh = false;
     this.age += dt;
+    this.stage(this.kind === 'parry', () => this.crossing(g, p, d, dt));
+  }
+
+  crossing(g, p, d, dt) {
     const pose = this.pose;
     if (this.kind === 'hurt' || this.kind === 'strike') {
       if (this.age >= 0.146) { this.active = false; return; }
@@ -148,6 +176,7 @@ export class DuelContact {
       return;
     }
 
+    pose.hero.level = g.heroMotion?.level || ''; // (`?thrust=a`: turned aside, not up)
     const first = this.release < 0;
     if (p.state === 'flurry' && this.high && !this.pending) {
       // The answer owns the hero immediately. Give the opponent a
@@ -167,7 +196,7 @@ export class DuelContact {
       this.weight = 1 - smoothstep(this.age - this.release, 0, 0.083);
       if (this.weight <= 0) {
         this.active = false;
-        return this.approach(g, p, d);
+        return this.approach(g, p, d, true);
       }
       pose.read(p, d, false);
       if (p.state === 'flurry') {
@@ -180,14 +209,19 @@ export class DuelContact {
     } else {
       const gap = pose.solve(p, d, !!this.pending, this.kind, this.high);
       this.active = gap <= 0.065;
-      this.weight = this.active ? 1 : 0;
+      this.weight = this.active ? (this.kind === 'parry' ? (g.heroMotion?.arrived ?? 1) : 1) : 0;
     }
     if (this.pending) this.flush(this.active);
   }
 
+  /** How much of the correction is drawn now. */
+  get share() {
+    return this.recovering ? 1 : this.weight;
+  }
+
   render(pipeline) {
     try {
-      this.pose.apply(this.recovering ? 1 : this.weight);
+      this.pose.apply(this.share, this.game.heroMotion?.crosses === true);
       pipeline.render();
     } finally {
       this.pose.restore();

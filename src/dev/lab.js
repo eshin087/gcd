@@ -58,6 +58,7 @@ import { IDLES_IDS, IDLES_NAMES, idlesMode, setIdles, EASE_RESTS, FIGHT_RESTS, E
 import { GUARD_IDS, GUARD_NAMES, guardMode, setGuard, HOLD_IDS, HOLD_NAMES, holdMode, setHold } from '../entities/player/refStance.js';
 import { GUARD_FEET_IDS, GUARD_FEET_NAMES, guardFeetMode, setGuardFeet, ROLL_RISE_IDS, ROLL_RISE_NAMES, rollRiseMode, setRollRise, ROLL_KNEE_IDS, ROLL_KNEE_NAMES, rollKneeMode, setRollKnee, ROLL_TURN_IDS, ROLL_TURN_NAMES, rollTurnMode, setRollTurn } from '../entities/player/settle.js';
 import { ROLL_RUN_IDS, ROLL_RUN_NAMES, rollRunMode, setRollRun } from '../entities/player/rollRun.js';
+import { REFINE_IDS, REFINE_NAMES, refined } from '../entities/player/refine.js';
 import { PARRY_MOVE_IDS, PARRY_MOVE_NAMES, parryMove, setParryMove } from '../entities/player/parryMove.js';
 import { PARRY_WEIGHT_IDS, PARRY_WEIGHT_NAMES, parryWeightMode, setParryWeight } from '../combat/parryWeight.js';
 import { CLASH_IDS, clashMode, setClashMode } from '../combat/clashDance.js';
@@ -970,6 +971,7 @@ export class Lab {
     }
     if (typeof want.answer === 'string' && want.answer) T.moveAnswer = want.answer;
     T.loop = want.loop;
+    T.lock = want.lock;
     if (want.speed !== 1) this.setTimeScale(want.speed);
     T.run(sit);
     this.trainingPanel.watching = true; // the banner tells the watcher how to open the menu
@@ -1680,6 +1682,22 @@ export class Lab {
     this.ui.rollTurnBtns = settleRow('rTurn', "the end of the roll's turn: a eased, it slows into upright (the default), b carried, he rolls on a little past upright over the kneel and settles back, 0 it stops dead (before) (?rollTurn=)", ROLL_TURN_IDS, ROLL_TURN_NAMES, 'rollTurn', setRollTurn);
     // the roll's hand-over to the run (player/rollRun.js, ADR-roll-run; ?rollRun=)
     this.ui.rollRunBtns = settleRow('rRun', "the roll into a run, the stick held: b from the end of the turn, the kneel skipped (the default), a the run blends in over the kneel, 0 the kneel then the run after the lock (before) (?rollRun=)", ROLL_RUN_IDS, ROLL_RUN_NAMES, 'rollRun', setRollRun);
+    // the refinement pass (player/refine.js, ADR-hero-refine): each press goes on to a switch's next option (off, a, b, c ...). A
+    // reload: the cloak and the locked run are built with him
+    const rfr = el('div', 'lab-row', null, body);
+    el('span', 'lab-lbl', 'refine', rfr).title = "the hero's refinement pass, each part off or at one of its options (a the first round's, and on from there): the stance and guard, the run with a foe locked on, the cloak as cloth, the level thrusts, the clean joins (reloads; ?refine=e turns the fifth round on, ?refine=d the fourth, ?refine=c the third, ?refine=b the second, ?refine=a the first)";
+    const rfg = el('div', 'lab-grid', null, rfr);
+    rfg.style.flex = '1';
+    for (const [name, [label, tip]] of Object.entries(REFINE_NAMES)) {
+      const at = refined(name), ids = ['0', ...REFINE_IDS[name]], next = ids[(ids.indexOf(at) + 1) % ids.length];
+      const b = button(rfg, at === '0' ? label : `${label} ${at}`, () => {
+        const u = new URL(globalThis.location.href);
+        u.searchParams.set(name, next);
+        globalThis.location.assign(u.toString());
+      });
+      b.title = `at ${at}; ?${name}=${next} (reloads): ${tip}`;
+      setClass(b, 'on', at !== '0');
+    }
     // the hero's parry motion (player/parryMove.js; ?parryMove=): the beat (b, the owner's pick, the default), the small knock (a) or the parry before (old)
     const pmr = el('div', 'lab-row', null, body);
     el('span', 'lab-lbl', 'parry', pmr).title = "the hero's parry motion: b (the default: met in front, a step in and a wide beat down and away), a (met in front, a small knock up and out to its side) or old (the parry before: met beside him, rocks back)";
