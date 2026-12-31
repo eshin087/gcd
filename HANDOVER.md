@@ -35,6 +35,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   before calling it done: "make it subtle" shipped an invisible grass cut once; "make it seen" overshot into
   big bright strokes the next.
 
+- **[owner, 2026-12-30] The version number is automatic** (ADR-auto-version). No one types it: each change file says
+  `bump: patch | minor | major`, Deploy live tags the release. `package.json` and `GAME_VERSION` read `0.0.0-dev`
+  on purpose; do not "fix" them. 1.0 (`bump: major`) is the owner's word. Guarded by `tests/versioncheck.mjs`.
+
 ## Combat and fairness
 
 - **[owner, 2026-12-13] All boss rewards are paused** (ADR-rewards-paused). Keep One Breath and The Long Second unavailable to the hero, including in practice. Preserve existing saves and the bosses’ own moves. Wait for the owner to reopen the system.

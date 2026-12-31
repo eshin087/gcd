@@ -3358,9 +3358,9 @@ showTitle() / hideTitle();  showPause(bool);  toggleHelp()
 // the pause menu (ui/screens.js PauseMenu): RESUME · QUALITY · SOUND · CONTROLS · FULLSCREEN /
 // PAD POSITION / PAD SIZE (touch) · WHAT'S NEW · QUIT TO TITLE (pressed twice within 3 s → flow.quitToTitle())
 ```
-**WHAT'S NEW** (ADR-116): `ui/changelog.js` exports `GAME_VERSION` (= package.json `version`),
+**WHAT'S NEW** (ADR-116): `ui/changelog.js` exports `GAME_VERSION` (worked out, below),
 `RELEASES` (newest first: `{ version | null, label?, date?, summary, entries: [{ date, title, notes:
-[string] }] }`; `version: null` is the LATEST release, the work since the last version) and
+[string] }] }`; `version: null` is LATEST, the changes merged since the last release) and
 `entryId(entry)` (`date|title`). `ui/changelogPanel.js` `ChangelogPanel` (`hud.newsUi`): `open()`,
 `close()` (marks every entry read), `toggle()`, `on`, `unseenCount()`, `onChange(fn)` (after a read),
 `markAllSeen()`, `scroll(px)`. Read ids live in localStorage `gcd.whatsnew.seen`; with none, only the
@@ -3369,12 +3369,17 @@ while it is open `flow._title` does not start the game and the gamepad drives on
 D-pad scroll). Badges: the title button's `.ab-news-badge` ("N NEW") and the pause item's value
 ("N NEW ›"). New entries are not written in `changelog.js` (ADR-history-fragments): each is the
 `## What's new` list of a file in `changes/`, which `changelog.js` imports as `./whatsNew.gen.js` (a
-dynamic import, top-level await; none headless) and puts first in LATEST (made if a release left none).
+dynamic import, top-level await; none headless). It holds `VERSION` and `GROUPS` (newest first: `{ version |
+null, date?, entries }`), the changes by the release they came in; the entries written in `changelog.js` close
+the oldest group. **The version** (ADR-auto-version, `scripts/version.mjs` `versionInfo`): the newest release
+tag behind HEAD plus the biggest `bump:` of the change files after it, `0.6.0-dev.7` while changes wait,
+`0.5.0` on a release, `0.0.0-dev` headless or with no tags. On `live` it comes from `release.json`
+(`{ version, commit, releases: [{ version, date, files }] }`), which `scripts/release.mjs` adds there.
 That module is no file: `scripts/serve.mjs` answers `/src/ui/whatsNew.gen.js` from `scripts/history.mjs`
 `whatsNewModule()` on each request, and `scripts/build.mjs` bundles it through an esbuild plugin.
 `tests/changelogcheck.mjs` (in `npm test`) checks every CHANGELOG.md → [Unreleased] headline has a LATEST
-entry with the same title, the entries' form (the written ones and `changes/`), the version, and the
-history files (`scripts/history.mjs` `checkHistory`).
+entry with the same title, the entries' form (the written ones and `changes/`, its `bump:`), and the
+history files (`scripts/history.mjs` `checkHistory`); `tests/versioncheck.mjs` the version and a release.
 **Touch layout:** the touch controls add `.ab-touch` to the HUD root (`.ab-root`). Elements with
 `kb-only` are hidden then, `tp-only` ones only show then (title "PRESS ANY KEY" ↔ "TAP TO BEGIN",
 the keyboard ↔ touch control lists in the title and pause menu, the pause menu's FULLSCREEN item

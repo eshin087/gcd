@@ -194,6 +194,7 @@ const TASKS = [
   ['changedcheck', ['tests/changedcheck.mjs', '.'], {}, 1],
   ['servecheck', ['tests/servecheck.mjs', '.'], {}, 1],
   ['gatecheck', ['tests/gatecheck.mjs', '.'], {}, 1],
+  ['versioncheck', ['tests/versioncheck.mjs', '.'], {}, 1],
   ['movecheck', ['tests/movecheck.mjs', '.'], {}, 1],
   ['motioncheck', ['tests/motioncheck.mjs', '.'], {}, 1],
   ['bosslabcheck', ['tests/bosslabcheck.mjs', '.'], {}, 1],
