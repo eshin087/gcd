@@ -7,6 +7,7 @@
 //   seg     a line of them a -> b, held for this frame only (a crack, a bolt)
 // Drawn once a frame between `begin(dt)` and `end()` (ink.js Pen). Noise from the pen's own stream, never Math.random.
 import { LetterBatch } from '../../world/life/letterBatch.js';
+import { HOT, own } from './tone.js';
 
 /** Glyphs this module prints (tests/glyphcheck.mjs reads every *_GLYPHS list). */
 export const SHOTCUT_GLYPHS = ['-', '/', '\\', '|', "'", '.'];
@@ -18,7 +19,7 @@ const MAX = 1100, HELD = 700, F = 18;
 /** Colour by life: stops [t, r, g, b], linear, at most 0.55 a channel (nothing blooms). */
 export const RAMP = { gold: 0, fire: 1, white: 2, green: 3, dust: 4, steel: 5, red: 6 };
 const RAMPS = [
-  [[0, 0.55, 0.5, 0.24], [0.25, 0.55, 0.38, 0.07], [0.65, 0.4, 0.2, 0.02], [1, 0.14, 0.05, 0.005]],
+  [[0, 0.55, 0.5, 0.24], [0.25, 0.55, 0.38, 0.07], [0.65, 0.4, 0.2, 0.02], [1, 0.14, 0.05, 0.005]].map((c, i) => own(c, HOT - i, 1)), // (his)
   [[0, 0.55, 0.4, 0.14], [0.25, 0.55, 0.23, 0.035], [0.65, 0.34, 0.07, 0.012], [1, 0.13, 0.02, 0.005]],
   [[0, 0.55, 0.55, 0.53], [0.4, 0.42, 0.47, 0.5], [1, 0.1, 0.13, 0.17]],
   [[0, 0.42, 0.55, 0.43], [0.22, 0.14, 0.55, 0.2], [0.65, 0.04, 0.36, 0.09], [1, 0.01, 0.12, 0.03]],

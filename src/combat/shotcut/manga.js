@@ -18,10 +18,12 @@
 import { CARRY, CHIP, EDGE, FLAME, IVORY, SHINE } from '../cinematic/strokes.js';
 import { TAU, clamp01, hash } from './ink.js';
 import { RAMP } from './letters.js';
+import { BODY, HEART, INK, LOW, own } from './tone.js';
 
-const GOLD = 2, JADE = 3, CODE = 5;
+const JADE = 3, CODE = 5;
 export const INKS = Object.freeze({
-  gold: { body: GOLD, core: IVORY, hot: [3.0, 2.7, 1.9], fine: [1.5, 1.4, 1.05], rim: [1.35, 0.85, 0.2], veil: [2.6, 1.5, 0.35], light: [1.0, 0.74, 0.34], ramp: RAMP.gold },
+  // (his: gold, or whatever fire is this boss's own)
+  gold: { get body() { return INK.body; }, core: IVORY, hot: own([3.0, 2.7, 1.9], HEART), fine: own([1.5, 1.4, 1.05], HEART), rim: own([1.35, 0.85, 0.2], LOW), veil: own([2.6, 1.5, 0.35], BODY), light: own([1.0, 0.74, 0.34], BODY), ramp: RAMP.gold },
   green: { body: JADE, core: CODE, hot: [1.9, 3.0, 2.2], fine: [0.85, 1.5, 1.0], rim: [0.2, 1.35, 0.4], veil: [0.1, 1.5, 0.3], light: [0.13, 0.55, 0.2], ramp: RAMP.green },
 });
 const TWOS = 12; // drawings a second

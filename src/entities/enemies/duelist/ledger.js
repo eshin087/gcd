@@ -208,7 +208,7 @@ export class CueLedger {
     const C = d.T.crescent;
     if (fx?.crescents && C) {
       for (const c of fx.crescents) {
-        if (!c.alive || c.done || c.flashed >= 0) continue;
+        if (!c.alive || c.done || c.sent || c.flashed >= 0) continue;
         const speed = c.speed ?? C.speed, half = c.half ?? 1.0, reach = (c.radius ?? C.radius) + pr;
         const rx = p.x - c.x, rz = p.z - c.z, along = rx * c.dx + rz * c.dz, across = Math.abs(-rx * c.dz + rz * c.dx);
         if (across < half && along > reach && speed > 0) this._pred(now + (along - reach) / speed, c.tell, c.attack, true);
@@ -217,7 +217,7 @@ export class CueLedger {
     // the Lord's thrown blade and torn stones
     if (fx?.shots) {
       for (const s of fx.shots) {
-        if (!s.alive || s.done || s.flashed >= 0) continue;
+        if (!s.alive || s.done || s.sent || s.flashed >= 0) continue;
         const reach = (s.radius ?? 0.8) + pr;
         if (s.phase === 'hang') {
           const sp = s.speed || 1, dist = Math.hypot(p.x - s.x, p.z - s.z);

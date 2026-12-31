@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HeldBeam } from '../../../combat/shotcut/held.js';
 import { TELL, RESULT } from '../../../combat/rules.js';
 import { TUNE as HERO_TUNE } from '../../player/player.js';
 
@@ -57,6 +58,14 @@ export class WjSpells {
     this.d = d;
     this.game = d.game;
     this.rec = null; // the live spell of the move in hand: { kind, act, beat, ... }
+    // the Null on the hero's blade (combat/shotcut/held.js): out of his two fingers
+    this.held = new HeldBeam(d, {
+      palm: (o) => {
+        o.x = d.position.x + Math.sin(d.yaw) * 0.8;
+        o.y = 1.35;
+        o.z = d.position.z + Math.cos(d.yaw) * 0.8;
+      },
+    });
     this.lit = null; // a Null's line while it is lit (outlives its beat's windup; ends on its own)
     this.after = null; // a Null's strip swept again for a while: { ax, az, bx, bz, half, t, next, src }
     this.yank = null; // the Yank's pull in progress
@@ -103,7 +112,7 @@ export class WjSpells {
 
   /** A spell is still alive on the floor (a knot, a point, a lit line, a pull). */
   get busy() {
-    return !!(this.rec?.live || this.lit || this.yank);
+    return !!(this.rec?.live || this.lit || this.yank || this.held.on);
   }
 
   _cancel() {
@@ -199,6 +208,7 @@ export class WjSpells {
       const R = this.rec;
       if (R && (d.brain?.act !== R.act || d.mode !== 'act' || R.beat.feint)) this._cancel();
       if (this.yank) this._yankStep(dt);
+      if (this.held.on && this.held.frame()) d.fx?._violet?.(0.4);
       if (this.lit) this._litStep(dt);
       if (this.after) this._afterStep(dt);
     } catch (err) {
@@ -604,7 +614,10 @@ export class WjSpells {
     const e = k * k * (3 - 2 * k);
     P.x = R.hx + (R.x - R.hx) * e;
     P.z = R.hz + (R.z - R.hz) * e;
-    P.y = R.hy + (0.9 - R.hy) * e + Math.sin(Math.PI * k) * 0.8;
+    P.y = R.hy + (0.9 - R.hy) * e + Math.sin(Math.PI * k) * 0.8 + (R.ly ?? 0);
+    R.px = P.x; // (where it is, for the blade: combat/shotcut)
+    R.py = P.y;
+    R.pz = P.z;
     P.k = 0.6 + 0.4 * k;
     d.fx?.castPoint?.(P, dt);
     d.fx?.castMark?.(R.x, R.z, T.r, k);
@@ -614,6 +627,10 @@ export class WjSpells {
   _burst(b, a) {
     const d = this.d, R = this.rec, palm = b.def.wjCast === 'palm';
     if (!R || R.beat !== b) return;
+    if (R.out) {
+      this.rec = null; // (the sword has had it: there is nothing left to burst)
+      return;
+    }
     const T = palm ? this.T.palm : this.T.cast;
     let x = R.x, z = R.z;
     if (palm) {
@@ -770,13 +787,20 @@ export class WjSpells {
     }
     const seg = this._segAt(this._seg, L, L.ang, T);
     seg.y = 1.0;
-    d.fx?.nullBeam?.(seg, k);
     // the hero in it at the instant: one hit (the heaviest of the fight), thrown along it
     const p = this._hero();
+    this.held.waits = false;
     if (p && !L.hit && !L.noHero && L.t <= T.contact + 1e-6) {
       const dx = Math.sin(L.ang), dz = Math.cos(L.ang), q = p.position;
       const ox = q.x - L.ox, oz = q.z - L.oz, along = ox * dx + oz * dz, across = -ox * dz + oz * dx;
       if (along >= 0.3 && along <= T.len + (p.radius ?? 0.45) && Math.abs(across) <= T.w / 2 + (p.radius ?? 0.45)) {
+        const on = this.held.asks(p, { big: true, w: T.w, damage: T.damage, kb: T.knockback, beat: L.beat });
+        if (on === 1) L.t -= dt; // (its head waits on his swing)
+        else if (on) this.lit = null;
+        if (on) {
+          d.fx?._violet?.(0.4);
+          return;
+        }
         // (thrown along the line: the blow comes from behind him on it, a hair off its middle)
         const sx = L.ox + dx * (along - 2) + -dz * across * 0.2, sz = L.oz + dz * (along - 2) + dx * across * 0.2;
         const r = this._strike(L.beat, L.act, L.last ? 'lastNull' : 'null', T.damage, T.knockback, sx, sz);
@@ -786,6 +810,7 @@ export class WjSpells {
         }
       }
     }
+    d.fx?.nullBeam?.(seg, k);
     if (L.t >= T.beam) {
       d.fx?.nullEnd?.(seg);
       this._trench(L);

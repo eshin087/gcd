@@ -2042,7 +2042,7 @@ export class DuelFx {
     const c = this.crescents.find((p) => !p.alive);
     if (!c) return null;
     const l = Math.hypot(dx, dz) || 1;
-    Object.assign(c, { alive: true, x, z, dx: dx / l, dz: dz / l, age: 0, flashed: -1, done: false, speed: undefined, radius: undefined, half: undefined, life: undefined, style: undefined, mk: 0, tell: o.tell ?? TELL.NORMAL, damage: o.damage ?? 14, kb: o.knockback ?? 0.8, attack: o.attack ?? 'ashCrescent' });
+    Object.assign(c, { alive: true, x, z, dx: dx / l, dz: dz / l, age: 0, flashed: -1, done: false, sent: false, speed: undefined, radius: undefined, half: undefined, life: undefined, style: undefined, mk: 0, tell: o.tell ?? TELL.NORMAL, damage: o.damage ?? 14, kb: o.knockback ?? 0.8, attack: o.attack ?? 'ashCrescent' });
     return c;
   }
 
@@ -2118,6 +2118,7 @@ export class DuelFx {
         }
       }
       this._drawCrescent(c, d.phase >= 2);
+      if (c.sent) continue; // (the sword has struck it back at him: combat/shotcut)
       const pp = p?.position;
       if (!pp || c.done || p.alive === false) continue;
       // along / across the crescent's path

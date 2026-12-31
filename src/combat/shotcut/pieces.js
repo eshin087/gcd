@@ -20,12 +20,16 @@ import { TELL_STYLE } from '../rules.js';
 import { BULLET } from '../../entities/dragon/bullets.js';
 import { drawBullet } from '../../entities/dragon/bulletFx.js';
 import { GROUND_Y } from '../../entities/enemies/duelist/fx.js';
+import { RAMP } from './letters.js';
+import { LOOK } from './looks.js';
+import { BODY, HEART, LOW, own } from './tone.js';
 import { Dice, K_FIRE, K_RED, K_SMOKE, K_STEEL, K_VOID, clamp01, fin, hash } from './ink.js';
 
 const MAX = 96;
-const GOLD = [1.7, 1.25, 0.4], GOLD_END = [0.4, 0.2, 0.03], EMBER = [1.9, 0.85, 0.2], EMBER_END = [0.35, 0.05, 0.01];
+const GOLD = own([1.7, 1.25, 0.4], BODY), GOLD_END = own([0.4, 0.2, 0.03], LOW), EMBER = [1.9, 0.85, 0.2], EMBER_END = [0.35, 0.05, 0.01];
 const L_FIRE = [1.0, 0.45, 0.14];
-const WHITE_GOLD = [3.5, 3.0, 1.75], GOLD_GLOW = [1.35, 0.85, 0.12];
+const GREY = [0.62, 0.64, 0.68], GREY_END = [0.12, 0.12, 0.13];
+const WHITE_GOLD = own([3.5, 3.0, 1.75], HEART), GOLD_GLOW = own([1.35, 0.85, 0.12], LOW);
 const GLYPHS = "+*'.", FEW = ".'";
 const SLIP = 0.17; // m x its size each half slips along the cut, one each way
 const SLOW = 0.09; // s it takes from the blade's drag back to the shot's own speed, from `DRAG` x of it
@@ -35,16 +39,6 @@ const LEFT = 0.66; // x its size: what a half has burned down to by the time it 
 const TRAILS = 1.5; // m a half has flown when its fire trails along its own way, no longer back up the shot's
 const LYING = 14; // so many bits burn on the grass at once: another one down puts the oldest out
 const BARE = 1.7; // m round him where nothing stays burning: he is dark, he has to be seen
-
-// how each kind is made: `r` m its half's radius, `body` / `heart` the heat of its fire and of its white middle,
-// `gobs` how many burning bits a cut throws, `burst` x its landing
-const LOOK = {
-  blast: { fire: K_VOID, r: 0.62, body: 0.92, heart: 1.2, gobs: 0, burst: 0.95 },
-  disc: { fire: K_VOID, r: 0.85, body: 0.9, heart: 1.2, gobs: 0, burst: 0.95 },
-  ember: { fire: K_FIRE, r: 0.5, body: 0.9, heart: 0, gobs: 4, burst: 0.6 },
-  redOrb: { fire: K_RED, r: 0.66, body: 0, heart: 0, gobs: 0, burst: 0.85 }, // (letters, as in flight: `_orb`)
-  fireball: { fire: K_FIRE, r: 0.6, body: 0.74, heart: 0, gobs: 5, burst: 1.3 }, // (as large as it is seen in flight)
-};
 
 export class Pieces {
   constructor(sc) {
@@ -149,7 +143,7 @@ export class Pieces {
    * has cut another before it.
    */
   split(x, y, z, h, w, hx, hz, size = 1, more = false, bare = false) {
-    const L = LOOK[h.kind] ?? LOOK.blast, P = this.dice, S = size * fin(h.size, 1), A = this.pen.axes(), phi = w.phi;
+    const L = LOOK[h.kind] ?? LOOK.blast, fire = this.sc.fx.ownKind(h.kind), P = this.dice, S = size * fin(h.size, 1), A = this.pen.axes(), phi = w.phi;
     P.stir(this.sc.time);
     // the picture's right on the ground, turned to run square to the shot's way: which side is which
     const sx = -h.dz, sz = h.dx, right = sx * A.rx + sz * A.rz >= 0 ? 1 : -1;
@@ -166,7 +160,7 @@ export class Pieces {
       const p = this._next(), hi = s > 0, own = goes(s), way = s === over ? -own : own, one = s === first;
       // (the two of them open nearly alike: one that swings out further is seen as the bigger half)
       const th = over ? by + (s === over ? 0 : P.rand(0.3, 0.55)) : Math.min(1.12, Math.max(0.42, need(way)) + (one ? P.rand(0, 0.08) : P.rand(0.02, 0.12))), c = Math.cos(th), n = Math.sin(th) * way;
-      p.type = h.kind === 'disc' ? 'arc' : 'half';
+      p.type = L.shape;
       p.kind = h.kind;
       p.attack = h.ref?.attack ?? '';
       p.form = fin(h.ref?.form, 1);
@@ -175,7 +169,7 @@ export class Pieces {
       p.shed = 0;
       p.more = more;
       p.bare = bare;
-      p.fire = L.fire;
+      p.fire = fire;
       p.size = S;
       p.r = L.r * S;
       p.body = L.body;
@@ -220,9 +214,20 @@ export class Pieces {
         p.life = 2;
       }
     }
+    if (L.shape === 'lump') this._grit(x, y, z, h.dx, h.dz, v, w, S, more);
     if (!L.gobs) return;
     this.gobs(x, y, z, h.dx, h.dz, v, Math.round(L.gobs * Math.min(1.4, S) * (more ? 0.5 : 1)), S, phi);
     this.tear(x, y, z, h.dx, h.dz, v, phi, S, more);
+  }
+
+  /** Stone the edge goes through: grit off both faces of the cut and on past him, and dust. */
+  _grit(x, y, z, dx, dz, v, w, S, more) {
+    const P = this.pen, F = this.sc.fx;
+    for (let i = 0; i < (more ? 7 : 18) * S; i++) {
+      const s = i & 1 ? 1 : -1, sp = P.rand(1.5, 8), on = P.rand(0.1, 0.55) * v;
+      F.bit(x + P.rand(-0.2, 0.2), y + P.rand(-0.25, 0.25), z + P.rand(-0.2, 0.2), w.x * sp * s + dx * on - dz * s * 1.5, w.y * sp * s + P.rand(0.5, 3.4), w.z * sp * s + dz * on + dx * s * 1.5, P.rand(0.3, 0.75), i % 3 ? RAMP.dust : RAMP.steel, 1.6, -15, 2, 1);
+    }
+    for (let i = 0; i < 4; i++) P.blob(x + P.rand(-0.3, 0.3), y + P.rand(-0.2, 0.2), z + P.rand(-0.3, 0.3), dx * v * 0.2 + P.rand(-1.4, 1.4), P.rand(0.2, 0.9), dz * v * 0.2 + P.rand(-1.4, 1.4), P.rand(0.4, 0.8), 0.35 * S, 0.8 * S, 0.34, 0, K_SMOKE, 2.6, 0.4);
   }
 
   /** How this one ends, for both its halves: down behind him, or on out of the picture. By chance, never the same
@@ -377,6 +382,10 @@ export class Pieces {
     const o = this.whole, L = LOOK[o.kind] ?? LOOK.blast, P = this.pen, A = P.axes(), C = P.cam(o.x, o.y, o.z, 0.6), x = C.x, y = C.y, z = C.z;
     o.on = false;
     if (o.kind === 'blast' && this._his(o.x, o.y, o.z, o.dx, o.dz, o.size, o.speed, 0, o.age, o.sseed)) return;
+    if (L.shape === 'bow') {
+      for (let s = -1; s <= 1; s += 2) this._horn(o.kind, x, y, z, o.dx, o.dz, -o.dz * s, o.dx * s, o.r, 1, 0);
+      return;
+    }
     if (o.kind === 'redOrb') {
       this._orb(o.x, o.y, o.z, o.attack, o.sseed, o.age);
       return;
@@ -397,6 +406,7 @@ export class Pieces {
       P.half(x, y, z, o.r, A.rx, A.ry, A.rz, A.ux * s, A.uy * s, A.uz * s, L.body, L.fire, 0, o.seed);
       if (L.heart > 0) P.half(x, y, z, o.r * 0.4, A.rx, A.ry, A.rz, A.ux * s, A.uy * s, A.uz * s, L.heart, K_STEEL);
     }
+    if (L.shape === 'lump') return;
     // (and its tail)
     const N = P.side(o.dx, 0, o.dz), nx = N.x, ny = N.y, nz = N.z;
     for (let i = -3; i <= 3; i++) {
@@ -537,7 +547,8 @@ export class Pieces {
     // (with more of them in the air it goes down with less of a show: what is bright then is what still hurts)
     this.sc.fx.land(p.x, Math.max(0.12, p.y), p.z, p.dx, p.dz, Math.min(1.5, k) * (busy ? 0.6 : 1), p.fire, floor);
     if (p.fire === K_FIRE) this._flare(p, k);
-    else if (floor) W?.scorch?.burnCircle?.(p.x, p.z, 0.32 + 0.22 * k, 0.4, 0.8);
+    else if (p.type === 'lump') this._breaks(p, k);
+    else if (floor && p.fire !== K_STEEL) W?.scorch?.burnCircle?.(p.x, p.z, 0.32 + 0.22 * k, 0.4, 0.8);
     if (floor) {
       // (what stands about where it lands takes some of it. Its reach begins over the slabs, y - r: the floor's own stones stay
       //  where they are, or a fight's worth of halves would leave bare ground wherever they come down)
@@ -586,6 +597,8 @@ export class Pieces {
       p.seen += dt;
       if (p.type === 'gob') this._gob(p, dt);
       else if (p.type === 'arc') this._arc(p, dt);
+      else if (p.type === 'bow') this._bow(p, dt);
+      else if (p.type === 'lump') this._lump(p, dt);
       else this._half(p, dt);
       p.drawn = p.path;
     }
@@ -666,7 +679,7 @@ export class Pieces {
       this._sheds(p, V, ox, oy, oz, cool, dt);
       return;
     }
-    if (!fire) {
+    if (p.kind === 'blast') {
       // his own blast, by his own hand: only the half of it on this side of the cut
       const S = P._screen(P._s0, ox, oy, oz), c = this._clip;
       if (!S.ok) return;
@@ -717,7 +730,7 @@ export class Pieces {
   /** Heat falling out behind it along what it has flown since the last frame, and letters of it. */
   _shed(p, V, dt, size, fire, k = 1, ox = 0, oy = 0, oz = 0) {
     if (!(dt > 0) || !(p.path > p.drawn)) return;
-    const P = this.pen, step = Math.min(1.4, p.path - p.drawn), n = Math.min(6, 2 + Math.round(step * 5)), own = fire ? EMBER : GOLD, end = fire ? EMBER_END : GOLD_END;
+    const P = this.pen, step = Math.min(1.4, p.path - p.drawn), n = Math.min(6, 2 + Math.round(step * 5)), own = fire ? EMBER : p.fire === K_STEEL ? GREY : GOLD, end = fire ? EMBER_END : p.fire === K_STEEL ? GREY_END : GOLD_END;
     for (let i = 0; i < n; i++) {
       const b = p.r * 0.5 + step * ((i + P.r()) / n);
       P.blob(p.x + ox - V.x * b + P.rand(-0.1, 0.1), p.y + oy - V.y * b + P.rand(-0.1, 0.1), p.z + oz - V.z * b + P.rand(-0.1, 0.1), V.x * 1.4 + P.rand(-0.4, 0.4), P.rand(0, fire ? 1 : 0.5), V.z * 1.4 + P.rand(-0.4, 0.4), P.rand(0.14, 0.27), size, 0.18, 0.46 * k, 0, p.fire, 2, fire ? 1 : 0);
@@ -739,6 +752,62 @@ export class Pieces {
       if (i === 0 || i === 9) P.blob(x, y, z, 0, 0, 0, 0, 0.3, 0.3, 1.4 * w + 0.45 * cool, 1.4 * w + 0.45 * cool, w > 0.2 ? K_STEEL : K_VOID);
     }
     this._shed(p, V, dt, 0.36, false, cool);
+  }
+
+  /** One side of a blade of air, from the middle of it to its horn: bowed back from the way (dx, dz) it goes, out to the side (sx, sz), `R` m; `k` x its
+   *  heat, `w` 0..1 how white the end is that the steel left. The wall out of the Lord's palm is as tall as a man. */
+  _horn(kind, x, y, z, dx, dz, sx, sz, R, k, w) {
+    const P = this.pen, F = this.sc.fx.ownKind(kind), wall = kind === 'push', n = wall ? 3 : 1;
+    for (let j = 0; j < n; j++) {
+      const h = wall ? 0.5 * (j - 1) : 0;
+      for (let b = 0; b < 2; b++) {
+        let lx = 0, ly = 0, lz = 0, lh = 0;
+        for (let i = 0; i <= 6; i++) {
+          const u = i / 6, m = 0.62 * R * u * u + 0.34 * b, o = R * u * (b ? 0.72 : 1), q = (b ? 0.5 : 1) * (1.15 - 0.62 * u) * k + (b ? 0 : 0.9 * w * (1 - u) ** 3);
+          const qx = x + sx * o - dx * m, qy = Math.max(0.12, y + h + 0.1 * (1 - u)), qz = z + sz * o - dz * m;
+          if (i) P.ink(lx, ly, lz, qx, qy, qz, lh, q, b || F === K_STEEL ? F : i < 5 ? K_STEEL : F);
+          lx = qx;
+          ly = qy;
+          lz = qz;
+          lh = q;
+        }
+      }
+    }
+  }
+
+  /** Half of it, going on. */
+  _bow(p, dt) {
+    const V = this._way(p, (this._v ??= { x: 0, y: 0, z: 0 })), out = p.end === 'off' ? smoothstep(p.life - 0.25, p.life, p.age) : 0, cool = this._spent(p) * (1 - 0.9 * out), g = 0.07 + 0.1 * smoothstep(0, 0.085, p.seen), W = this.sc.fx.way(p.cx, p.cy, p.cz, p.alt), l = SLIP * p.size * p.side * smoothstep(0, 0.085, p.seen);
+    this._horn(p.kind, p.x + p.lx * g + W.x * l, p.y + W.y * l, p.z + p.lz * g + W.z * l, p.dx, p.dz, p.lx, p.lz, p.r * this._burned(p), cool, Math.exp(-p.seen * 8));
+    this._shed(p, V, dt, 0.3, false, cool * 0.7);
+  }
+
+  /** Half a stone, or half a piece of the world: a dark lump with a broken outline and one flat face, white where the steel went through it; it tumbles, and
+   *  dust comes off it. */
+  _lump(p, dt) {
+    const P = this.pen, V = this._way(p, (this._v ??= { x: 0, y: 0, z: 0 })), N = this._faces(p, V), O = this._parted(p, N), { ax, ay, az, bx, by, bz } = N, C = P.cam(O.x, O.y, O.z, 0.5), x = C.x, y = C.y, z = C.z, w = Math.exp(-p.seen * 6), out = p.end === 'off' ? smoothstep(p.life - 0.2, p.life, p.age) : 0, r = p.r, k = 1 - out;
+    P.half(x, y, z, r, ax, ay, az, bx, by, bz, p.body * k, K_STEEL, 0.06, p.seed);
+    let lx = 0, ly = 0, lz = 0;
+    for (let i = 0; i <= 5; i++) {
+      const a = (i / 5) * Math.PI, q = r * (i % 5 ? 0.86 + 0.34 * hash(p.seed + i * 2.7) : 1.04), c = Math.cos(a) * q, s = Math.sin(a) * q, qx = x + ax * c + bx * s, qy = y + ay * c + by * s, qz = z + az * c + bz * s;
+      if (i) P.ink(lx, ly, lz, qx, qy, qz, 0.85 * k, 0.85 * k, K_STEEL);
+      lx = qx;
+      ly = qy;
+      lz = qz;
+    }
+    const e = 0.96 * r, h = (0.6 + 1.3 * w) * k;
+    P.ink(x - ax * e, y - ay * e, z - az * e, x + ax * e, y + ay * e, z + az * e, h, h, K_STEEL);
+    if (dt > 0 && p.path > p.drawn && P.r() < dt * 40) P.blob(p.x, p.y, p.z, V.x * 1.5 + P.rand(-0.4, 0.4), P.rand(0, 0.6), V.z * 1.5 + P.rand(-0.4, 0.4), P.rand(0.3, 0.55), 0.24 * p.size, 0.6 * p.size, 0.32, 0, K_SMOKE, 2, 0.3);
+  }
+
+  /** It comes down, or meets something: it goes to rubble. */
+  _breaks(p, k) {
+    const P = this.pen, F = this.sc.fx;
+    for (let i = 0; i < 14; i++) {
+      const s = P.rand(-1, 1), sp = P.rand(1, 7) * (0.5 + 0.5 * k);
+      F.bit(p.x, Math.max(0.15, p.y), p.z, p.dx * sp - p.dz * s * 4, P.rand(1.5, 5), p.dz * sp + p.dx * s * 4, P.rand(0.4, 0.9), i % 3 ? RAMP.dust : RAMP.steel, 0.9, -15, 1, 1);
+    }
+    for (let i = 0; i < 4; i++) P.blob(p.x, 0.3, p.z, p.dx * 2 + P.rand(-2, 2), P.rand(0.3, 1), p.dz * 2 + P.rand(-2, 2), P.rand(0.5, 0.95), 0.4, 1.1, 0.36, 0, K_SMOKE, 2.2, 0.3);
   }
 
   _gob(p, dt) {

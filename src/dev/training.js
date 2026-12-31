@@ -79,6 +79,7 @@ export function bossKinds(game) {
   const d = game.dragon;
   const k = new Set(['any']);
   if (typeof d?.onPlunge === 'function') k.add('wyrm');
+  if (game.level?.id === 'interchange') k.add('hauler');
   if (typeof d?.debug?.flurry === 'function') {
     k.add('duel');
     // (a three-bar boss is not the Lord: Tian Lei has his own kind, the Lord's situations need the crater)

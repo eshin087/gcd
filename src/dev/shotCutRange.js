@@ -56,6 +56,61 @@ const RANGE = [
   },
 ];
 
+// the other bosses: what each of them throws, `[name, what it is, { moves, far, gap, demo }]` by the same ids. (What is not for a sword stays as it was: what
+// comes up out of the floor or down from the sky, rings, thunder, pulls, bare hands.)
+const L = { mode: 'light' }, H = { mode: 'heavy' }, X = { mode: 'charged' }, FLOW = (hoard, more) => ({ mode: 'flow', hoard, ...more });
+const SMALL = [L, { mode: 'light', beam: 'heavy' }, { mode: 'light', beam: 'charged' }], GREAT = [L, { mode: 'light', beam: 'guard' }, { mode: 'light', beam: 'heavy', calls: 3 }];
+const HIS = {
+  ash: {
+    single: ['His sword qi', 'Blades of air off his sword. Light cuts one in two. Heavy sends it back into him; charged, far harder.', { moves: [['ashCrescent', 1]], far: 9, gap: 0.7, demo: [L, H, X] }],
+    volley: ['The onslaught', 'Volley after volley. Every shot you cut feeds the green on your sword.', { moves: [['emberFan', 2], ['qiStorm', 3]], far: 9, gap: 0.5, demo: [FLOW(10)] }],
+    piece: ['Kicked stones', 'A lantern, a flagstone: a piece of the yard. Cut it in two, or send it back at him.', { moves: [['flagKick', 1], ['lanternKick', 1], ['flagVolley', 2], ['flagFan', 3]], far: 10, gap: 0.9, demo: [L, H, X] }],
+  },
+  lord: {
+    single: ['The Void off his blade', 'His crescents and the push of his palm. Light cuts them, heavy sends them back.', { moves: [['pushOpening', 1], ['voidPush', 1]], far: 9, gap: 0.7, demo: [L, H, X] }],
+    volley: ['Torn stones', 'Stones ripped out of his hall, one after another.', { moves: [['debris', 3], ['stoneWheel', 3]], far: 10, gap: 0.6, demo: [L, FLOW(6), H] }],
+    disc: ['His thrown sword', 'It is a sword: no cut goes through it. Light knocks it aside. Heavy sends it home into him.', { moves: [['glaive', 2]], far: 8, gap: 0.8, demo: [L, H, X] }],
+  },
+  fox: {
+    volley: ['The onslaught', 'Three pearls at once. Every one you cut feeds the green on your sword.', { moves: [['pearlRain', 2]], far: 9, gap: 0.6, demo: [FLOW(8)] }],
+    ultimate: ['The Howl', 'The ultimate beam: meet it in time any way, climb it cut by cut, send it back.', { moves: [['foxVerdict', 3]], far: 11, gap: 1.4, demo: GREAT }],
+  },
+  woke: {
+    volley: ['His guns', 'Light, again and again: cut the bullets out of the air. Heavy sends one back.', { moves: [['ironRain', 2], ['ironLeap', 2], ['twoThunders', 2]], far: 9, gap: 0.6, demo: [FLOW(12), L, H] }],
+  },
+  halcyon: {
+    piece: ['What he throws', 'A car. Cut it in two, or send it back at him.', { moves: [['curbside', 1], ['monument', 3]], far: 11, gap: 1, demo: [L, H, X] }],
+    beam: ['His stare', 'One hit. Light as it reaches you cuts it off. Heavy sends it back into his eyes.', { moves: [['stare', 1]], far: 9, gap: 1, demo: SMALL }],
+  },
+  untouched: {
+    single: ['The crimson point', 'Light cuts it in two. Heavy sends it back through his barrier.', { moves: [['crimsonCast', 2]], far: 9, gap: 0.8, demo: [L, H, X] }],
+    piece: ['What circles him', 'Pieces of the crossing. Cut them, or send them back at him.', { moves: [['curbPull', 1], ['theOrbit', 2]], far: 10, gap: 0.9, demo: [L, H, X] }],
+    ultimate: ['The Null', 'The ultimate beam: meet it in time any way, climb it cut by cut, send it back.', { moves: [['violetNull', 2], ['lastNull', 3]], far: 11, gap: 1.4, demo: GREAT }],
+  },
+  saint: {
+    volley: ['His bolts', 'Three at a time. Light cuts them out of the air, heavy sends one back.', { moves: [['triptych', 3]], far: 9, gap: 0.6, demo: [FLOW(6), H, X] }],
+    piece: ['What he throws', 'The tank and the relic. Cut it in two, or send it back at him.', { moves: [['offertory', 2], ['relic', 3]], far: 10, gap: 1, demo: [L, H, X] }],
+    beam: ['Absolution', 'One hit. Light as it reaches you cuts it off. Heavy sends it back up his arm.', { moves: [['absolution', 2]], far: 9, gap: 1, demo: SMALL }],
+    ultimate: ['Revelation', 'The ultimate beam: meet it in time any way, climb it cut by cut, send it back.', { moves: [['revelation', 4]], far: 11, gap: 1.4, demo: GREAT }],
+  },
+  hauler: {
+    volley: ['His guns', 'Light, again and again: cut the rounds out of the air.', { moves: [['cannon', 1], ['convoy', 1]], far: 13, gap: 0.6, demo: [FLOW(10)] }],
+    red: ['Missiles', 'Red breaks a guard. The sword answers it all the same.', { moves: [['missiles', 1]], far: 13, gap: 0.8, demo: [L, H] }],
+    piece: ['The Big Shot', "The tank's shell, faster than anything else in the game. Watch the barrel. Charged, it goes back down it.", { moves: [['barrage', 1]], far: 14, gap: 1, demo: [L, H, X] }],
+  },
+};
+for (const [boss, rows] of Object.entries(HIS)) {
+  const all = [];
+  for (const [id, [name, desc, R]] of Object.entries(rows)) {
+    all.push(...R.moves);
+    RANGE.push({ id, name, desc, gap: R.gap, demo: R.demo, [boss]: R });
+  }
+  all.sort((a, b) => a[1] - b[1]);
+  RANGE.push({ ...RANGE.find((r) => r.id === 'green'), [boss]: { stands: true, far: boss === 'hauler' ? 5 : 3.4 }, ring: null, wyrm: null });
+  RANGE.push({ id: 'all', name: 'Everything', desc: 'All of it, one after another.', gap: 0.8, demo: [FLOW(8), FLOW(8, { calls: 3 })], [boss]: { moves: all, far: 10 } });
+}
+const SIDES = ['ring', 'wyrm', ...Object.keys(HIS)];
+
 function throwNext(T, S, R) {
   const [move, phase] = R.moves[S.i++ % R.moves.length], d = T.d;
   if (phase > fin(d.phase, 1)) {
@@ -105,7 +160,7 @@ function make(C, side, demo) {
   const R = C[side], S = { i: 0, free: 0, bot: null, turn: 0, was: false, asked: false, coming: false };
   const sit = {
     id: `cut-${C.id}${demo ? '-demo' : ''}`, cat: 'BLADE VS SHOTS', name: demo ? `${C.name}: watch` : C.name,
-    boss: side === 'ring' ? 'asc' : 'wyrm', free: true, god: true, clear: true, shotcut: true, dist: R.far, wyrmDist: R.far, tail: 0, max: Infinity,
+    boss: side === 'ring' ? 'asc' : side, free: true, god: true, clear: true, shotcut: true, dist: R.far, wyrmDist: R.far, tail: 0, max: Infinity,
     answer: 'none', expect: [], desc: demo ? `${C.desc} (He plays it for you.)` : C.desc, demo,
     go(T) {
       S.i = S.turn = 0;
@@ -117,7 +172,7 @@ function make(C, side, demo) {
       T.game.shotCut?.reset();
       if (!R.stands) return;
       T._guardDown(true); // (his idle guard would take the blow)
-      if (side === 'ring') aside(T);
+      if (side !== 'wyrm') aside(T);
       T.game.shotCut?.power.add(T.game.shotCut.T.power.at.at(-1));
     },
     tick(T, dt) {
@@ -141,7 +196,7 @@ function make(C, side, demo) {
         return;
       }
       // his next throw, once the last is over and nothing of either is left in the air
-      const busy = !T._bossFree() || sc.shots.n > 0 || sc.holding || sc.sends.some((s) => s.on) || d.ki?.busy || S.bot?.going || S.bot?.out > 0; // (on his way in with a full sword, or out again: that first)
+      const busy = !T._bossFree() || sc.shots.n > 0 || sc.holding || sc.sends.some((s) => s.on) || d.ki?.busy || d.move || S.bot?.going || S.bot?.out > 0; // (on his way in with a full sword, or out again: that first)
       S.free = busy ? 0 : S.free + dt;
       // (yours to answer: never on the same beat twice, so it is the shot you read and not the rhythm)
       const gap = demo ? C.gap + 0.35 : C.gap * (0.6 + 1.1 * ((S.turn * 0.618034 + 0.31) % 1));
@@ -177,9 +232,12 @@ function make(C, side, demo) {
 }
 
 const ALL = [];
-for (const C of RANGE) for (const side of ['ring', 'wyrm']) if (C[side]) ALL.push(make(C, side, false), make(C, side, true));
+for (const C of RANGE) for (const side of SIDES) if (C[side]) ALL.push(make(C, side, false), make(C, side, true));
 
 /** The range's situations for the boss loaded (`kinds`: training.js bossKinds). */
 export function shotCutSituations(kinds) {
   return ALL.filter((s) => kinds.has(s.boss));
 }
+
+/** What such a boss throws: [move, the phase it needs, m between them] (the headless test plays each of them). */
+export const HIS_MOVES = (kinds) => RANGE.filter((r) => r.id !== 'all').flatMap((r) => SIDES.filter((s) => HIS[s] && kinds.includes(s) && r[s]?.moves).flatMap((s) => r[s].moves.map(([m, ph]) => [m, ph, r[s].far])));

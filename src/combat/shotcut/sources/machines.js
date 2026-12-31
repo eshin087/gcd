@@ -22,7 +22,7 @@ export class HaulerShots extends Source {
       h.till = Math.max(0, s.T - s.t);
       h.tx = s.bx;
       h.tz = s.bz;
-      h.near = bullet ? 0.4 : 1.1;
+      h.near = bullet ? 0.8 : 1.1;
     }
   }
 
@@ -83,7 +83,8 @@ export class HaulerShots extends Source {
   }
 
   at(s, o) {
-    return this.game.dragon.fx._at(s, Math.min(1, s.t / s.T), o);
+    const F = this.game.dragon?.fx;
+    return F?.flying.includes(s) ? F._at(s, Math.min(1, s.t / s.T), o) : null;
   }
 
   put(s, x, y, z) {
@@ -96,6 +97,7 @@ export class HaulerShots extends Source {
 
   steer(s, vx, vy, vz, speed, dt) {
     const o = this.at(s, this._a), k = 2 * speed * dt;
+    if (!o) return;
     this.put(s, o.x, o.y, o.z);
     s.bx += vx * k;
     s.by += vy * k;

@@ -41,6 +41,11 @@ const BY = {
   interchange: (L) => [new HaulerShots(L, 'gun')],
 };
 
+/** The beam that a beat lets out, if the blade can meet it: 'great' | 'small' | null. (Tian Lei; Bai Wuji's Null; the Fox's Howl; the False Saint's core and palm;
+ *  Halcyon's stare.) */
+const beamOf = (D) => (!D ? null : D.beam ? (D.beam.kind === 'great' ? 'great' : 'small') : D.wjNull || D.verdict === 'beam' || D.fsCannon?.kind === 'core' ? 'great'
+  : D.fsCannon?.kind === 'palm' || D.halGlare === 'stare' ? 'small' : null);
+
 export class ShotList {
   constructor(game) {
     this.game = game;
@@ -100,17 +105,12 @@ export class ShotList {
   beamDue() {
     const d = this.game.dragon, a = d?.brain?.act;
     if (!a?.beats || d.mode !== 'act') return Infinity;
-    if (!d.ki?.beams) {
-      const o = d.shotBeam?.() ?? d.parts?.shotBeam?.() ?? null;
-      if (!o) return Infinity;
-      this.great = !!o.great;
-      return o.t;
-    }
     for (const b of a.beats) {
-      if (!b.def?.beam || b.feint) continue;
+      const kind = b.feint ? null : beamOf(b.def);
+      if (!kind) continue;
       const t = b.impact - a.t + 0.02;
       if (t <= -0.05) continue;
-      this.great = b.def.beam.kind === 'great';
+      this.great = kind === 'great';
       return Math.max(0, t);
     }
     return Infinity;

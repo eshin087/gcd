@@ -14,6 +14,7 @@ export class Wreckage extends Source {
     super(list, src);
     this.pool = Array.from({ length: 8 }, () => ({ alive: false, sent: false, b: null, half: 0.5, attack: '' }));
     this._c = { x: 0, y: 0, z: 0 };
+    this.fuse = { at: Infinity, x: 0, z: 0 }; // (a car cut in two: its halves are past him when they go up)
   }
 
   get W() {
@@ -30,6 +31,11 @@ export class Wreckage extends Source {
   }
 
   read(d) {
+    const f = this.fuse;
+    if (this.game.time >= f.at) {
+      f.at = Infinity;
+      this._boom(f.x, f.z);
+    }
     const T = d.terrain ?? d.parts?.terrain;
     if (!T) return;
     if (T.shot) this._one(d, T.shot);
@@ -74,8 +80,12 @@ export class Wreckage extends Source {
   }
 
   take(h) {
+    const f = this.fuse;
     this._gone(this._free(h.ref), h.dx, h.dz, 5);
-    if (h.ref.kind === 'tank' || h.ref.car) this._boom(h.x + h.dx * 3.2, h.z + h.dz * 3.2);
+    if (h.ref.kind !== 'tank' && !h.ref.car) return;
+    f.at = this.game.time + 0.2;
+    f.x = h.x + h.dx * 5;
+    f.z = h.z + h.dz * 5;
   }
 
   /** Out of the world: a few crumbs of it only (its halves are drawn: pieces.js); struck home, all of it. */
@@ -88,9 +98,9 @@ export class Wreckage extends Source {
     W.stateVersion++;
   }
 
-  /** (a car, a tank of gas: it goes up) */
+  /** (a car, a tank of gas: it goes up, and not in the face of who cut it) */
   _boom(x, z) {
-    this.game.world?.forest?.boom?.(x, z, 'player');
+    this.game.world?.forest?.boom?.(x, z, 'cut');
   }
 
   turn(h) {

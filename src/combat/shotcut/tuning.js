@@ -37,7 +37,7 @@ export const SHOTCUT = {
   aim: { lead: 0.55, near: 7 },
 
   // a perfect LIGHT: cut in two; the halves go on past him
-  light: { stop: 0.06, guard: 6, gain: 3 }, // gain: at most, the green a swing earns (a clump of embers)
+  light: { stop: 0.06, guard: 6, gain: 3, hail: 0.42 }, // gain: at most, the green a swing earns (a clump of embers); hail: s after one of a gun's rounds that the next of them find his blade there too
   // a perfect HEAVY: the shot itself, sent back. `min` m/s at least, else x `speedK` its own; damage x its weight; `shove` m it
   // knocks him back
   heavy: { stop: 0.1, shove: 1.3, damage: 80, posture: 26, min: 34, speedK: 1.7, guard: 8 },
@@ -123,4 +123,17 @@ export const SHOT_KINDS = {
   ember: { weight: 0.45, size: 0.7 },
   redOrb: { weight: 1.2, size: 1.1 },
   fireball: { weight: 1.6, size: 1.7 },
+  bow: { weight: 1, size: 1 },
+  push: { weight: 1.3, size: 1.4 },
+  rock: { weight: 0.8, size: 0.9 },
+  chunk: { weight: 1.5, size: 1.2 },
+  slug: { weight: 0.4, size: 0.6 },
+  bigSlug: { weight: 1, size: 0.8 },
+  bolt: { weight: 1, size: 0.85 },
+  round: { weight: 0.35, size: 0.55 },
+  missile: { weight: 1, size: 1 },
+  shell: { weight: 1.9, size: 1.5 },
+  pearl: { weight: 1.2, size: 0.95 },
+  cast: { weight: 1.3, size: 0.95 },
+  glaive: { weight: 1.3, size: 1.1 },
 };

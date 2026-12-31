@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, wrapAngle, turnToward } from '../../../core/math.js';
 import { CONFIG } from '../../../core/config.js';
 import { TELL, TELL_STYLE, RESULT, DEFENSE, GUARD, facingDelta } from '../../../combat/rules.js';
+import { HeldBeam } from '../../../combat/shotcut/held.js';
 import { perPhase } from '../duelist/realise.js';
 import { TERRACE } from '../../../world/foxTerrace.js';
 import { FoxSpirit } from './spirit.js';
@@ -87,6 +88,18 @@ export class FoxHowl {
     this._blockEvt = -Infinity;
     this.used = false;
     this.lastAt = -Infinity;
+    // the Howl on the hero's blade (combat/shotcut/held.js): it is fought over between him and the hero, under the jaws it comes out of
+    this.held = new HeldBeam(d, {
+      palm: (o) => {
+        o.x = d.position.x + Math.sin(d.yaw) * 0.8;
+        o.y = 1.35;
+        o.z = d.position.z + Math.cos(d.yaw) * 0.8;
+      },
+      stop: () => {
+        this.B.on = false;
+        if (this.on) this._toEnd();
+      },
+    });
     this._install();
     this.reset();
   }
@@ -119,6 +132,7 @@ export class FoxHowl {
     this.B.first = false;
     this.B.taken = 0;
     this.B.k = 0;
+    this.held.reset();
     this._endT = -1;
     this._charged = false;
     this._knelt = false;
@@ -231,7 +245,7 @@ export class FoxHowl {
     if (b.def.verdict !== 'beam' || !this.B.on || this.ph !== 'lit') return;
     const p = this.game.player;
     if (!p?.alive || !p.position) return;
-    if (this.B.taken < 0 || p.state === 'knockdown') return;
+    if (this.B.taken < 0 || p.state === 'knockdown' || this.held.on || this.held.waits) return;
     if (this._inStrip(p.position.x, p.position.z, p.radius ?? 0.45)) this._tick(p);
   }
 
@@ -342,8 +356,13 @@ export class FoxHowl {
   /** The beam, lit: the first contact, the sweep, the world, the selves. */
   _lit(dt, bt) {
     const d = this.d, B = this.B, T = this.T, p = this.game.player;
+    if (this.held.on && (this.held.frame() || !B.on)) return;
     if (!B.on) return;
     B.t += dt;
+    this.held.waits = false;
+    // the head of it, and his blade: before anything else of it
+    if (p?.alive && p.position && !B.first && B.t <= T.active + this.held.waitT + 1e-6 + dt * 0.5 && this._inStrip(p.position.x, p.position.z, p.radius ?? 0.45)
+      && this.held.asks(p, { big: true, w: B.w, damage: T.first.damage, kb: T.first.knockback, beat: bt })) return;
     // the sweep: decided as it starts (toward the side the hero is on; on the line, away from where he
     // is going; standing still on it: a roll), one way, T.sweep.max deg at most
     const SW = T.sweep;
@@ -360,13 +379,13 @@ export class FoxHowl {
     }
     d.yaw = B.yaw;
     // the first contact: in the active frames
-    if (p?.alive && p.position && !B.first && B.t <= T.active + 1e-6 + dt * 0.5) {
+    if (p?.alive && p.position && !B.first && B.t <= T.active + this.held.waitT + 1e-6 + dt * 0.5) {
       if (this._inStrip(p.position.x, p.position.z, p.radius ?? 0.45)) {
         B.first = true;
         this._firstContact(p);
       }
     }
-    if (B.t > T.active + dt) B.first = true;
+    if (B.t > T.active + this.held.waitT + dt) B.first = true;
     // the world, every T.world.every s
     if (B.t >= B.worldNext) {
       B.worldNext += T.world.every;
@@ -669,6 +688,7 @@ export class FoxHowl {
   // ---------------------------------------------------------------- the camera
   /** The hero and the fox's head both in frame (cameraRig.hold + keep), `k` 0..1 of it. */
   _hold(k) {
+    if (this.held.on) return; // (the clash has the camera)
     const rig = this.game.cameraRig, p = this.game.player?.position, H = this.spirit.P?.head;
     if (!rig || !p || !H || !(k > 0.01)) return;
     const C = this.T.camera;
@@ -724,7 +744,7 @@ export class FoxHowl {
         if (B.fixed) beamMark(fx, B.ox, B.oz, B.ox + B.dx * B.len, B.oz + B.dz * B.len, B.w, sat((this._now() - fin(B.fixedAt)) / 0.3), dt);
       }
     }
-    if (B.on && B.fixed) {
+    if (B.on && B.fixed && !this.held.on && !this.held.waits) {
       S.jawPoint(this._v);
       beamBody(fx, this._v.x, this._v.y, this._v.z, B.ox + B.dx * B.len, B.oz + B.dz * B.len, B.w, B.t, dt, B.k);
     }

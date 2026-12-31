@@ -19,8 +19,9 @@ import { CARRY, EDGE, FLAME, IVORY, SHINE } from '../cinematic/strokes.js';
 import { OWN } from './black.js';
 import { clamp01, hash } from './ink.js';
 import { RAMP } from './letters.js';
+import { BODY, HEART, INK, own } from './tone.js';
 
-const GOLD = 2, WHITE_HOT = [4.6, 4.2, 3.0], WARM = [2.6, 1.5, 0.35], SPLINTER = [2.5, 2.3, 1.7], L_GOLD = [1.0, 0.74, 0.34];
+const WHITE_HOT = own([4.6, 4.2, 3.0], HEART), WARM = own([2.6, 1.5, 0.35], BODY), SPLINTER = own([2.5, 2.3, 1.7], HEART), L_GOLD = own([1.0, 0.74, 0.34], BODY);
 export const SMALL = 0.14, GREAT = 0.19; // m, half as thick as his smaller ones, his great one and what feeds his orb are drawn
 const RUN = 26; // m/s its ripples run down it
 /** It pours: how thick it is `s` m along, x its own thickness, now. */
@@ -32,7 +33,7 @@ export function bar(F, ax, ay, az, bx, by, bz, r, k = 1, end = 0.92, cool = 0.94
   let px = ax, py = ay, pz = az, pr = r * ripple(F, from), ph = 1;
   for (let i = 1; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u, q = r * (1 + (end - 1) * u) * ripple(F, from + L * u), h = 1 + (cool - 1) * u;
-    P.stroke(px, py, pz, x, y, z, pr, q, 2.3 * k * ph, 2.3 * k * h, GOLD, EDGE + CARRY, 0.3);
+    P.stroke(px, py, pz, x, y, z, pr, q, 2.3 * k * ph, 2.3 * k * h, INK.body, EDGE + CARRY, 0.3);
     P.stroke(px, py, pz, x, y, z, pr * 0.6, q * 0.6, 2.55 * k * ph, 2.55 * k * h, IVORY, SHINE + CARRY, 0.7);
     px = x;
     py = y;
@@ -76,7 +77,7 @@ export function pour(F, x, y, z, ux, uy, uz, s0, s1, as, at = NaN) {
     const { r, h, w } = o;
     if (i) {
       const ax = x + ux * ps, ay = y + uy * ps, az = z + uz * ps, bx = x + ux * s, by = y + uy * s, bz = z + uz * s;
-      P.stroke(ax, ay, az, bx, by, bz, pr, r, 2.3 * ph, 2.3 * h, GOLD, EDGE + CARRY, 0.3);
+      P.stroke(ax, ay, az, bx, by, bz, pr, r, 2.3 * ph, 2.3 * h, INK.body, EDGE + CARRY, 0.3);
       P.stroke(ax, ay, az, bx, by, bz, pr * pw, r * w, 2.55 * ph, 2.55 * h, IVORY, SHINE + CARRY, 0.7);
     }
     ps = s;
@@ -236,7 +237,7 @@ export class Streams {
       const p = 0.5 + 0.5 * Math.sin(q * 1.15 + seed), r = e.r * (1 + 0.12 * h) * end * (1 + 0.03 * p), heat = k * (1 + 0.6 * h) * (0.92 + 0.14 * p) * (0.4 + 0.6 * end), core = 0.4 + 0.35 * h;
       this._bed(e, s, B);
       if (i && s - ps > 0.05) {
-        P.stroke(A.x, A.y, A.z, B.x, B.y, B.z, pr, r, 2.3 * ph, 2.3 * heat, GOLD, EDGE + CARRY, 0.3);
+        P.stroke(A.x, A.y, A.z, B.x, B.y, B.z, pr, r, 2.3 * ph, 2.3 * heat, INK.body, EDGE + CARRY, 0.3);
         if (core * r > 0.03) P.stroke(A.x, A.y, A.z, B.x, B.y, B.z, pc * pr, core * r, 2.5 * ph, 2.5 * heat, IVORY, SHINE + CARRY, 0.7); // (none in a tail that is as thin as that: a string of grey digits)
       } else if (i) continue;
       A.x = B.x;
@@ -273,7 +274,7 @@ export class Streams {
       // (no more than two of them side by side, with a breath of gold on some)
       if (id & 1) P.line(C.x, C.y, C.z, A.x, A.y, A.z, 0.035 + 0.045 * a, 1, 0, 0, SPLINTER);
       else if (id & 2) P.stroke(A.x, A.y, A.z, C.x, C.y, C.z, 0.7 * r, r, 1.1 * heat, 2.7 * heat, IVORY, FLAME + CARRY, 0.4);
-      else P.stroke(A.x, A.y, A.z, C.x, C.y, C.z, r, 0.7 * r, 2.25 * 0.3 * heat, 2.25 * 0.7 * heat, GOLD, FLAME + CARRY, 0.4);
+      else P.stroke(A.x, A.y, A.z, C.x, C.y, C.z, r, 0.7 * r, 2.25 * 0.3 * heat, 2.25 * 0.7 * heat, INK.body, FLAME + CARRY, 0.4);
     }
     this._shreds(F, o, e, seed > 31 ? 1 : 0, k, loose);
   }
@@ -318,7 +319,7 @@ export function drains(F, a, b, s0, k, clock) {
   }
 }
 
-const GLINTS = 0.27, SHINES = [0.04, 1.35, 0.32], HEART = [0.75, 1.7, 0.95]; // s; the green that every such hit leaves in the steel
+const GLINTS = 0.27, SHINES = [0.04, 1.35, 0.32], GREEN_HEART = [0.75, 1.7, 0.95]; // s; the green that every such hit leaves in the steel
 /** Met to the instant: green runs up the steel from the hilt, `t` s ago, and flares off its point as a four-pointed spark. False: over. The one sign for it,
  *  whatever he met and whichever way. */
 export function glint(F, a, b, t) {
@@ -326,7 +327,7 @@ export function glint(F, a, b, t) {
   const P = F.pen, u = Math.min(1, (t + 1 / 60) / (0.3 * GLINTS)), out = clamp01((t / GLINTS - 0.3) / 0.35), A = P.cam(a.x, a.y, a.z, 0.3), x = A.x, y = A.y, z = A.z, B = P.cam(b.x, b.y, b.z, 0.3), X = B.x - x, Y = B.y - y, Z = B.z - z;
   const run = (s0, s1, w, k, c) => s1 - s0 > 0.03 && P.black(x + X * s0, y + Y * s0, z + Z * s0, x + X * s1, y + Y * s1, z + Z * s1, w, k, 0, c);
   run(out, u, 0.17, 1, SHINES);
-  run(Math.max(out, u - 0.4), u, 0.06, 1, HEART);
+  run(Math.max(out, u - 0.4), u, 0.06, 1, GREEN_HEART);
   const v = (t / GLINTS - 0.2) / 0.8;
   if (v <= 0) return true;
   // (its point: one long ray along the steel, and one across; out at once, and in again thinner and thinner)
@@ -340,8 +341,8 @@ export function glint(F, a, b, t) {
   ray(nx, ny, nz, 1.08 * w, 0.16 * g);
   ray(ex, ey, ez, l, 0.09 * (0.4 + 0.6 * g), SHINES);
   ray(nx, ny, nz, w, 0.085 * (0.4 + 0.6 * g), SHINES);
-  ray(ex, ey, ez, 0.45 * l, 0.045, HEART);
-  ray(nx, ny, nz, 0.45 * w, 0.04, HEART);
+  ray(ex, ey, ez, 0.45 * l, 0.045, GREEN_HEART);
+  ray(nx, ny, nz, 0.45 * w, 0.04, GREEN_HEART);
   return true;
 }
 
@@ -420,7 +421,7 @@ export function burst(F, x, y, z, dx, dz, lx, lz, t, k, seed, on = 1, V = null, 
   const v = t / (0.7 * BURST);
   for (let i = 0; !V && on > 0 && v < 1 && i < 10; i++) {
     const g = hash(seed * 1.9 + i * 4.7), q = hash(seed * 0.5 + i * 7.3), sd = i & 1 ? 1 : -1, a = -0.55 + 1.5 * g, c = Math.cos(a) * sd, s = Math.sin(a) * on, ex = lx * c - dx * s, up = -0.05 + 0.9 * q, ez = lz * c - dz * s, l = k * (0.7 + 1.1 * q), foot = gap + 0.1 + 0.8 * l * v * v, tip = foot + l * (1 - 0.5 * v) * Math.min(1, 0.55 + 3 * v);
-    P.stroke(cx + ex * foot, cy + up * foot, cz + ez * foot, cx + ex * tip, cy + up * tip, cz + ez * tip, 0.2 * k * (1 - 0.6 * v), 0.03, 2.6 * (1 - 0.6 * v), 0.5, GOLD, FLAME + CARRY, 0.2 + 0.6 * g);
+    P.stroke(cx + ex * foot, cy + up * foot, cz + ez * foot, cx + ex * tip, cy + up * tip, cz + ez * tip, 0.2 * k * (1 - 0.6 * v), 0.03, 2.6 * (1 - 0.6 * v), 0.5, INK.body, FLAME + CARRY, 0.2 + 0.6 * g);
   }
   P.light(x, y + 0.4, z, L_GOLD, 6 * k * (1 - t / BURST), 7.5, 0.05, 0.04);
   return true;
@@ -448,7 +449,7 @@ export function shaft(F, x, y, z, ux, uy, uz, s0, s1, r0, r1, k = 1, tail = 0, h
     const r = (r0 + (r1 - r0) * v) * (1 + 0.08 * q + 0.04 * Math.sin(w * 4.3 + 1)) * g, h = 1 + 0.17 * q;
     if (i) {
       const ax = x + ux * ps, ay = y + uy * ps, az = z + uz * ps, bx = x + ux * s, by = y + uy * s, bz = z + uz * s;
-      P.stroke(ax, ay, az, bx, by, bz, pr, r, 1.95 * k * ph, 1.95 * k * h, GOLD, EDGE + CARRY, 0.35);
+      P.stroke(ax, ay, az, bx, by, bz, pr, r, 1.95 * k * ph, 1.95 * k * h, INK.body, EDGE + CARRY, 0.35);
       P.stroke(ax, ay, az, bx, by, bz, pr * 0.45, r * 0.45, 2.8 * k * ph, 2.8 * k * h, IVORY, SHINE + CARRY, 0.7);
     }
     ps = s;
@@ -472,7 +473,7 @@ export function slug(F, x, y, z, ux, uy, uz, s0, s1, r, R, k = 1, clock = F.cloc
     const s = L * (0.5 - 0.5 * Math.cos((Math.PI * i) / n)), q = Math.max(0.035, lerp(r, R, Math.exp(-((s / 0.85) ** 2))) * (1 + 0.05 * Math.sin((s + clock * PULSE) * 2.3)));
     if (i) {
       const ax = x + ux * (s0 + ps), ay = y + uy * (s0 + ps), az = z + uz * (s0 + ps), bx = x + ux * (s0 + s), by = y + uy * (s0 + s), bz = z + uz * (s0 + s);
-      P.stroke(ax, ay, az, bx, by, bz, pr, q, 2.05 * k, 2.05 * k, GOLD, EDGE + CARRY, 0.35);
+      P.stroke(ax, ay, az, bx, by, bz, pr, q, 2.05 * k, 2.05 * k, INK.body, EDGE + CARRY, 0.35);
       P.stroke(ax, ay, az, bx, by, bz, 0.48 * pr, 0.48 * q, 2.75 * k, 2.75 * k, IVORY, SHINE + CARRY, 0.7);
     }
     ps = s;
@@ -493,7 +494,7 @@ export function pressed(F, a, b, x, y, z, ux, uy, uz, r, k) {
   const over = Math.max(0.35, Math.sqrt(Math.max(0, 1 - (ex * ux + ey * uy + ez * uz) ** 2)));
   for (let i = 0; i < 3; i++) {
     const o = 0.13 + 0.15 * i, w = over * r * (1.25 + 0.35 * k - 0.16 * i), cx = x - ux * o, cy = y - uy * o, cz = z - uz * o;
-    P.stroke(cx - ex * w, cy - ey * w, cz - ez * w, cx + ex * w, cy + ey * w, cz + ez * w, 0.09, 0.09, 1.25 + 0.55 * i, 1.25 + 0.55 * i, i ? IVORY : GOLD, SHINE + CARRY, 0.4 + 0.1 * i);
+    P.stroke(cx - ex * w, cy - ey * w, cz - ez * w, cx + ex * w, cy + ey * w, cz + ez * w, 0.09, 0.09, 1.25 + 0.55 * i, 1.25 + 0.55 * i, i ? IVORY : INK.body, SHINE + CARRY, 0.4 + 0.1 * i);
   }
   F.bare = 1;
 }

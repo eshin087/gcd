@@ -135,7 +135,7 @@ export class HaulerFx {
    */
   _cover(s, u0, u1) {
     const C = TUNING.cover, D = this.game.world?.destructibles;
-    if (!D?.stop || !(s.t > C.after) || !(u1 > u0)) return false;
+    if (!D?.stop || s.sent || !(s.t > C.after) || !(u1 > u0)) return false;
     const a = this._at(s, u0, (this._ca ??= { x: 0, y: 0, z: 0 })), b = this._at(s, u1, (this._cb ??= { x: 0, y: 0, z: 0 }));
     if (Math.min(a.y, b.y) > C.below) return false;
     const o = (this._co ??= { kind: 'blunt', by: 'boss', y: 1, dx: 0, dz: 0 });

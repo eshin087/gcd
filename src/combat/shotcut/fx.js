@@ -16,16 +16,20 @@ import { smoothstep } from '../../core/math.js';
 import { JADE, K_FIRE, K_RED, K_SMOKE, K_STEEL, K_VOID, Pen, clamp01, hash } from './ink.js';
 import { Green } from './green.js';
 import { Letters, RAMP } from './letters.js';
+import { LOOK } from './looks.js';
 import { Needles } from './needles.js';
+import { BODY, HEART, LOW, own } from './tone.js';
 
-const GOLD = [1.35, 0.85, 0.12], EMBER = [1.5, 0.45, 0.06], HOT = [3.5, 3.0, 1.75], HOT_FIRE = [3.6, 2.4, 1.15], WARM = [2.3, 1.6, 0.42], WARM_FIRE = [2.5, 1.15, 0.28];
+const GOLD = own([1.35, 0.85, 0.12], LOW), EMBER = [1.5, 0.45, 0.06], HOT = own([3.5, 3.0, 1.75], HEART), HOT_FIRE = [3.6, 2.4, 1.15], WARM = own([2.3, 1.6, 0.42], BODY), WARM_FIRE = [2.5, 1.15, 0.28];
 const RED = [1.5, 0.1, 0.09], HOT_RED = [3.7, 1.7, 1.5], WARM_RED = [2.6, 0.42, 0.36];
-const L_GOLD = [1.0, 0.72, 0.3], L_FIRE = [1.0, 0.45, 0.14], L_RED = [1.0, 0.16, 0.13];
+const STONE = [0.62, 0.64, 0.7], HOT_STONE = [3.3, 3.3, 3.2], WARM_STONE = [1.8, 1.8, 1.85], L_STONE = [0.8, 0.84, 0.95];
+const L_GOLD = own([1.0, 0.72, 0.3], BODY), L_FIRE = [1.0, 0.45, 0.14], L_RED = [1.0, 0.16, 0.13];
 // whose it is: the letters it throws off, the light it casts, its lines (hot at the heart, `glow` round that)
 const INKS = {
   [K_VOID]: { ramp: RAMP.gold, light: L_GOLD, hot: HOT, glow: GOLD },
   [K_FIRE]: { ramp: RAMP.fire, light: L_FIRE, hot: HOT_FIRE, glow: EMBER },
   [K_RED]: { ramp: RAMP.red, light: L_RED, hot: HOT_RED, glow: RED },
+  [K_STEEL]: { ramp: RAMP.steel, light: L_STONE, hot: HOT_STONE, glow: STONE }, // (a blow of the sword's own air, a piece of the world: no fire in it)
 };
 const inkOf = (kind) => INKS[kind] ?? INKS[K_VOID];
 // the line a cut leaves: white, a breath of the crystal's blue at its edge, greener the more green he holds
@@ -90,7 +94,8 @@ export class ShotCutFx {
 
   /** The fire a shot of `kind` burns in: the fire field's kind (K_RED: letters, that has none of it). */
   ownKind(kind) {
-    return kind === 'redOrb' ? K_RED : kind === 'ember' || kind === 'fireball' ? K_FIRE : K_VOID;
+    const f = LOOK[kind]?.fire ?? K_VOID;
+    return f === K_STEEL && LOOK[kind].shape === 'bow' && this.game.level?.id === 'starless' ? K_VOID : f; // (what the Lord throws off his blade is the Void's)
   }
 
   /** The way (vx, vy, vz) goes on the picture: a unit vector of its plane, and `phi` its angle (0 to the right, up

@@ -19,11 +19,12 @@ import { ShotCutFx } from './fx.js';
 import { Pieces } from './pieces.js';
 import { Power } from './power.js';
 import { Duel, SQUARE } from './duel.js';
-import { SMALL, bar, bite, blade, drains, comet, glint, pressed, shaft, slash, slug } from './beamFx.js';
+import { GREAT, SMALL, bar, bite, blade, drains, comet, glint, pressed, shaft, slash, slug } from './beamFx.js';
 import { Blow, forks, rush, star, strike } from './manga.js';
 import { Smash } from './smash.js';
 import { GREEN_DEFAULT, GREEN_HITS } from './green.js';
 import { K_SMOKE, clamp01, fin } from './ink.js';
+import { BODY, own, paint } from './tone.js';
 import { bladeAt, makeBlade, sweepOf } from './way.js';
 import { BAT, CALL, CLEAVE, HEAVY, INTO, INTO_FULL, LIGHT, MEET, POURED, SEND, SWAT, SWAT_FULL, SWAT_HOLD } from '../../entities/player/combat.js';
 import { DIM } from '../../entities/player/heroDims.js';
@@ -64,7 +65,11 @@ export function greenHitFromSearch(search = '') {
   return v && GREEN_HITS[v] ? v : GREEN_DEFAULT;
 }
 
-const GREEN_LIGHT = [0.3, 1.2, 0.42], L_GOLD = [1.0, 0.74, 0.34];
+// the levels whose boss keeps his own fire in the field's void slot (tone.js); elsewhere what little is drawn in it is gold
+const HIS = new Set(['starless', 'fox', 'code', 'city', 'veil', 'foundry']);
+/** x its kind's own size. */
+const sized = (h) => (h.kind === 'disc' ? 1 : fin(h.size, 1));
+const GREEN_LIGHT = [0.3, 1.2, 0.42], L_GOLD = own([1.0, 0.74, 0.34], BODY);
 const STILL = [0, 0, 0];
 const SHOVED = 0.4; // m the steel takes a great one along while he heaves
 /** The gauntlets while a great one is on his steel: x the brightness of their letters, how much of that is kept from afar, x their outline. (Brighter, they bloom.) */
@@ -178,6 +183,7 @@ export class ShotCut {
       s.on = false;
       s.ref = null;
     }
+    this.hail = 0;
     this.nears.on = this.back.on = this.strides.on = this.gleam.on = false;
     this.aside.atk = null;
     this.back.host = this.strides.atk = null;
@@ -488,7 +494,7 @@ export class ShotCut {
 
   /** How far off the steel the heart of a shot is that lies against it, m. */
   round(h) {
-    return Math.min(0.75, 0.34 * (SHOT_KINDS[h.kind]?.size ?? 1) * (h.kind === 'blast' ? fin(h.size, 1) : 1));
+    return Math.min(0.75, 0.34 * (SHOT_KINDS[h.kind]?.size ?? 1) * sized(h));
   }
 
   /** s from now that a swing of `def`, begun when it should be, meets the shot `h` with all of its lunge. */
@@ -996,13 +1002,14 @@ export class ShotCut {
     // (the one about to touch him while the steel is a hair short of it: it is met all the same)
     const brink = !S.open && !S.crossed && S.k === 1 && S.rel > -0.07;
     let short = false;
-    if (!S.open && !brink && (S.crossed || !W)) return;
+    const hail = S.kind === 'light' && this.time < this.hail; // (a gun's rounds: too many for a swing each. Once he is cutting them he goes on through what comes, as long as he swings on)
+    if (!S.open && !brink && !hail && (S.crossed || !W)) return;
     got.length = 0;
     for (let i = 0; i < L.n; i++) {
       const h = L.list[i];
       if (h.gone || h.y > this.T.reach.top) continue;
       const near = this._reaches(p, h.x, h.z, h.r, h), late = near && brink && h.eta < dt * 1.6;
-      if (!late && !this._now(p, h, W, near, dt)) continue;
+      if (!late && !(hail && near && h.kind === 'round') && (hail && !S.open && (S.crossed || !W) || !this._now(p, h, W, near, dt))) continue;
       // (one already past him is past; one coming down on him is not, till it is at his knees)
       if (!(h.g > 0 && h.vy < 0 && h.y > 0.6) && (q.x - h.x) * h.dx + (q.z - h.z) * h.dz < -h.r - 0.2) continue;
       got.push(h);
@@ -1059,6 +1066,7 @@ export class ShotCut {
       this.gleams();
     }
     if (S.kind === 'light') {
+      if (h.kind === 'round') this.hail = this.time + T.light.hail;
       this.shots.take(h);
       // (each along the way the blade goes through it)
       const M = S.way;
@@ -1071,7 +1079,7 @@ export class ShotCut {
       }
       const w = this.fx.way(M.x, M.y, M.z, this.streak);
       if (n && !M.seen) this.fx._along(w.phi + (n & 1 ? 0.5 : -0.4) * (0.6 + 0.2 * n), w); // (none is seen: each after the first has its own)
-      const size = K.size * (h.kind === 'blast' ? h.size : 1), hot = 0.7 + 0.06 * Math.min(8, this.streak);
+      const size = K.size * sized(h), hot = 0.7 + 0.06 * Math.min(8, this.streak);
       if (n === 0 && V.seen) this.foretell(x, y, z, h, size, hot, this.streak, true);
       else {
         this.pieces.split(x, y, z, h, w, q.x, q.z, 1, n > 0);
@@ -1094,7 +1102,7 @@ export class ShotCut {
     const ch = S.kind === 'charged', C = ch ? T.charged : T.heavy, k = S.charge, m = K.weight * (n ? T.extra : 1);
     const dmg = ch ? lerp(C.damage[0], C.damage[1], k) : C.damage, pos = ch ? lerp(C.posture[0], C.posture[1], k) : C.posture, min = ch ? lerp(C.min[0], C.min[1], k) : C.min;
     const ref = this.shots.turn(h);
-    const o = this._send(x, h.y, z, { src: h.src, ref, speed: Math.max(min, h.speed * C.speedK) * (1 - 0.05 * n), damage: dmg * m, posture: pos * Math.min(1, m), size: K.size * (h.kind === 'blast' ? h.size : 1), k: ch ? 0.4 + 0.6 * k : 0, kind: h.kind, reel: ch ? 2 : 1 });
+    const o = this._send(x, h.y, z, { src: h.src, ref, speed: Math.max(min, h.speed * C.speedK) * (1 - 0.05 * n), damage: dmg * m, posture: pos * Math.min(1, m), size: K.size * sized(h), k: ch ? 0.4 + 0.6 * k : 0, kind: h.kind, reel: ch ? 2 : 1 });
     if (ch) this.stats.charged++;
     else this.stats.returns++;
     this.feed(1);
@@ -1350,9 +1358,10 @@ export class ShotCut {
 
   /** A small one has come as far as (x, y, z) from the hand at (hx, hy, hz), the blade on its way to it: drawn as it is once it is cut
    *  (one beam to the eye, whichever of his forms lets it go). */
-  runs(hx, hy, hz, x, y, z) {
+  runs(hx, hy, hz, x, y, z, big = false) {
     const n = this.nears;
     n.on = true;
+    n.r = (big ? GREAT : SMALL) * 0.8;
     n.hx = hx;
     n.hy = hy;
     n.hz = hz;
@@ -1798,7 +1807,7 @@ export class ShotCut {
       out.z = h.z;
       return out;
     }
-    const c = d._hs?.[1], L = d.lean;
+    const c = d._hs?.[1] ?? d.hurtSpheres?.[0], L = d.lean;
     out.y = c && Number.isFinite(c.y) ? c.y : 1.25;
     out.x = (c && Number.isFinite(c.x) ? c.x : d.position.x) + (L ? fin(L.k) * fin(L.dx) * out.y : 0);
     out.z = (c && Number.isFinite(c.z) ? c.z : d.position.z) + (L ? fin(L.k) * fin(L.dz) * out.y : 0);
@@ -1815,6 +1824,7 @@ export class ShotCut {
       point: { x: o.x, y: o.y, z: o.z }, dir: { x: o.dx, z: o.dz }, ...(wyrm || !reel ? null : { reel: Math.min(2, reel), slam: o.slam || 0, shove: o.shove || 0 }),
     });
     if (wyrm) d.flinchHead = true;
+    else if (d.rocked) d.rocked(reel);
     else if (reel > 2) {
       d.ki?.shots?.cutReel?.(reel, o.back > 0);
       this._beaten(d, o.back, o.dx, o.dz, 0.7, reel);
@@ -2057,13 +2067,14 @@ export class ShotCut {
     // (paused: nothing ages, so what the last frame drew is still there)
     if (!this.on || !this.game.fx?.fire || !(dt > 0)) return;
     const F = this.fx, p = this.game.player, d = this.game.dragon;
+    paint(HIS.has(this.game.level?.id) ? this.game.fx.fire.paletteOf?.('void') : null);
     F.begin(dt);
     if (this.fresh.on) this._lay(p);
     this.pieces.draw(dt);
     F.draw(dt);
     this.duel.draw(dt, p);
     const n = this.nears;
-    if (n.on && Math.hypot(n.x - n.hx, n.z - n.hz) > 0.3) bar(F, n.hx, n.hy, n.hz, n.x, n.y, n.z, SMALL * 0.8, 1, 1.25 / 0.8, 0.97);
+    if (n.on && Math.hypot(n.x - n.hx, n.z - n.hz) > 0.3) bar(F, n.hx, n.hy, n.hz, n.x, n.y, n.z, n.r, 1, 1.25 / 0.8, 0.97);
     n.on = false;
     if (this.back.on) this._drawHome(F, this.back, d, dt);
     if (this.blow.on || this.smash.on || this.crush.t >= 0) {
@@ -2109,6 +2120,7 @@ export class ShotCut {
         continue;
       }
       if (s.ref?.mute) this.pieces.struck(s, dt);
+      else if (s.ref) this.shots.draw(s.src, s.ref, dt);
       F.wake(s.x, s.y, s.z, s.vx, s.vy, s.vz, s.size, Math.max(s.k, 0.28), F.ownKind(s.kind), s.path, s.path - s.last, dt);
       s.last = s.path;
     }

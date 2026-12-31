@@ -919,7 +919,7 @@ export class LordFx extends DuelFx {
     const l = Math.hypot(o.dx, o.dz) || 1;
     Object.assign(s, {
       alive: true, kind: o.kind, x: o.x, y: o.y ?? 1, z: o.z, ox: o.x, oz: o.z, dx: o.dx / l, dz: o.dz / l, speed: o.speed, radius: o.radius ?? 0.8, life: o.life ?? 2.5,
-      tell: o.tell ?? TELL.NORMAL, damage: o.damage ?? 14, kb: o.knockback ?? 1.2, attack: o.attack ?? 'thrown', age: 0, flashed: -1, done: false,
+      tell: o.tell ?? TELL.NORMAL, damage: o.damage ?? 14, kb: o.knockback ?? 1.2, attack: o.attack ?? 'thrown', age: 0, flashed: -1, done: false, sent: false,
       wait: 0, delay: o.delay ?? 0, big: !!o.big, range: o.range ?? 12, back: o.back ?? o.speed, phase: o.delay > 0 ? 'hang' : 'fly', spin: this.rnd() * TAU, hx: o.x, hz: o.z, rise: o.rise ?? 1.8,
       orbit: o.orbit ?? null, pspin: NaN,
     });
@@ -978,7 +978,7 @@ export class LordFx extends DuelFx {
       } else {
         s.x += s.dx * s.speed * dt;
         s.z += s.dz * s.speed * dt;
-        if (s.kind === 'stone') s.y += (0.95 - s.y) * Math.min(1, dt * 6);
+        if (s.kind === 'stone' && !s.sent) s.y += (0.95 - s.y) * Math.min(1, dt * 6);
       }
       if (s.kind === 'glaive' && s.phase === 'fly' && (Math.hypot(s.x - s.ox, s.z - s.oz) >= s.range || Math.hypot(s.x, s.z) > d.bound + 6)) {
         s.phase = 'back';
@@ -1035,7 +1035,7 @@ export class LordFx extends DuelFx {
       }
       if (s.kind === 'glaive') this._drawGlaive(s);
       else this._drawStone(s, false);
-      if (!pp || s.done || p.alive === false) continue;
+      if (!pp || s.done || s.sent || p.alive === false) continue;
       const rx = pp.x - s.x, rz = pp.z - s.z;
       const along = rx * s.dx + rz * s.dz, across = Math.abs(-rx * s.dz + rz * s.dx);
       const reach = s.radius + (p.radius ?? 0.45), half = s.radius + 0.5;

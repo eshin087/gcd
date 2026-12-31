@@ -32,6 +32,7 @@ import { K_SMOKE, clamp01 } from './ink.js';
 import { Hold } from './hold.js';
 import { Rubble, crawls, engulf, forks, gusts, shaves, sparks, star, strike } from './manga.js';
 import { RAMP } from './letters.js';
+import { BODY, HEART, own } from './tone.js';
 import { STRUCK, struckPose, thrownPose } from './struck.js';
 
 const PIN = new Set(['idle', 'run', 'sprint', 'attack', 'heavy', 'block', 'charge', 'parry']);
@@ -54,8 +55,8 @@ const DIMS = 0.15; // s until the light of a cut is down that far that the gleam
 const FRONT = 3.4; // m over which the last of it comes to its full thickness: no step in it
 const APART = 0.09; // s after it meets the steel that nothing gets past him
 const LANDS = 0.1; // s after the steel is through that the step it went with ends
-const FRONTS = [4.4, 4.1, 3.2], FRONT_VEIL = [2.2, 1.5, 0.4];
-const L_BEAM = [1.0, 0.8, 0.46];
+const FRONTS = own([4.4, 4.1, 3.2], HEART), FRONT_VEIL = own([2.2, 1.5, 0.4], BODY);
+const L_BEAM = own([1.0, 0.8, 0.46], BODY);
 const ease = (u) => u * u * (3 - 2 * u), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export class Duel {
