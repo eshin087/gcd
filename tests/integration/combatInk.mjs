@@ -12,6 +12,7 @@ const { LIGHT, HEAVY } = await imp('src/entities/player/combat.js');
 const { HeroMotion } = await imp('src/entities/player/motion/index.js');
 
 const { precompile, warmCombat } = await imp('src/render/precompile.js');
+const { isRigidSource } = await imp('src/render/rigidBatch.js');
 
 // Both combat-only programs have to draw, even before a swing exists.
 // Use the real shader objects and geometry with a recording renderer.
@@ -63,6 +64,41 @@ async function checkWarmup(g, motion) {
   assert.equal(inks.geometry.instanceCount, 0);
   assert.equal(renderer.target, prior);
   layer.fire.alloc.copy(size);
+}
+
+// The fox of the Howl stays hidden until he summons it: its shader was built in that frame, 0.3 s of it or more
+// (ADR-fox-howl-warm). It is compiled with the rest, drawn once into the scene's own target, and is hidden still.
+async function checkBodies(g) {
+  const { spirit } = g.dragon.howl;
+  const bodies = g.dragon.warmBodies();
+  assert.equal(spirit.root.visible, false);
+  // every mesh of it that the picture draws, so a part added later cannot be left out
+  const drawnBy = [];
+  spirit.root.traverse((o) => { if (o.isMesh && o.layers.mask & 1 && !isRigidSource(o)) drawnBy.push(o); });
+  assert(bodies.length > 0);
+  assert.deepEqual(new Set(bodies), new Set(drawnBy));
+  const pipe = { sceneRT: {}, compRT: {} }, prior = {};
+  const compiled = [], drawn = [];
+  const renderer = {
+    target: prior,
+    getRenderTarget() { return this.target; },
+    setRenderTarget(rt) { this.target = rt; },
+    compile(o) { compiled.push(o); },
+    render(o) { drawn.push([this.target, o, o.visible]); },
+    getContext() { return { flush() {} }; },
+  };
+  await precompile(renderer, g.scene, g.camera, null, 1000);
+  for (const mesh of bodies) assert(!compiled.includes(mesh), 'hidden: left out unless it is handed over');
+  compiled.length = 0;
+  await precompile(renderer, new THREE.Scene(), g.camera, null, 1000, bodies);
+  assert.deepEqual(compiled, bodies);
+  const seen = bodies.map((m) => m.visible);
+  warmCombat(renderer, g.camera, pipe, null, null, null, bodies);
+  assert.deepEqual(drawn, bodies.map((m) => [pipe.sceneRT, m, true]));
+  assert.deepEqual(bodies.map((m) => m.visible), seen);
+  assert.equal(renderer.target, prior);
+  assert.equal(spirit.root.visible, false);
+  assert.equal(spirit.visible, false);
 }
 
 // Compare the active mesh with a second pass evaluating every corner.
@@ -126,6 +162,7 @@ for (const level of levels) {
   assert.equal(cutKey({ atk: { def: HEAVY[0], runningHeavy: true } }), 'quick-RH');
   const motion = (g.heroMotion = new HeroMotion(g));
   if (level === 'ash') await checkWarmup(g, motion);
+  if (level === 'fox') await checkBodies(g);
   if (level === 'city') {
     assert.equal(fx.which('wildGlare'), 'r5');
     assert.equal(fx.which('noOneWatching'), 'new');
