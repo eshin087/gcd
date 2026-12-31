@@ -105,7 +105,7 @@ const handler = (req, res) => {
       js = whatsNewModule(root);
     } catch (e) {
       console.error(`whatsNew.gen.js: ${e.message}`);
-      js = 'export const ENTRIES = [];\n';
+      js = 'export const GROUPS = [];\n';
     }
     res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(js);

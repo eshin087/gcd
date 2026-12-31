@@ -17,9 +17,11 @@ const root = resolve(process.argv[2] ?? '.');
 const { RELEASES, GAME_VERSION, entryId } = await import(pathToFileURL(join(root, 'src/ui/changelog.js')).href);
 const errors = [];
 
-// the version the game shows is the package's
+// neither names a release: the version is worked out (scripts/version.mjs, ADR-auto-version)
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-if (GAME_VERSION !== pkg.version) errors.push(`GAME_VERSION ${GAME_VERSION} != package.json version ${pkg.version}`);
+for (const [where, v] of [['GAME_VERSION without the generated module', GAME_VERSION], ['package.json version', pkg.version]]) {
+  if (v !== '0.0.0-dev') errors.push(`${where} is ${v}: leave it 0.0.0-dev, Deploy live works the version out (ADR-auto-version)`);
+}
 
 // well-formed entries, unique ids
 const ids = new Set();

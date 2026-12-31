@@ -1,7 +1,7 @@
 name: Deploy live
 
 # The one way the public site (thegcd.vercel.app) updates: Vercel's production branch is `live`, and
-# this workflow points `live` at the newest `main` when someone presses "Run workflow" (the owner's
+# this workflow releases the newest `main` to `live` (its version, tag and notes: ADR-auto-version) when someone presses "Run workflow" (the owner's
 # call, 2026-11-30; ADR-319). Merges to `main` deploy nothing on their own, so a day of parallel PRs
 # costs one production build, not one per merge.
 #
@@ -26,17 +26,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # No checkout: the ref is moved through the API (a ref update is a push to GitHub, and Vercel's
-      # Git integration builds it). `live` only ever mirrors `main`, so the update is forced.
+      # The whole history and its tags: the version is worked out from them (ADR-auto-version).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # Tags this main with its version and points `live` at it, in one push (scripts/release.mjs). `live`
+      # is main plus one commit that adds release.json, so the update is forced. Vercel builds the push.
+      # Pressing again with nothing new changes nothing; after a failure it finishes what is missing.
+      - id: release
+        env:
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          TZ: America/Los_Angeles # (the release's date is the owner's day)
+        run: node scripts/release.mjs --push --live live --notes "$RUNNER_TEMP/notes.md"
+      # The GitHub Release, with the players' notes. The site is on its way by now, so a failure here
+      # is only a missing page: press again.
       - env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
-          if gh api "repos/$REPO/git/ref/heads/live" --silent 2>/dev/null; then
-            gh api -X PATCH "repos/$REPO/git/refs/heads/live" -f sha="$SHA" -F force=true --silent
-          else
-            gh api -X POST "repos/$REPO/git/refs" -f ref=refs/heads/live -f sha="$SHA" --silent
-          fi
-          echo "live → ${SHA} ($(gh api "repos/$REPO/commits/$SHA" --jq '.commit.message | split("\n")[0]'))" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "Vercel builds it now; https://thegcd.vercel.app updates about a minute later." >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "gcd ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "live is gcd ${TAG#v} (main ${GITHUB_SHA::8}). Vercel builds it now; https://thegcd.vercel.app updates about a minute later." >> "$GITHUB_STEP_SUMMARY"

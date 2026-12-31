@@ -50,7 +50,8 @@ const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'deploy-live.
 check(/^\s*workflow_dispatch:/m.test(wf), 'deploy-live.yml runs from the Run workflow button');
 check(!/^\s*(schedule|push|pull_request|workflow_run):/m.test(wf), "deploy-live.yml runs on nothing but the button (the owner's call: no schedule)");
 check(wf.includes("github.ref == 'refs/heads/main'"), 'deploy-live.yml deploys main only');
-check(wf.includes('heads/live'), 'deploy-live.yml moves the live branch');
+check(/release\.mjs --push --live live\b/.test(wf), 'deploy-live.yml releases main to the live branch');
+check(/fetch-depth: 0/.test(wf), 'deploy-live.yml checks out the whole history (the version comes from the tags)');
 
 // vercel.json runs it
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));

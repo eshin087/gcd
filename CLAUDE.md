@@ -83,7 +83,7 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
 npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triangles by pass, GPU ms at 1080p and the phone's size,
                  # script ms by module (--all, --levels ash,city, --4k, --save a baseline, --check; ADR-206)
 npm run build    # single-file dist/index.html (what Vercel serves)
-npm run history  # the history files (changes/, docs/devlog|adr|roadmap/): -- changelog | devlog 5 | adr | check | release X.Y.Z
+npm run history  # the history files (changes/, docs/devlog|adr|roadmap/): -- changelog | devlog 5 | adr | check (and this checkout's version)
 npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-310)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
 node scripts/keep-moving.mjs --dry  # which waiting PR the Keep moving bot would update next, and why (reads only; ADR-325)
@@ -321,7 +321,7 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
      ADR-...)` (what changed, why, which files, which test covers it (`**Files:**`, `**Tested by:**`),
      what's next, open issues);
   2. `changes/<YYYY-MM-DD>-<slug>.md`: the CHANGELOG headline (`- **Title** (date, ADR-...). *Added:* ...
-     *Changed:* ... *Fixed:* ... *Removed:* ...`), then `## What's new` and the short player-facing notes
+     *Changed:* ... *Fixed:* ... *Removed:* ...`), the `bump:` line ("Versions and releases", below), then `## What's new` and the short player-facing notes
      (plain text) the game's WHAT'S NEW list shows under the same title. The game reads the folder
      through the dev server and the build; nothing to edit in `src/ui/changelog.js`. No count to update
      (`npm run history -- changelog` computes it);
@@ -363,8 +363,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   into one push. An update of a ready PR with main is a full run too: the bot does it once, when it can merge.
 - **Deploy live: the site updates only when the owner asks (ADR-319).** Vercel's production branch is
   `live`, not `main`: a merge to `main` builds and deploys nothing. The **Deploy live** workflow
-  (`.github/workflows/deploy-live.yml`) points `live` at the newest `main` and Vercel builds it, about a
-  minute. The owner presses it (the repo's Actions tab → Deploy live → Run workflow, on the PC or the
+  (`.github/workflows/deploy-live.yml`) releases the newest `main` to `live` (below) and Vercel builds it,
+  about a minute. The owner presses it (the repo's Actions tab → Deploy live → Run workflow, on the PC or the
   GitHub app); an agent runs it ONLY when the owner asks for a deploy: `gh workflow run deploy-live.yml`,
   then `gh run watch` and check https://thegcd.vercel.app. There is no schedule (the owner's call,
   2026-11-30). Never push to `live` by hand, and never deploy with the Vercel CLI (`vercel deploy`).
@@ -379,10 +379,15 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   Code\gcdAbyss`): it often holds someone's unfinished edits and the pull refuses. Never edit, commit in or
   start work from `gcd-latest`: the script resets it to `main` every run (`checkout -f`, `clean`), so
   anything there is lost. If you change how the script works, change the file and this bullet together.
-- **Releases**: `npm run history -- release X.Y.Z [--summary "..."]` folds `changes/` into `CHANGELOG.md`
-  (`[Unreleased]` becomes `## [X.Y.Z] - date` with its count) and `src/ui/changelog.js` (the LATEST
-  release becomes that version), bumps `version` in `package.json` and `GAME_VERSION`, and empties
-  `changes/`; then `npm test -- --only changelogcheck`, commit, tag `vX.Y.Z`.
+- **Versions and releases are automatic (ADR-auto-version): never type a version number.** Every change file
+  carries `bump: patch | minor | major` on a line of its own above `## What's new`. `patch`: a fix, polish,
+  tuning. `minor`: something new to play (a boss, a level, a technique, a feature). `major`: only when the
+  owner says so (1.0 is the launch). Each merge moves the number `main` shows (`0.6.0-dev.7`: seven changes
+  waiting to become 0.6.0); **Deploy live** is the release: it takes the biggest bump since the last one,
+  tags it, writes the GitHub Release and puts the number on the site. `node scripts/release.mjs` prints what
+  the next one would be. `package.json` and `GAME_VERSION` stay `0.0.0-dev`; `release.json` lives only on
+  `live`; never make, move or delete a `v*` tag by hand; `changes/` is never emptied, and a released file
+  there is never renamed (it would count as a new change).
 
 ## Showing the owner a change: a local server first, a Vercel preview last (cost control)
 The owner's Vercel plan has a monthly limit and every preview build spends it (the owner's call, 2026-11-29).

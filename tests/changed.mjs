@@ -48,11 +48,12 @@ export const RULES = [
   // the boss review (scripts/bosses/lab) and what it films and lists them with
   [/^(scripts\/bosses\/(lab\/.*|film\.js|geometry\.js|inventory\.mjs)|tests\/bosslabcheck\.mjs)$/, ['bosslabcheck']],
   [file('tests/motioncheck.mjs'), ['motioncheck']],
-  [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck']],
+  [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck', 'versioncheck']],
+  [/^(scripts\/(version|release)|tests\/versioncheck)\.mjs$/, ['changelogcheck', 'servecheck', 'pagecheck', 'versioncheck']], // the version and the release (ADR-auto-version)
   [/^(scripts\/gcd-sync\.mjs|tests\/synccheck\.mjs|\.claude\/settings\.json|\.codex\/hooks\.json|AGENTS\.md)$/, ['synccheck']],
   [/^(scripts\/serve|scripts\/moves\/(decide|clipServe)|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server and the decision page's: this PC only, no private files, no crash on a bad range
   [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
-  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|\.github\/workflows\/deploy-live\.yml)$/, ['gatecheck']],
+  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|\.github\/workflows\/deploy-live\.yml)$/, ['gatecheck', 'versioncheck']],
   [/^(scripts\/keep-moving\.mjs|tests\/movecheck\.mjs|\.github\/workflows\/keep-moving\.yml)$/, ['movecheck']], // the bot that keeps PRs up to date
   [file('.github/workflows/ci.yml'), ['movecheck', 'pagecheck']],
   // the release page: its policy, its notice, the site lock, the store build's stand-ins
@@ -115,7 +116,7 @@ export const RULES = [
   [/^src\/game\/(records|rank|rankTuning|grade|stats|recorder|eligibility)\.js$/, ['records']],
   [/^src\/combat\/deathblow(Fx|Matrix)\.js$/, ['dbfx', 'dbmatrix', 'dbsfx', 'duel']],
   [file('src/audio/deathblowSfx.js'), ['dbsfx']],
-  [file('src/ui/changelog.js'), ['changelogcheck']],
+  [file('src/ui/changelog.js'), ['changelogcheck', 'versioncheck']],
   [file('src/ui/changelogPanel.js'), ['changelogcheck']],
   [file('src/dev/astraLessons.js'), ['astrapractice']],
   [file('src/dev/astraPractice.js'), ['astrapractice', 'integ', 'records']],
