@@ -177,7 +177,7 @@ function bell(v, t, f, a, decay = 3.2) {
 }
 
 /** Short pitched sine/tri decay → v.out. */
-function ping(v, t, type, f, a, decay, attack = 0.002) {
+export function ping(v, t, type, f, a, decay, attack = 0.002) {
   const s = v.osc(type, f, t, t + attack + decay + 0.02);
   const g = v.gain(0);
   perc(g.gain, t, a, attack, decay);
@@ -186,7 +186,7 @@ function ping(v, t, type, f, a, decay, attack = 0.002) {
 }
 
 /** Filtered noise with a percussive envelope → v.out. */
-function burst(v, t, kind, type, freq, q, a, decay, attack = 0.002) {
+export function burst(v, t, kind, type, freq, q, a, decay, attack = 0.002) {
   const n = v.noise(kind, t, t + attack + decay + 0.02, rnd(0.92, 1.08));
   const f = v.filter(type, freq, q);
   const g = v.gain(0);
@@ -196,7 +196,7 @@ function burst(v, t, kind, type, freq, q, a, decay, attack = 0.002) {
 }
 
 /** Filtered noise with a piecewise-linear gain envelope → v.out. Returns the filter. */
-function swish(v, t, kind, type, freq, q, pts) {
+export function swish(v, t, kind, type, freq, q, pts) {
   const D = pts[pts.length - 1][0];
   const n = v.noise(kind, t, t + D + 0.02, rnd(0.92, 1.08));
   const f = v.filter(type, freq, q);
@@ -210,7 +210,7 @@ function swish(v, t, kind, type, freq, q, pts) {
  * Sine thump with a falling pitch, plus a quieter triangle an octave up so the impact still
  * reads on small speakers that cannot reproduce the fundamental.
  */
-function thump(v, t, from, to, slide, a, decay) {
+export function thump(v, t, from, to, slide, a, decay) {
   const s = v.osc('sine', from, t, t + decay + 0.05);
   glide(s.frequency, t, from, to, slide);
   const g = v.gain(0);

@@ -374,7 +374,8 @@ export class TripoClip {
 // Between the two the wrist rolls (FADE_ROLL: quick into a cut, within its windup; slower back out).
 export const GRIP_ROLL = -Math.PI / 2;
 const FADE_ROLL = [0.06, 0.2]; // s: into a cut, out of one
-const CUT_KEYS = new Set(['attack', 'charge', 'flurry', 'plunge', 'parry', 'block', 'lock']);
+const CUT_KEYS = new Set(['attack', 'charge', 'flurry', 'plunge', 'parry', 'block', 'lock', 'clash']);
+const wards = (key) => key === 'block' || key === 'clash'; // (the guard; and a beam held off on the blade, combat/shotcut/hold.js: the same hands)
 // (off with another model, `?tripoModel=`: a fix made for gcd.glb's fist; and with it the arm's (tripoElbow) and the
 // hand's at rest (tripoRest): TripoGrip is not built)
 const gripRollOn = !TRIPO_MODEL && (() => {
@@ -753,7 +754,7 @@ export class TripoGrip {
     if (elbowOn) this._elbow(anim, dt);
     // (GUARD_HAND: in the guard the sword a half turn round its own line, the glove's wrist onto the forearm; eased)
     if (GUARD_HAND) {
-      const gw = anim.key === 'block' ? 1 : 0, g0 = this.gw ?? 0;
+      const gw = wards(anim.key) ? 1 : 0, g0 = this.gw ?? 0;
       this.gw = gw > g0 ? Math.min(gw, g0 + dt / GUARD_ROLL_T) : Math.max(gw, g0 - dt / GUARD_ROLL_T);
       if (this.gw > 0.002) sw.quaternion.multiply(_qr.setFromAxisAngle(_zAxis, Math.PI * this.gw * this.gw * (3 - 2 * this.gw)));
     }
@@ -814,7 +815,7 @@ export class TripoGrip {
     let need = 0;
     // (the guard, the stand and the heavy's charge-up and hold: the heavy's coil plays as an 'attack' on heavyThrust* until the
     // charge takes over; never a cut, whose blade is the hit)
-    const hold = anim.key === 'charge' || anim.key === 'block' || (anim.key === 'attack' && /^heavyThrust/.test(anim.atkAnim?.clip ?? '')) || !CUT_KEYS.has(anim.key);
+    const hold = anim.key === 'charge' || wards(anim.key) || (anim.key === 'attack' && /^heavyThrust/.test(anim.atkAnim?.clip ?? '')) || !CUT_KEYS.has(anim.key);
     if (HANDS_OUT && hold && !(anim.toss?.eff > 0.001) && r.chest && sw.parent) {
       r.chest.updateWorldMatrix(true, false);
       for (let i = 0; i < 2; i++) {
@@ -852,7 +853,7 @@ export class TripoGrip {
   _leftElbow(anim, dt) {
     const r = this.rig, A = r.arms?.L, E = TRIPO_LEFT_ELBOW;
     let want = 0;
-    if (A && HANDS_OUT && anim.gripSwapK > 1e-4 && (this.out ?? 0) >= 0 && (anim.key === 'charge' || anim.key === 'block' || (anim.key === 'attack' && /^heavyThrust/.test(anim.atkAnim?.clip ?? '')))) {
+    if (A && HANDS_OUT && anim.gripSwapK > 1e-4 && (this.out ?? 0) >= 0 && (anim.key === 'charge' || wards(anim.key) || (anim.key === 'attack' && /^heavyThrust/.test(anim.atkAnim?.clip ?? '')))) {
       A.fore.getWorldPosition(_leE);
       r.chest.worldToLocal(_leE);
       const side = Math.sign(A.upper.position.x || 1);
@@ -951,7 +952,7 @@ export class TripoGrip {
    *  guard's own half turn is dropped at once (its 180° is in that turn). Body space; allocates nothing after the first. */
   _carry(anim, dt, GC) {
     const sw = this.rig.sword, key = anim.key;
-    if (this.lastKey === 'block' && (key === 'attack' || key === 'charge') && this.lastQ) {
+    if (wards(this.lastKey) && (key === 'attack' || key === 'charge') && this.lastQ) {
       (this.cq ??= new THREE.Quaternion()).copy(this.lastQ).multiply(_qc.copy(sw.quaternion).invert());
       if (this.cq.w < 0) this.cq.set(-this.cq.x, -this.cq.y, -this.cq.z, -this.cq.w);
       this.ct = 0;
@@ -1048,7 +1049,7 @@ export class TripoGrip {
     // tripoPose.js: the solver stood the forearm under the hilt)
     // (eased both ways over CHARGE_ELBOW_FADE: back on at the release the solver's elbow would land in one frame)
     // (and `?tripoGuard=a|b`: the guard's elbow hangs as the pose puts it, the solver kept only TG.solver of the way)
-    const TG = anim.key === 'block' ? tripoGuard(this.rig) : null;
+    const TG = wards(anim.key) ? tripoGuard(this.rig) : null;
     const off = anim.key === 'charge' && tripoCharge(this.rig) ? 1 : TG ? 1 - TG.solver : 0;
     this.chargeOff = off > (this.chargeOff ?? 0) ? Math.min(off, (this.chargeOff ?? 0) + dt / CHARGE_ELBOW_FADE) : Math.max(off, (this.chargeOff ?? 0) - dt / CHARGE_ELBOW_FADE);
     const c0 = (1 - Math.min(1, Math.max(0, anim.tripoArmW || 0))) * (1 - this.chargeOff);
@@ -1102,7 +1103,7 @@ export class TripoGrip {
     if (this.ok && dt > 0 && ELBOW_EASE) {
       // (a critically damped spring on the pole, not a capped turn: the capped turn swung the elbow at its full rate and
       // stopped it dead, 4.7 cm a frame to 0.9 while the hand held still. Stiffer in a cut, where the elbow must keep up)
-      const hold = anim.key === 'charge' || anim.key === 'block' || (anim.key === 'attack' && /^heavyThrust/.test(anim.atkAnim?.clip ?? ''));
+      const hold = anim.key === 'charge' || wards(anim.key) || (anim.key === 'attack' && /^heavyThrust/.test(anim.atkAnim?.clip ?? ''));
       const w = hold ? ELBOW_SPRING.hold : ELBOW_SPRING.cut, V = (this.poleV ??= new THREE.Vector3());
       _eP.normalize();
       for (let n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n, i = 0; i < n; i++) {

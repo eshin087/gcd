@@ -733,6 +733,7 @@ export class Player {
   }
 
   respawn(x, z) {
+    this.game.shotCut?.reset();
     const s = CONFIG.world.playerSpawn;
     this.position.set(fin(x, s.x), 0, fin(z, s.z));
     this.yaw = Math.PI;
@@ -1130,8 +1131,11 @@ export class Player {
   }
 
   /** Yaw toward the lock target, else the Ghostep target for a moment, else the mouse. */
-  _aimYaw(fallback) {
+  _aimYaw(fallback, swing = false) {
     if (!this.control) return fallback;
+    // (a swing turns to the shot about to arrive: combat/shotcut)
+    const shot = this.game.shotCut?.aimYaw(this, swing);
+    if (Number.isFinite(shot)) return shot;
     const p = this.position;
     if (this.lockOn) {
       const d = this.game.dragon;
@@ -1308,7 +1312,7 @@ export class Player {
   _tryAction(allowRoll = true, allowAttack = true, allowHeal = true) {
     if (allowAttack && this.hb.held && this.hb.t >= CHARGE.hold) return this._startCharge();
     const a = this.buf.action;
-    if (!a) return false;
+    if (!a || (this.game.shotCut?.waits && (a === 'light' || a === 'heavy'))) return false; // (winding up for the last of a beam: there is nothing to meet yet)
     if (a === 'roll' && allowRoll) {
       this.buf.action = null;
       return this._startRoll();
@@ -1317,15 +1321,15 @@ export class Player {
       this.buf.action = null;
       if (this._tryExecution()) return true;
       // out of a sprint: the bounding slash; out of a forward roll: the low rising cut
-      if (this.state === 'sprint' && Math.hypot(fin(this.groundVel.x), fin(this.groundVel.z)) > TUNE.runSpeed * 1.05) return this._startAttack(SPRINT_ATK);
+      if (this.state === 'sprint' && Math.hypot(fin(this.groundVel.x), fin(this.groundVel.z)) > TUNE.runSpeed * 1.05) return this._startAttack(this.game.shotCut?.spends(SPRINT_ATK) ?? SPRINT_ATK);
       if (this.state === 'roll' && !this.rollBack) return this._startAttack(ROLL_ATK);
-      return this._startAttack(LIGHT[0]);
+      return this._startAttack(this.game.shotCut?.nextLight(null, LIGHT[0]) ?? LIGHT[0]);
     }
     // a heavy on its own (out of a sprint or a roll too): the gap-closing thrust, HEAVY[0]
     if (a === 'heavy' && allowAttack) {
       this.buf.action = null;
       if (this._tryExecution()) return true;
-      return this._startAttack(HEAVY[0]);
+      return this._startAttack(this.game.shotCut?.nextHeavy(HEAVY[0]) ?? HEAVY[0]);
     }
     if (a === 'heal' && allowHeal) {
       this.buf.action = null;
@@ -1371,7 +1375,7 @@ export class Player {
       this.want.x = this.want.z = 0;
       return;
     }
-    if (!this.rmb.held) {
+    if (!this.rmb.held && !this.game.shotCut?.wards) { // (holding off a great beam he stands on guard whatever is held: combat/shotcut)
       this._toLoco(0.12);
       return;
     }
@@ -3086,7 +3090,7 @@ export class Player {
     // the accepted sprint exit before _enter changes the locomotion state.
     if (LIGHT[0].motionSpan && this.state === 'sprint' && def === HEAVY[0]) this.atk.runningHeavy = true;
     this.chargeK = 0;
-    if (!def.keepYaw) this.yaw = this._aimYaw(this.yaw); // commit the swing direction
+    if (!def.keepYaw) this.yaw = this._aimYaw(this.yaw, true); // commit the swing direction
     // the cross-fade IS the windup: the body eases into the coil pose
     this._enter('attack', 'attack', (def.windup * 0.85) / this._attackSpeed(), true);
     if (!this.atk.pending) this._swingStarted(def, 0);
@@ -3221,7 +3225,8 @@ export class Player {
 
   /** Release the charge: the dashing cleave, whose travel, damage and posture grow with the charge. */
   _releaseCharge(holdT) {
-    this._startHeavy(CLEAVE, chargeStats(holdT, CLEAVE));
+    const D = this.game.shotCut?.nextCharge(CLEAVE) ?? CLEAVE; // (a shot on its way to him: a wide swing at it)
+    this._startHeavy(D, chargeStats(holdT, D));
   }
 
   /** Start a dashing heavy (`def.dash`: the cleave, the execution's thrust) with `st` = chargeStats. */
@@ -3233,7 +3238,7 @@ export class Player {
     };
     this.releaseK = st.k;
     this.chargeK = 0;
-    this.yaw = this._aimYaw(this.yaw);
+    this.yaw = this._aimYaw(this.yaw, true);
     this._enter('heavy', 'attack', def.windup * 0.9, true);
     this._swingStarted(def, st.k);
   }
@@ -3275,7 +3280,9 @@ export class Player {
   _attackSpeed() {
     const a = this.atk;
     const quick = a?.quick && a.def && a.t < a.def.windup ? DEFENSE.perfectParry.cutSpeed : 1;
-    return clamp(fin(this.debug.attackSpeed, 1) * quick, 0.25, 4);
+    // (a shot about to beat the swing there: the blade hurries, combat/shotcut)
+    const hurry = a ? this.game.shotCut?.hurry(this) ?? 1 : 1;
+    return clamp(fin(this.debug.attackSpeed, 1) * quick * hurry, 0.25, 4);
   }
 
   _tickAttack(dt) {
@@ -3357,18 +3364,20 @@ export class Player {
 
     if (t >= W + A) {
       const r = (t - W - A) / R;
-      const b = this.buf.action;
+      const b = this.game.shotCut?.waits && this.buf.action !== 'roll' ? null : this.buf.action;
       // (the next hit waits for the cut to carry through: `chain` of the recovery, combat.js)
-      if (b === 'light' && r >= fin(d.chain, 0)) {
+      // (sooner after a cut in a stream of shots: combat/shotcut)
+      if (b === 'light' && r >= (this.game.shotCut?.chains(a) ?? fin(d.chain, 0))) {
         this.buf.action = null;
         if (this._tryExecution()) return;
         const next = d.kind === 'light' ? LIGHT[d.combo % LIGHT.length] : LIGHT[0];
-        if (this._startAttack(next)) return;
+        if (this._startAttack(this.game.shotCut?.nextLight(d, next) ?? next)) return;
       } else if (b === 'heavy' && r >= fin(d.chain, 0)) {
         // Quick hands every light off to the same heavy and resets the light chain.
         this.buf.action = null;
         if (this._tryExecution()) return;
-        if (this._startAttack(heavyAfter(d))) return;
+        const next = heavyAfter(d);
+        if (this._startAttack(this.game.shotCut?.nextHeavy(next) ?? next)) return;
       } else if (b === 'heal' && r >= TUNE.rollCancel) {
         this.buf.action = null;
         if (this._startHeal()) return;
@@ -3841,7 +3850,7 @@ export class Player {
         // the blade meets the world too (ADR-107): what it sweeps through is chipped, cut down, felled
         if (prevT <= end) this._cutWorld(a, sw, prevT);
         // Only after the last collision sample. A late hit, a stopped blade or a ground slam isn't a whiff.
-        if (prevT <= end && t > end && armed && !a.hit && !a.wstop && !a.exec && !a.rip && !d.shards) {
+        if (prevT <= end && t > end && armed && !a.hit && !a.wstop && !a.exec && !a.rip && !d.shards && !this.game.shotCut?.quiets(a)) { // (nor one that met a shot)
           this.game.fx?.astra?.pass('gcd-miss')?.mark('miss', sw.b, sw.pb);
         }
         // (the arc bites as a cut lands: white-hot for 0.06 s of the attack clock after the contact)
@@ -3850,7 +3859,7 @@ export class Player {
         // a glint on the arc's edge as the cut comes through (the cleave cuts late in its dash). The
         // edge runs just past the steel's point (fx.arcAt), not at the end of the reach. A landed
         // cut's core is the beat's one star: a whiff keeps the glint
-        if (!a.hit && !a.glint && d.kind !== 'thrust' && t >= W + d.active * (d.kind === 'cleave' ? 0.82 : 0.6)) {
+        if (!a.hit && !a.glint && d.kind !== 'thrust' && t >= W + d.active * (d.kind === 'cleave' ? 0.82 : 0.6) && !this.game.shotCut?.quiets(a)) {
           a.glint = true;
           const f = this.fx.arcAt(d.kind);
           this._tip.lerpVectors(sw.a, sw.b, f);
@@ -3870,7 +3879,7 @@ export class Player {
       // the edge glint runs up the leading edge as the cut comes in (fx.edgeGlint): from just before
       // the active frames until the cut lands (after the hit test: never a second star on the contact
       // frame) or reaches the arc's glint on a whiff. Not the execution's thrust
-      if (armed && !a.hit && d.kind !== 'thrust') {
+      if (armed && !a.hit && d.kind !== 'thrust' && !this.game.shotCut?.quiets(a)) {
         const G = EDGE_GLINT, g0 = W - G.lead, g1 = W + d.active * (d.kind === 'cleave' ? G.atCleave : G.at);
         if (t >= g0 && prevT <= g1) {
           const u = clamp((t - g0) / (g1 - g0), 0, 1), z = lerp(G.z[0], G.z[1], u ** G.ease);
@@ -4005,6 +4014,8 @@ export class Player {
     o.dx = (sw.a.x + sw.b.x) * 0.5 - p.x;
     o.dz = (sw.a.z + sw.b.z) * 0.5 - p.z;
     o.y = Math.min(sw.a.y, sw.b.y) - 0.3;
+    // (a swing that answers a shot goes over the floor's slabs: the stones it threw up would stand before what it met)
+    if (this.game.shotCut?.quiets(a)) o.y = Math.max(o.y, 0.4);
     // (the blade's own height at its two ends: a piece is bitten where the steel met it, BREAK.chip)
     o.ya = sw.a.y;
     o.yb = sw.b.y;
@@ -4096,6 +4107,7 @@ export class Player {
     const spheres = dr.hurtSpheres;
     if (!Array.isArray(spheres) || !spheres.length) return;
     if (a.rip?.db && deathblowWaits(this)) return; // (the run-through: the contact waits for the blade out of his back)
+    if (this.game.shotCut?.busy(a)) return; // (the blade is in his beam)
     const h = this._hit;
     if (!this.sweep.test(spheres, h, fin(a.def.up, REACH.up))) {
       if (!a.rip) return;
@@ -4125,11 +4137,13 @@ export class Player {
     // (CONTACT: the part of his drawn body the drawn steel is nearest now: his reaction's limb)
     const limb = !viaShards && !a.rip ? this._limbNear(dr) : null;
     const dp = dr.position, x0 = fin(dp?.x, NaN), y0 = fin(dp?.y, NaN), z0 = fin(dp?.z, NaN);
+    // (the green of the shots he cut, let go with this blow: no guard turns it, combat/shotcut)
+    const green = !a.rip && !!this.game.shotCut?.crushes(a);
     let dealt = damage;
     try {
       // (`reel` 2: a blow that throws a duelist out of what he is doing, the Rising Crescent; `slam`: the charged
       // cleave may throw a duelist into the set, ?slam=a, duelist/slam.js)
-      const r = dr.takeHit(a.rip ? (a.rip.db ? deathblowTakeHit : riposteTakeHit)(this, point, { cut }) : { damage, part, point, dir, cut, poise: a.poise, heavy, crit, swing: true, ...(d.reel ? { reel: d.reel } : null), ...(limb ? { limb } : null), ...(d.kind === 'cleave' ? { slam: Math.max(0.01, fin(a.charge, 0)) } : null) });
+      const r = dr.takeHit(a.rip ? (a.rip.db ? deathblowTakeHit : riposteTakeHit)(this, point, { cut }) : { damage, part, point, dir, cut, poise: green ? Math.max(50, fin(a.poise)) : a.poise, heavy: heavy || green, crit, swing: true, ...(d.reel ? { reel: d.reel } : null), ...(limb ? { limb } : null), ...(d.kind === 'cleave' ? { slam: Math.max(0.01, fin(a.charge, 0)) } : null), ...(green ? { spark: false } : null) });
       if (Number.isFinite(r)) dealt = r;
     } catch (err) {
       console.error('[player] dragon.takeHit failed', err);
@@ -4165,7 +4179,7 @@ export class Player {
       }
     }
     // (the slam's ground shards: the blade is in the ground, no cut: no cut weight, no blade sound)
-    this._emit('player:hitDragon', { damage: dealt, part, point, heavy, crit, kind: d.kind, guarded, combo: d.combo ?? 1, weight: viaShards ? null : d.contact ?? (heavy ? 'slam' : 'light'), shards: viaShards, bare: deathblowBareHit(this) });
+    this._emit('player:hitDragon', { damage: dealt, part, point, heavy, crit, kind: d.kind, guarded, combo: d.combo ?? 1, weight: viaShards ? null : d.contact ?? (heavy ? 'slam' : 'light'), shards: viaShards, bare: deathblowBareHit(this) || !!d.bare, green });
     // turned by a guard: the guard draws the clash and sets its own freeze; no cut, no sparks of his
     if (guarded) return;
     if (dealt > 0) this._guardGain(heavy ? GUARD.hit.heavy : GUARD.hit.light);
@@ -4185,7 +4199,8 @@ export class Player {
     if (km > 0 && C) this.game.kick?.(C.cx, C.cy, C.cz, km);
     // (the deathblow's weight, ADR-294: its blows draw only their own hit, combat/deathblowFx.js: no burst of white
     // strokes, no edge flash, no cleave ring at the contact)
-    const quiet = !!a.rip?.db && dbWeight();
+    // (nor has the green let go any but its own: combat/shotcut/green.js)
+    const quiet = green || (!!a.rip?.db && dbWeight());
     if (!viaShards && !quiet) this.fx.contact(point, d.contact ?? 'light', C, crit || dr.broken === true, k, !!(a.rip?.db && this.db.rc)); // (the deathblow's clean contact: the light burst)
     if (C && !quiet) this._edgeFlash(C, heavy, crit, d.glint === 'ridge');
     if (d.kind === 'cleave' && !quiet) this.fx.cleaveImpact(point.x, point.y, point.z, C ? C.gx : dir.x, C ? C.gz : dir.z, k, crit, true);    if (a.rip) (a.rip.db ? deathblowLanded : riposteCutLanded)(this, dealt);
@@ -4599,7 +4614,7 @@ export class Player {
         // the streak (player/streakFx.js `bladeLine`, the aura piece): the steel's ink and rim lines held
         // a little lit at rest, more at each tier; its flats stay dark (0 = today, exactly)
         const sl = this.game.fx?.streak?.bladeLine, sk = sl > 0 && Number.isFinite(sl) ? 1 + sl / Math.max(1, g) : 1;
-        const U = this.game.U, BL = CR?.look ?? TUNE.bladeLook, lk = (1 + F.line * (g - 1)) * BL.line * sk, rl = B.rimLine ?? B.line;
+        const U = this.game.U, BL = CR?.look ?? TUNE.bladeLook, lk = (1 + F.line * (g - 1)) * BL.line * sk * (this.mystic?.lit ?? 1), rl = B.rimLine ?? B.line;
         const pf = U?.uSelfPartFill?.value?.[P], pi = U?.uSelfPartInk?.value?.[P], pr = U?.uSelfPartRim?.value?.[P];
         if (pf) {
           pf.x = (B.fillGain ?? 1) * g * BL.fill;

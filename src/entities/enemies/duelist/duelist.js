@@ -279,7 +279,7 @@ export class Duelist {
    * A hit from the player ({ damage, part, point, dir, poise, heavy, crit, exact, posture, flash, slam }:
    * `exact` = final damage past his guard, `flash` = the most the hurt flash may be, `slam` 0..1 = a blow
    * that may throw him into the set (?slam=a: the charged cleave's charge, 1 the riposte's last blow;
-   * duelist/slam.js)). Strikes
+   * duelist/slam.js), `spark: false` = it brings its own, not a sword's). Strikes
    * into his front while his guard is up are deflected: no damage, guard posture, a clash (and a
    * counter becomes likelier); a heavy strike with this.T.guard.crushPoise posture crushes the guard
    * (it lands, and he staggers). Returns the damage dealt (0 = guarded or ignored).
@@ -369,7 +369,7 @@ export class Duelist {
     if (pt && Number.isFinite(pt.x + pt.y + pt.z)) {
       // (his spray starts on him where he is drawn after the shove: the cut moved with him)
       const hx = pt.x + fin(this.position.x - px0, 0), hz = pt.z + fin(this.position.z - pz0, 0);
-      if (!deathblowBareHit(this.game?.player)) this.fx.hitSpark(hx, pt.y, hz, sx, sz, heavy || crit); // (the clean finisher: nothing at the entry)
+      if (o.spark !== false && !deathblowBareHit(this.game?.player)) this.fx.hitSpark(hx, pt.y, hz, sx, sz, heavy || crit); // (the clean finisher: nothing at the entry)
       hurt = this._lastHurtPt.set(hx, pt.y, hz);
     }
     // the body answers where it was hit (react.js; a sword's cut only, never his own returned bolt).
@@ -416,9 +416,9 @@ export class Duelist {
     }
     if (this.mode === 'broken' || this.broken) return dmg;
     if (crushed) {
-      this.game.fx?.astra?.pass('fx-break')?.guardSplit?.(this._hilt);
+      if (o.spark !== false) this.game.fx?.astra?.pass('fx-break')?.guardSplit?.(this._hilt);
       this.emit('dragon:stagger');
-      this.fx.guard(this._hilt.x, this._hilt.y, this._hilt.z, { heavy: true, deflect: true });
+      if (o.spark !== false) this.fx.guard(this._hilt.x, this._hilt.y, this._hilt.z, { heavy: true, deflect: true });
       this.brain.startReact('stagger');
     } else if (reel >= 2) {
       // the last blow of a flurry: he is thrown out of whatever he was doing, and stumbles AWAY from
@@ -1423,6 +1423,18 @@ export class Duelist {
     this.lean.on = true;
     this.object3d.updateMatrixWorld(true);
     this._drawnPoints();
+  }
+
+  /** Shaken where he is drawn for `sec` s of real time, `amp` m along (x, z) (the green in him, combat/shotcut/green.js). */
+  shudder(sec, amp, x, z) {
+    const S = this._shud, l = Math.hypot(x, z);
+    if (!(sec > 0) || !(l > 1e-4) || !(this.shudderK > 0)) return;
+    S.t0 = S.t = sec;
+    S.amp = amp * this.shudderK;
+    S.x = x / l;
+    S.z = z / l;
+    S.s = 1;
+    S.fresh = true;
   }
 
   /** The shudder this frame (real time: it runs through the freeze): the drawn offset flips side every

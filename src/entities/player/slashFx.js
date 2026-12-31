@@ -352,7 +352,7 @@ export class SlashFx {
   _finish(at, d, t, W, Ac, e) {
     const P = this.p;
     this.st = 2;
-    if (!(this.peak > 0)) return;
+    if (!(this.peak > 0) || P.game?.shotCut?.quiets(at)) return; // (a swing at a shot draws its own cut, on the shot: combat/shotcut)
     // (how much farther the attack still carries him forward, player.js's root travel: the dash's front-loaded
     // law, a travelling light's dying one; _clear keeps the line clear of where he is going, not only where he is)
     this.ahead = 0;

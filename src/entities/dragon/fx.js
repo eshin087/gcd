@@ -928,6 +928,7 @@ export class DragonFx {
     const dist = Math.hypot(dx, dz);
     const flight = Math.min(1.3, Math.max(0.7, dist / 18));
     slot.alive = true;
+    slot.sent = false; // (struck back by the hero's blade: combat/shotcut/shots.js steers it)
     slot.volley = volley;
     // Visual ownership survives the end of this action. Reset the tag
     // on reuse, including a ground shot after a flying barrage.
@@ -969,7 +970,7 @@ export class DragonFx {
     for (const pr of this.projectiles) {
       if (!pr.alive) continue;
       pr.age += dt;
-      pr.v.y -= T.gravity * dt;
+      if (!pr.sent) pr.v.y -= T.gravity * dt;
       pr.p.addScaledVector(pr.v, dt);
       const p = pr.p;
       if (!Number.isFinite(p.x + p.y + p.z)) {

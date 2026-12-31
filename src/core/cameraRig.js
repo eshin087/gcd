@@ -30,6 +30,8 @@ const FIT = {
 
 // a held pull-back (hold()): eased in and out at `lambda` 1/s
 const HOLD = { lambda: 4, out: 2.5 }; // (in at `lambda` 1/s, back out at `out`)
+// a held push-in (near()): a long struggle, the picture easing in on it and out again, never a snap
+const NEAR = { in: 1.5, out: 1.9 }; // 1/s
 // the zoom punch (punch()): at most `max` m closer, easing back at `lambda` 1/s
 const PUNCH = { max: 6, lambda: 11 };
 // the directional kick (kick()): a damped spring (omega rad/s, zeta: one ~12 % overshoot, settled in
@@ -86,6 +88,10 @@ export class CameraRig {
     this.holdLean = { x: 0, z: 0, w: 0 };
     this._holdLean = { x: 0, z: 0, w: 0 };
     this._holdFocus = new THREE.Vector3();
+    // a held push-in (near()): metres closer now, the focus leaned `w` toward (x, z); and this frame's request
+    this.nearer = { m: 0, x: 0, z: 0, w: 0 };
+    this._nearWant = { m: 0, x: 0, z: 0, w: 0 };
+    this._nearFocus = new THREE.Vector3();
     // a zoom punch (punch()): metres the camera sits closer right now, springing back
     this.punchZ = 0;
     // a directional kick (kick()): the camera's offset along the screen's right (kickX) and up (kickY)
@@ -130,6 +136,7 @@ export class CameraRig {
     this.punchZ = 0;
     this.kickX = this.kickY = this.kickVX = this.kickVY = 0;
     this._n = 0;
+    this.nearer.m = this.nearer.w = this._nearWant.m = 0;
     this.distance = (this.targetDistance + this._extra()) * this._dist();
     this.wheelDistance = this.targetDistance;
     this.update(0, focus);
@@ -231,13 +238,31 @@ export class CameraRig {
     this._holdWant = Math.max(this._holdWant, m);
   }
 
+  /**
+   * Held closer: `m` metres of distance off (at the desktop distance), the focus leaned `w` of the way to (x, z).
+   * Ask every frame while it lasts; it eases in and out slowly (NEAR). For a long struggle seen whole (a beam held on
+   * the hero's blade, combat/shotcut): the subjects are still kept in the picture by keep().
+   */
+  near(m, x = NaN, z = NaN, w = 0) {
+    if (!(m > 0) || !Number.isFinite(m)) return;
+    const N = this._nearWant;
+    if (m < N.m) return;
+    N.m = m;
+    N.w = 0;
+    if (!Number.isFinite(x + z + w)) return;
+    N.x = x;
+    N.z = z;
+    N.w = Math.min(1, Math.max(0, w));
+  }
+
   _extra() {
     const e = Number.isFinite(this.extraZoom) ? this.extraZoom : 0;
     // a cinematic's zoom is given at the desktop distance: scaled for the phone's closer camera like
     // the punch (unscaled, a duel's -9 m moment took the phone's 20 m camera in to ~9 m: knees only)
     const k = Number.isFinite(this.cine.zoom) ? this.cine.zoom * (this.defaultDistance / CONFIG.camera.distance) : 0;
     const h = this.held > 0 ? this.held * (this.defaultDistance / CONFIG.camera.distance) : 0;
-    return Math.min(e, this.maxExtraZoom) + k + h;
+    const n = this.nearer.m > 0 ? this.nearer.m * (this.defaultDistance / CONFIG.camera.distance) : 0;
+    return Math.min(e, this.maxExtraZoom) + k + h - n;
   }
 
   update(dt, desiredFocus) {
@@ -265,6 +290,21 @@ export class CameraRig {
       desiredFocus = this._holdFocus.copy(desiredFocus);
       desiredFocus.x += (HL.x - desiredFocus.x) * HL.w;
       desiredFocus.z += (HL.z - desiredFocus.z) * HL.w;
+    }
+    // the held push-in, the same way
+    const N = this.nearer, NW = this._nearWant, nl = NW.m > 0 ? NEAR.in : NEAR.out;
+    if (NW.m > 0) {
+      N.x = N.w > 0.01 ? damp(N.x, NW.x, HOLD.lambda, dt) : NW.x;
+      N.z = N.w > 0.01 ? damp(N.z, NW.z, HOLD.lambda, dt) : NW.z;
+    }
+    N.m = damp(N.m, NW.m, nl, dt);
+    N.w = damp(N.w, NW.m > 0 ? NW.w : 0, nl, dt);
+    if (!Number.isFinite(N.m + N.w + N.x + N.z) || (NW.m <= 0 && N.m < 1e-3)) N.m = N.w = N.x = N.z = 0;
+    NW.m = 0;
+    if (N.w > 0) {
+      desiredFocus = this._nearFocus.copy(desiredFocus);
+      desiredFocus.x += (N.x - desiredFocus.x) * N.w;
+      desiredFocus.z += (N.z - desiredFocus.z) * N.w;
     }
     const b = this._base;
     b.x = damp(b.x, desiredFocus.x, c.followLambda, dt);

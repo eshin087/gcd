@@ -58,7 +58,7 @@ export const RULES = [
 
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
   // the grip, duel contact and Wild Forks checks also use the move harness
-  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity']],
+  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity', 'shotcut']],
   // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
   [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],
@@ -73,6 +73,8 @@ export const RULES = [
 
   // Halcyon's folder: a boss's tasks (below), and his own motions
   [dir('src/entities/enemies/halcyon'), ['city', 'bossmotion', 'whiff', 'standard', 'bossbody', 'halmotion', 'clarity']],
+  // Tian Lei's: a boss's tasks, and the blade against his shots and beams
+  [dir('src/entities/enemies/ascendant'), ['asc', 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'shotcut']],
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
     [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity']], // (whiff: the air meter's bar walks every level, ADR-301)
@@ -85,7 +87,7 @@ export const RULES = [
   [file('src/levels/interchange.js'), ['world', 'life', 'whiff']],
   [/^src\/world\/(interchange|haulerArenas)\.js$/, ['world', 'whiff']],
   // the wyrm and Cinderwood
-  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard']],
+  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard', 'shotcut']],
   [file('src/levels/cinderwood.js'), ['integ', 'world']],
   [/^src\/world\/(forest|forestTuning|undergrowth)\.js$/, ['integ', 'world']],
 
@@ -109,6 +111,8 @@ export const RULES = [
   [file('src/ui/changelog.js'), ['changelogcheck']],
   [file('src/ui/changelogPanel.js'), ['changelogcheck']],
   [file('src/dev/astraLessons.js'), ['astrapractice']],
+  // the blade against shots (ADR-shot-cut): its rules, its look, its practice range, its sounds
+  [/^src\/(combat\/shotcut\/|dev\/shotCut|audio\/shotCutSfx)/, ['shotcut', 'asc', 'integ']],
   [file('src/dev/astraPractice.js'), ['astrapractice', 'integ', 'records']],
   [dir('src/dev'), ['integ']],
 

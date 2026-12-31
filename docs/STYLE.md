@@ -2255,6 +2255,90 @@ never a glow, never white). **[owner, 2026-11-23 to 2026-11-24: the perfect parr
 colour or print for a combat moment (since 2026-11-27 except the blackout of a black blow, ADR-271); no fireworks (many bright streaks), no glints that run, no soft light; detail
 over size.
 
+### The blade against shots (2026-12-24, ADR-shot-cut; `combat/shotcut/{fx,green,beamFx,manga,black,pieces,letters,needles,ink}.js`)
+*Kind: **[owner, 2026-12-25 to 2026-12-27: this feature]** the first five; the rest is description.*
+- **A thing the sword has cut goes on.** Nothing is cut and gone. The shot parts where the blade went through it into its own two
+  halves, each drawn by the boss's own code with the other half left out: the same fire, heart and tail, never larger than
+  it was, and burning down to two thirds of it as they go. They pass him one on either side, never over him, and both land behind him, a
+  beat apart, with the shot's own burst and its mark, or both leave the picture. Flame comes apart as flame does: tongues dragged out
+  along the cut, and burning bits that arc, slide to a stop and lie burning in the grass, leaning with the wind, and leave it black.
+  The wyrm's red orb is letters, not fire (its red is a warning, and the fire field has none): its halves are two arcs of its own ring, and
+  all that comes off it, whatever meets it, is red. As fire it turned into a yellow ball bigger than the orb.
+- **What goes back is the thing itself.** A shot sent back is drawn by the boss's own code, turned round; a beam sent home
+  is what was left of his own beam, one mass of it. Never a spear, a sword or an arrow of another make.
+- **A projectile never bounces, and there is never more than one beam.** On the blade it pours on, and its front never drifts back by itself (the owner on one that climbed back
+  up the beam: "looks like the projectile is going back in time"). It goes back by a swing that is seen to strike it: all of it stops on the steel, then leaves with the blade, up the
+  very line it came down, over what still comes. A beam that broke, a gap, and a second one after it was "a disconnect between the beams" (the owner, round 4). The cue for a cut is a surge, the one white thing on a
+  golden beam (`duel.js CALM`, `SURGE`), with a pool of light under it on the floor. No arrow, no line, no marker.
+- **The green on the sword** is `swordMystic.js`'s own flame made wider and fiercer (`BLAZE`), in the same tiny letters. It ends
+  where the steel ends: a flame past the point read as a sword twice as long. It is the only gauge of the streak on the screen.
+- **The green let go works in the boss, not in the air** (`green.js`). It is made of hairlines: cracks, razor cuts, lightning,
+  each pointed at both ends, white as it is born, then green, then deep green. It lies on the body he is drawn with. More stored is more of it
+  and longer, never fatter. A broad green stroke of any kind reads as a lightsaber, a leaf or a pole; round 2's giant slash did.
+  Nothing of it begins at the hero or lies along his sword, and all of it leaves by the boss's back. **He answers it**: he is bent back over it,
+  shaking, jolted by each strike, however still the world stands. A man in one pose with a light show on him reads as a picture that has hung.
+  One thing after the other: the strike, then the floor (side by side they were a pair of rails). Lightning runs along his trunk and limbs, never over the air
+  between them (the owner: "make the lightning not go outside of the boss's figure too much"). `d` is the one big way (the owner, 2026-12-29, of thin veins
+  that ran through him after a breath: "impact needs to happen right way. vfx too small and boring"; and of a 9 m flood out of his back: "too much ... needs to look more dynamic and not come out so much"): in the very picture the point is in him a jagged green star stands behind him and a handful of thin shards fly out of his back, on the move from first to last and spent within 2.5 m,
+  while the light on the drawn steel goes out from the hilt up. White for two pictures, green from then on, over in 0.45 s, all of it behind him: he stands dark before it. **What tells of power is what gives way** (`smash.js`; the owner of the burst alone: "looks boring and doesn't seem like a powerful hit", 2026-12-30): five broad blades 3 m at most among the shards, and the floor behind him breaks open from his heels out in a fan, slabs of it up on edge, lit by the blow, torn loose and flung on. Few of them and dark: more, or pale ones, are a heap of letters. The small beam sent home breaks it the same way. No blow of these leaves a line along the floor, nor do the heels of the one it drives back: dust only.
+- **A clash and a hit are drawn as a manga draws them** (`manga.js`; the owner, 2026-12-28: "way more epic then these tiny sparks. make it looks like a manga clash"). A jagged star of long, uneven wedges, each drawn to a point, three long ones among short ones (as even as a flower it is a flower),
+  held for a twelfth of a second and drawn anew; no wedge starts in its very middle, or that fills up into a ball of light. Black ink (`black.js`) lies INSIDE the long wedges only: on the floor or beside the light it is a hole in the picture. Sparks are thick ones: at the sword they are struck off the whole edge and thrown away from him ("a bit more sparks"), in the boss they are few. Whoever is hit stands dark before it.
+  In the boss: that star behind him and five broad blades out of his back, no two of a length (seven even ones were feathers). As it goes, the letters go first and each blade thins to a needle: no stubs left hanging. Its light on the floor stays low.
+- **The sword is over whatever burns behind it.** Whenever his steel is in something bright (`ShotCutFx.bare`), it is drawn once more over that, in its own shape (`beamFx.js blade`; `black.js OWN` reads which pixels of the picture are the sword's): the glacier's dark blue with a pale edge and ridge, in his print's own dots, a black line round it. The glow of the picture is added after everything and washed it white; so most of that glow, as the last picture had it, is taken off the sword beforehand (`uCap`: how much at most). (A flat blue bar in its place was "the sword coloring" the owner turned down, 2026-12-30.) It is laid after he is posed (`ShotCut.bares`, from `see()`): laid with the other effects it is where the sword was a picture ago, and in a fast swing that is half a metre.
+- **His arms are seen on it.** From behind, his gauntlets are dark before a dark floor, and the sword hung in the air with nobody holding it (the owner: "you can't see the arms"). While a great one is on his steel the letters of that one part of him are 1.35 times as bright (`shotCut.js ARMS`), and go back after it. It is the pose that shows the arm; at 1.8 the gauntlets were white blocks.
+- **One quiet sign for a perfect hit** (`beamFx.js glint`): a short GREEN gleam from hilt to point, on the steel alone, with black under its cross: the green that every such hit stores in the sword. White, then pale blue, before a golden beam nobody saw it (the owner: "i cant see it at all"); violet was seen and turned down ("do a different color than purple"). In a clash it waits 0.15 s: before that the light of the contact hides it. Brighter than ~1.8 it blooms into a ball.
+- **The flash is on the steel.** A cut's line, a clash and the green lie on the blade as the picture has it, and go with
+  it; an effect that sits a metre off the sword reads as "floating" at once. What is still hanging there is let go the
+  moment the thing he sent back lands, or it hangs in that slow motion.
+- **One straight line per cut, the way the drawn sword goes there.** Of several shots cut by one swing each has its own, in turn, as the blade goes
+  through it; no crescent beside it. The one he swung at has the long one; another's is shorter, gone in 0.11 s, before the stop at the contact is over (what
+  hangs through it reads as a second blade), and its halves stand wide open at once. The line is as long as that way is seen
+  from the camera (a swing coming at the camera leaves a short one). It lies on the shot alone and stays 0.4 m clear of him: a line
+  that touches him, or runs on from the steel, is a longer sword to whoever looks. For the same reason a heavy at a shot draws no
+  line at all: a small star on the point, splinters, and the shot itself pressed flat, then drawn out the way it goes. Sparks off a contact scatter,
+  short, every way but back at him: kept to one line they are a second blade.
+- **A half is a split comet.** It does not tumble. As it opens its tail still lies back up the way the shot came, and only swings round to
+  its own flight over the next 1.5 m (`pieces.js TRAILS`): turned at once, the whole shot jumped to a slant in one picture and read as a new,
+  bigger thing. Flat face to the cut, as wide where its tail leaves it as it is itself, and drawn out to a point.
+- **What is cut is spent.** A half leaves the cut white on its open face, then cools below what still flies at him, so the
+  eye goes to the next live one (while more are coming, to six tenths of its light in a quarter of a second, and it goes down with less of a show).
+  Not further: at a quarter of its light the cut was the smallest thing on the picture, and nobody could follow what became of it. A half keeps
+  its shot's fire, heart and tail but not the ring of light under it on the floor, which reads as one more piece, a hollow one.
+  Fire shows a cut only where it stands open: its two halves part wider, and nothing
+  burning is thrown into the gap. No cut flame lies burning within 1.7 m of him, and one that lies in the grass is dimmer
+  than one that flies: he is dark, and he must be seen.
+- **A beam against the blade is one solid bar with a hard edge** (`beamFx.js bar`): no crest, no wings, no loose fire round it. On
+  the steel it is cut into two halves (`Streams`) that go past him, up, and on until they are behind the camera: two straight bars, never bent, never in waves, and both swing with the sword, the one off its high end high, the other low
+  (the owner, 2026-12-29: "i didn't mean the beams to get wavy. i still want it straight when its split. i mean the split beams angle should change as the sword moves"). What is torn is at the edge itself, where they part. It stops a hand short of the sword, so the steel is always seen, and it blows his cloak back.
+- **Where the two meet it sparks** (`bite`, all the while; `burst`, at each cut; `spray`): spikes and single letters thrown back off the edge as off a grindstone, the way the sword goes, over the
+  floor and into the air, and a pool of light under it.
+- **The beam ends on the steel that is seen, in every picture of a clash** (`duel.js _place`, `hold`): as he turns the blade from guard to guard its end slides along the edge, never through the air
+  to where the blade is going to be. That gap of half a metre was "the beam randomly goes onto his sword during mid cut" (the owner).
+- **A cut must be seen to have done something to the beam.** A small one is severed: a gap opens in what streams past him and travels off with it, the cut
+  stands white across the end. The great one streams past him without a break for as long as he holds it, and it is the surge he cuts that parts: its two
+  halves, still white, run off down the two streams (`Streams.halve`). A small one is torn along its length, and each half is half as thick as it was, edge and all: the glow
+  of a bright line is wider than the line, so a half is drawn dimmer too, or two halves look like two whole beams. Streams that went out at every cut and grew again read as a beam that keeps starting over;
+  streams that ran on with nothing in them read as a drawing that does not move.
+- **The last of it comes down the same beam** (`shaft`): one great blunt front with the beam thick behind it, pressed flat on the steel while the world stands still (`splash`
+  bursts off to both sides of it, spiked), and gone with the swing; ropes of white turn about a gold body. **A surge is a swelling that runs along it**, longer than it is thick (`crest`): the owner, of a fat lump: "make the pulse look more natural and not like making the beam look really fat and uneven". **Big must be cool** (heat about 1): hotter, it saturates into a white blob
+  without a letter in it. Against that light the blade is a bar of ice (`pressed`: the beam is gold, not white, for a hand's breadth in front of it), and what
+  bursts off it comes off its whole edge, clear of the steel: all of it from the one point was a white star with the sword gone in it, and nobody sees then that it holds anything.
+- **A beam ends on something, in every picture**: on the steel, on a body, past the camera. An end that
+  waited for the swing in the open air was a beam that stops for no reason. **One that gets to the hero ends on him** (`wash`): it is thrown off his chest to every side and carries him off on it; drawn on
+  through him, he was a man nothing had touched (the owner: "just looking like the beam going right through him"). It is one ragged star that opens on him, goes back with him for as long as more of it comes, and goes out from the foot up (`engulf`): a hit, and then a second burst as he fell, "looks like 2 separate hits". And one thing is drawn once: the same beam drawn by two hands has a lump where they overlap.
+- **What is sent home goes into him and out of his back**, along one line, and he is carried off on it. It never parts in two round him:
+  that is how a beam looks that is being held off, and he read as safe behind it. Its way is burnt into the floor.
+- **The great orb is a burning thing, not the end of a beam.** Nothing is drawn between his hands and it (the owner: "if there is no beam projectile trailing, dont show it"). Its rim burns ragged (`corona`: some thirty
+  short tongues, each on a clock of its own, never a ring), it tears letters off the floor, it goes home drawn out behind itself (`comet`) and bursts out of his back (`scatter`). It has one size from
+  the first cut till it is in him: nothing comes off it, and the camera does not ease in on it, or it would grow to the eye.
+- **Two lights, so a watcher can tell whose is whose at the game camera.** What a boss threw keeps his own colour. The
+  hero's is his sword's green round a white edge, and only that.
+- **On the wyrm** everything that would lie in its body is drawn before it, along the camera's own ray (`Pen.clear`): the body is so
+  deep that a crack at its true place is hidden. Cracks and lightning run along its bones.
+- Sparks and grit are single small letters (`letters.js`), laid along the way they fly, cooling to a dot; needles of light
+  (`needles.js`) are as long as they are fast.
+- A gold flank round a white shaft leaves a gap down the middle: a stroke prints only where no fire burns.
+
 ### The streak and a single perfect defence (2026-11-23, ADR-167; `combat/perfectFx.js`, `player/flurryFx.js`, `player/flurryBurst.js`, `player/streakFx.js`, `ui/streakCounter.js`)
 *Kind: each piece's default is the owner's pick for that piece (tagged); "lines, not light" and the rest are
 guidance, description and tuning from these passes.*

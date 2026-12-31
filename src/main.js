@@ -18,6 +18,7 @@ import { StreakFx } from './entities/player/streakFx.js';
 import { TimeRip } from './entities/player/timeRip.js';
 import { stampUpdate, stampClear } from './combat/impactStamp.js';
 import { DuelContact } from './combat/duelContact.js';
+import { ShotCut } from './combat/shotcut/shotCut.js';
 import { World } from './world/world.js';
 import { Player } from './entities/player/player.js';
 import { HeroMotion } from './entities/player/motion/index.js';
@@ -232,6 +233,7 @@ async function boot() {
   game.gamepad = new GamepadControls(game); // inert until a pad is connected and used
   game.touch = new TouchControls(game); // inert on desktop; may pick the touch quality preset
   game.flow = new GameFlow(game);
+  game.shotCut = new ShotCut(game); // the blade against shots (combat/shotcut, ?shotcut=1)
   game.lab = new Lab(game);
   practice?.mount(game);
   // the settings that live in the audio, the camera rig and the HUD: now and on every change
@@ -531,6 +533,7 @@ async function boot() {
     render() {
       try {
         safe('hero pose', () => hero.present());
+        if (game.shotCut.on) safe('shotcut', () => game.shotCut.see()); // (the blade where this picture has it)
         pipeline.render();
       } finally {
         safe('hero restore', () => hero.restore());
@@ -573,6 +576,7 @@ async function boot() {
     safe('flow', () => game.flow.update(dt, stepDt));
     safe('player', () => game.player.update(dt));
     if (!game.visualStep && game.frameDt > 2 / 60 + 0.00001) safe('hero step', () => hero.advance());
+    if (game.shotCut.on) safe('shotcut', () => game.shotCut.update(dt)); // (between them: what the blade met is gone before it can land)
     safe('dragon', () => game.dragon.update(dt));
     if (game.duelContact) safe('contact', () => game.duelContact.step());
     if (game.hauler) safe('hauler', () => game.hauler.update(dt));
@@ -595,6 +599,7 @@ async function boot() {
     game.fx.rip?.update(fxDt, stepDt);
     game.lights.update(fxDt, lightsAt ?? game.player.position);
     if (game.fx.astra && game.visualStep) safe('astraFx', () => game.fx.astra.update(fxDt));
+    if (game.shotCut.on) safe('shotcut', () => game.shotCut.draw(fxDt)); // (its strokes and heat, before either pool ages)
     game.fx.alpha.update(fxDt, game.time);
     game.fx.add.update(fxDt, game.time);
     game.fx.fire.update(fxDt);

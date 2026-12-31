@@ -4,6 +4,7 @@ import { riposteMode, setRiposteMode } from '../entities/player/riposteCut.js';
 import { dbLockMode, setDbLock } from '../entities/player/deathblow.js';
 import { ARTS } from '../entities/player/flurry.js';
 import { TUNING as WYRM, SCALE as WYRM_SCALE } from '../entities/dragon/tuning.js';
+import { shotCutSituations } from './shotCutRange.js';
 
 // Training (ADR-099; usage: src/dev/README.md → Training): a fighting game's training mode for the
 // boss of the level loaded. A catalogue of SITUATIONS by category, each one click: the runner puts
@@ -601,6 +602,7 @@ export class Training {
     if (id === APPROACH.id) return bossKinds(this.game).has(APPROACH.boss) ? APPROACH : null;
     if (id === SLAM_DUMMY.id) return SLAM_DUMMY;
     if (id === SLAM_RIPOSTE.id) return SLAM_RIPOSTE;
+    if (typeof id === 'string' && id.startsWith('cut-')) return shotCutSituations(bossKinds(this.game)).find((s) => s.id === id) ?? null;
     return this.list().find((s) => s.id === id) ?? null;
   }
 
@@ -622,6 +624,7 @@ export class Training {
     this._release();
     this._restoreRiposte();
     this._restoreDbLock();
+    this._restoreShotCut();
     this.ph = 'idle';
     if (changed) this._changed();
   }
@@ -694,6 +697,7 @@ export class Training {
       this._release();
       this._restoreRiposte();
       this._restoreDbLock();
+      this._restoreShotCut();
       this.ph = 'done';
       this.lastResult = { id: s?.id, ok: false, missing: ['(error)'], secs: this.t };
       this._changed();
@@ -706,6 +710,7 @@ export class Training {
     if (ph === 'done') {
       this._restoreRiposte();
       this._restoreDbLock();
+      this._restoreShotCut();
     }
   }
 
@@ -733,6 +738,13 @@ export class Training {
     if (this._dbLockSaved == null) return;
     setDbLock(this._dbLockSaved);
     this._dbLockSaved = null;
+  }
+
+  /** The blade against shots goes back to the game's own switch when its range ends. */
+  _restoreShotCut() {
+    if (this._shotCutSaved == null) return;
+    this.game.shotCut?.set(this._shotCutSaved);
+    this._shotCutSaved = null;
   }
 
   /** A situation's own riposte mode (`s.riposte`) ends with it: the mode before it comes back. */
@@ -776,6 +788,11 @@ export class Training {
       if (this._riposteSaved == null) this._riposteSaved = riposteMode();
       setRiposteMode(s.riposte);
     } else this._restoreRiposte();
+    // (the blade against shots, combat/shotcut: on for its own range whatever the game's switch says)
+    if (s.shotcut) {
+      if (this._shotCutSaved == null) this._shotCutSaved = !!g.shotCut?.on;
+      g.shotCut?.set(true);
+    } else this._restoreShotCut();
     if (s.dbLock) {
       if (this._dbLockSaved == null) this._dbLockSaved = dbLockMode();
       setDbLock(s.dbLock);

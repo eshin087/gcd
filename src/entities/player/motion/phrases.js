@@ -248,6 +248,7 @@ function target(out, from, p, shock) {
   const f = p.flurryAnim,
     pl = p.plungeAnim;
   const down = p.kdProne ? 1 : -1;
+  if (p.anim.key === 'clash') return set(out, 0, 0, 0, 0, 0); // (all of it is in the pose: combat/shotcut/hold.js)
   switch (p.state) {
     case 'attack':
     case 'heavy':

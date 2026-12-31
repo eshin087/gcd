@@ -9,7 +9,7 @@ const mounted = new Set(['attack', 'heavy', 'parry', 'roll', 'plunge', 'flurry',
 export function fingerWeight(p) {
   const { state, anim } = p;
   if (anim.toss?.eff || (Number.isFinite(anim.revToss) && anim.revToss < 1)) return 0;
-  if (mounted.has(state) || (state === 'block' && p.stateT <= 0.025)) return 1;
+  if (mounted.has(state) || anim.key === 'clash' || (state === 'block' && p.stateT <= 0.025)) return 1;
   return handWeight(p);
 }
 

@@ -59,6 +59,9 @@ export const REACT = Object.freeze({
   thrust: [0.93, 0.99],
   // the slots: a new hit while one is still on adds to it (the oldest, faintest one is dropped)
   slots: 3,
+  // the green at work in him (combat/shotcut/green.js; `strain` 1): bent back over it, his head thrown back, his hips forward (rad),
+  // up on his toes (m); `shake` rad he trembles by
+  strain: { chest: 0.46, hips: 0.14, head: 0.5, lift: 0.03, shake: 0.04 },
   // the most any joint is turned in all (rad) and the body moved (m), whatever adds up
   maxAngle: 0.7,
   maxShift: 0.14,

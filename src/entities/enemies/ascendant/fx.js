@@ -311,6 +311,11 @@ export class AscFx extends LordFx {
   formAura(d, dt, form) {
     if (!d?.position || !this.fire || !(form >= 2) || !(dt > 0)) return;
     if (d.mode === 'dead' || d.mode === 'sleep') return;
+    if (d.auraOut > 0) {
+      // (knocked out of him for as long: his own beam, come home; combat/shotcut)
+      d.auraOut -= dt;
+      return;
+    }
     const x = d.position.x, z = d.position.z;
     if (!Number.isFinite(x + z)) return;
     const f3 = form >= 3, t = d.time ?? this._now(), A = this._axes(), B = this._toCam();
@@ -1045,6 +1050,8 @@ export class AscFx extends LordFx {
     s.size = o.size ?? 1;
     s.returnable = !!o.returnable;
     s.returned = !!o.returned;
+    s.sent = s.mute = false; // (struck back by the hero's blade: combat/shotcut/shots.js steers it, it meets nobody; pieces.js draws it)
+    s.slim = 0; // (m, 0: all of `radius`: no broader than that to him while his blade is on its way to it: combat/shotcut)
     s.curve = o.curve ?? 0;
     s.hang = o.hang ?? 0.3;
     s.through = o.through ?? true;
@@ -1063,7 +1070,7 @@ export class AscFx extends LordFx {
     s.y0 = s.y;
     s.yLen = Math.max(0.5, fin(o.yLen, s.range));
     s.lantern = !!o.lantern;
-    s.keepAim = s.quiet = s.slug = false; // (Xin Yi's burst slugs set them after the throw: wokenOne/iron.js)
+    s.held = s.keepAim = s.quiet = s.slug = false; // (Xin Yi's burst slugs set them after the throw: wokenOne/iron.js)
     s.lid = 0;
     if (s.returned) {
       s.phase = 'fly';
@@ -1111,12 +1118,12 @@ export class AscFx extends LordFx {
   /** The cue (flashLead before contact) and the contact, shared by blasts and discs. Returns the
    *  hit's result, or null when nothing met the hero this frame. */
   _shotMeets(s, d, p, pp, lead, speed) {
-    if (!pp || s.done || p.alive === false) return null;
+    if (!pp || s.done || s.sent || p.alive === false) return null;
     const rx = pp.x - s.x, rz = pp.z - s.z;
     const along = rx * s.dx + rz * s.dz, across = Math.abs(-rx * s.dz + rz * s.dx);
     // (a quiet shot: a burst's slug whose one cue was the burst's glint, Xin Yi's iron, ADR-169: counted as cued, no flash of its own)
     if (s.quiet && s.flashed < 0) s.flashed = Math.max(0, s.age);
-    const reach = s.radius + (p.radius ?? 0.45), half = s.radius + 0.5;
+    const reach = (s.slim > 0 ? Math.min(s.slim, s.radius) : s.radius) + (p.radius ?? 0.45), half = s.radius + 0.5;
     if (across < half && along > 0 && s.flashed < 0 && (along - reach) / Math.max(0.1, speed) + Math.max(0, s.wait ?? 0) <= lead) {
       s.flashed = s.age;
       d.emit?.('combat:flash', { source: 'dragon', attack: s.attack, tell: s.tell, x: s.x, y: s.y, z: s.z, hazard: true, bullet: true });
@@ -1373,6 +1380,7 @@ export class AscFx extends LordFx {
   }
 
   _printBlast(s, hang) {
+    if (s.mute) return;
     // (ADR-248, `?ascShot=a|b`: the redrawn blast, fxShot.js; '0' today's, below)
     if (!(this.game.fx?.astra?.pass(s.attack)?.refined && this.game.level.id === 'ring' && s.attack === 'scatter') && drawShot(this, s, hang)) return;
     const life = this._frame(), k = s.size ?? 1, A = this._axes(), ret = s.returned;
@@ -1525,14 +1533,26 @@ export class AscFx extends LordFx {
   /** The great orb at (x, y, z), `R` m round, `k` its strength (1 full), `t` its clock (?ascOrb): a SUN
    *  (a: a round ball of gold heat, a white heart, a few hot letters orbiting it) or a LANTERN (b: a
    *  bright rim round a darker heart that pulses). This frame only, facing the camera. ~25 - 55 blobs. */
-  lanternOrb(x, y, z, R, k, t, seed = 0) {
+  lanternOrb(x, y, z, R, k, t, seed = 0, near = 1, press = null) {
     this.game.fx?.astra?.pass('skyLantern')?.lanternOrb?.(x, y, z, R, k);
     const life = this._frame();
     if (!(life > 0) || !Number.isFinite(x + y + z + R + k + t + seed) || !(R > 0.02)) return;
-    const A = this._axes(), P = this._toCamera(x, y, z), px = P.x, py = P.y, pz = P.z;
+    // (`near` 1 .. 0: how much of the metre toward the camera it is drawn; 0 where it is, for one that rests on a blade)
+    const A = this._axes(), P = this._toCamera(x, y, z), px = x + (P.x - x) * near, py = y + (P.y - y) * near, pz = z + (P.z - z) * near;
     // (a smaller orb has fewer blobs over less of itself: its body's heat is raised to read the same)
     const kb = k * Math.min(2.2, Math.max(1, 1.5 / Math.max(0.3, R)));
-    const at = (ox, oy, sz, h, kind) => this._blob(px + A.rx * ox + A.ux * oy, py + A.ry * ox + A.uy * oy, pz + A.rz * ox + A.uz * oy, 0, 0, 0, life, sz, sz, h, h, kind);
+    // (`press` { dx, dz, q }: driven against something along that way, `q` x as deep there as it is round, and no broader for it)
+    let sx = 0, sy = 1;
+    const q = press?.q > 0 ? press.q : 1;
+    if (q !== 1) {
+      const u = press.dx * A.rx + press.dz * A.rz, v = press.dx * A.ux + press.dz * A.uz, l = Math.hypot(u, v) || 1;
+      sx = u / l;
+      sy = v / l;
+    }
+    const at = (ox0, oy0, sz, h, kind) => {
+      const on = (ox0 * sx + oy0 * sy) * (q - 1), ox = ox0 + sx * on, oy = oy0 + sy * on;
+      this._blob(px + A.rx * ox + A.ux * oy, py + A.ry * ox + A.uy * oy, pz + A.rz * ox + A.uz * oy, 0, 0, 0, life, sz, sz, h, h, kind);
+    };
     if (look('ascOrb') === 'c') {
       // the great gathered sphere: pale steel heat, a dim cool body filled to its edge (no blank cell
       // inside it), a crisper rim where the light catches, a small brighter heart; never one white disc
@@ -1693,11 +1713,16 @@ export class AscFx extends LordFx {
     this._keep('lanternFly', s.x, y, s.z, L_ORB_C, 2.6, 8, 0.1);
   }
 
+  /** m, the orb as it is drawn in flight (its radius). */
+  lanternSize(s) {
+    return (s.radius ?? 2) * (look('ascOrb') === 'c' ? 1 : 0.8);
+  }
+
   /** The orb in flight (a blast record with `lantern`; drawn by _drawBlast): the orb, heat and motes
    *  shed behind it, the floor lit under it. ~45 - 70 blobs a frame. */
   lanternDraw(s) {
     if (look('ascOrb') === 'c') return this._sphereDraw(s);
-    const R = (s.radius ?? 2) * 0.8, t = s.age + s.seed;
+    const R = this.lanternSize(s), t = s.age + s.seed;
     this.lanternOrb(s.x, s.y, s.z, R, 1, t, s.seed);
     const b = look('ascOrb') === 'b';
     for (let i = 0; i < 3; i++) {
