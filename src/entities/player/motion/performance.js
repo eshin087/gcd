@@ -687,7 +687,7 @@ export class SwordPerformance {
   // His sword arm goes there on a way of its own (way.js), `round` ticks at the most.
   // (and the same out of a run round his foe, a step back or a guard, `old`, when his chest is that far off)
   unwind(c, old) {
-    if (c.match || c.fromSprint) return;
+    if (c.match || c.fromSprint || c.at !== undefined) return; // (`at`: into a beam, he has the way there and the time for it of his own: clock.js `_into`)
     const r = this.sample,
       room = c.stage === 'roll' ? UNWIND.roll : (c.preparation ?? c.span);
     r.use(c, this.takes);
