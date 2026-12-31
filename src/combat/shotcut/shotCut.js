@@ -54,9 +54,9 @@ const KNEE = 0.42; // s into his fall that he is down on one knee (`_kneels`)
 const GIVES = [0.4, 0.27, 0.17, 0.1, 0.06]; // of the ground he gives to a shot held on his blade, by the picture (`_gives`)
 const charged = (def) => def === CLEAVE || def === SWAT_FULL || def === SWAT_HOLD || def === INTO_FULL;
 
-/** `?shotcut=1|0` (default 0). */
+/** `?shotcut=1|0` (default 1, the owner's pick 2026-12-30: every boss's shots). */
 export function shotcutFromSearch(search = '') {
-  return new URLSearchParams(search).get('shotcut') === '1';
+  return new URLSearchParams(search).get('shotcut') !== '0';
 }
 
 /** `?greenHit=a|b|c|d`: what the green does in the boss (green.js). */
@@ -91,6 +91,8 @@ export class ShotCut {
     this.duel = new Duel(this);
     this.blow = new Blow();
     this.smash = new Smash(); // (the floor behind him it lands on)
+    this.aimed = { on: false, x: 0, y: 1, z: 0 }; // where a beam goes home to, if that is not his chest
+    this.tint = { pal: null, t: 0 }; // the palette of the beam on his steel, where it is not the void slot's (held.js `tone`)
     this.crush = { t: -1, R: 1, press: null }; // s the orb has been held against him, -1: not // (the star behind him, and what comes out of his back)
     this.bore = { x: 0, y: 0, z: 1 };
     this.T.power.look = greenHitFromSearch(globalThis.location?.search ?? '');
@@ -1062,6 +1064,7 @@ export class ShotCut {
     const S = this.sw, T = this.T, K = SHOT_KINDS[h.kind], g = this.game, q = p.position, V = this.via;
     const { x, y, z } = S.kind === 'light' || n ? this._contact(p, h, n === 0) : this._tip(p, h, this.round(h));
     if (n === 0) {
+      d.fx?.quench?.(x, z);
       this.flow();
       this.gleams();
     }
@@ -1080,9 +1083,10 @@ export class ShotCut {
       const w = this.fx.way(M.x, M.y, M.z, this.streak);
       if (n && !M.seen) this.fx._along(w.phi + (n & 1 ? 0.5 : -0.4) * (0.6 + 0.2 * n), w); // (none is seen: each after the first has its own)
       const size = K.size * sized(h), hot = 0.7 + 0.06 * Math.min(8, this.streak);
-      if (n === 0 && V.seen) this.foretell(x, y, z, h, size, hot, this.streak, true);
+      const whole = !this.shots.solid(h);
+      if (n === 0 && V.seen) this.foretell(x, y, z, h, size, hot, this.streak, whole);
       else {
-        this.pieces.split(x, y, z, h, w, q.x, q.z, 1, n > 0);
+        if (whole) this.pieces.split(x, y, z, h, w, q.x, q.z, 1, n > 0); // (his own sword is knocked away, not cut)
         this.fx.slash(x, y, z, w, h, size, n === 0, hot);
       }
       this.stats.cuts++;
@@ -1373,7 +1377,7 @@ export class ShotCut {
   /** The duel is over (duel.js), before its host hears of it: 'cut' (a small one, cut off) | 'back' (all of it lies on the steel: home
    *  with it) | 'miss' (it broke over him) | 'left' (he rolled out of it). */
   duelEnded(how, D, p) {
-    const T = this.T.duel, g = this.game, d = g.dragon, q = p.position, t = this.target(d, this._t);
+    const T = this.T.duel, g = this.game, d = g.dragon, q = p.position, t = (how === 'back' && D.host?.cutAim?.(this._t)) || this.target(d, this._t);
     if (how === 'cut') {
       this.stats.carved++;
       this.say('carved', 1);
@@ -1497,6 +1501,14 @@ export class ShotCut {
     b.pos = pos;
     b.kind = D.fire;
     b.host = how === 'back' ? D.host : null;
+    // (thrown back to where it leaves him, not at his chest: held.js `home`)
+    const m = how === 'back' ? D.host?.cutAim?.(this._h2) : null, A = this.aimed;
+    A.on = !!m;
+    if (m) {
+      A.x = m.x;
+      A.y = m.y;
+      A.z = m.z;
+    }
   }
 
   // ---------------------------------------------------------------- shots sent back
@@ -1680,9 +1692,10 @@ export class ShotCut {
     this.game.shake?.(big ? 0.85 : 0.55);
     this.game.kick?.(dx, 0, dz, big ? 0.35 : 0.2);
     this.sound('returnBig', t.x, t.z, 1);
-    this.breakBehind(d.position.x, d.position.z, dx, dz, big ? 2.4 : 1.4);
+    const hx = this.aimed.on ? t.x : d.position.x, hz = this.aimed.on ? t.z : d.position.z;
+    this.breakBehind(hx, hz, dx, dz, big ? 2.4 : 1.4);
     // (it leaves no line along the floor, the owner: it went through him a man's height over that. What gives way is the floor under him, and behind a small one's, from his heels out)
-    this.game.world?.scars?.ground?.(d.position.x + dx * 0.9, d.position.z + dz * 0.9, big ? 1.4 : 0.8, dx, dz);
+    this.game.world?.scars?.ground?.(hx + dx * 0.9, hz + dz * 0.9, big ? 1.4 : 0.8, dx, dz);
     if (!big) this.smash.go(this.fx.pen, 'gold', d.position.x, d.position.z, dx, dz, lerp(3.8, 4.8, b.k), lerp(1.15, 1.4, b.k), 1.45);
     // (the way there is at full speed: time slows where it lands)
     this.moment(big ? 'home' : 'back', t.x, t.z);
@@ -1800,6 +1813,13 @@ export class ShotCut {
   /** Where his things fly to: the boss's chest where it is drawn (a duelist leans away from the camera as the hero does); the
    *  wyrm's head. */
   target(d, out) {
+    const A = this.aimed;
+    if (A.on && (A.on = this.back.on || this.blow.on)) {
+      out.x = A.x;
+      out.y = A.y;
+      out.z = A.z;
+      return out;
+    }
     const h = d.rig?.pt?.head;
     if (d.bullets && h && Number.isFinite(h.x + h.y + h.z)) {
       out.x = h.x;
@@ -2067,7 +2087,12 @@ export class ShotCut {
     // (paused: nothing ages, so what the last frame drew is still there)
     if (!this.on || !this.game.fx?.fire || !(dt > 0)) return;
     const F = this.fx, p = this.game.player, d = this.game.dragon;
-    paint(HIS.has(this.game.level?.id) ? this.game.fx.fire.paletteOf?.('void') : null);
+    const own = ((this.duel.on && this.duel.host) || (this.back.on && this.back.host))?.tone?.(), I = this.tint;
+    if (own) {
+      I.pal = own;
+      I.t = 1.5;
+    } else if ((I.t -= dt) <= 0) I.pal = null; // (what it leaves behind burns out in its own colour)
+    paint(I.pal ?? (HIS.has(this.game.level?.id) ? this.game.fx.fire.paletteOf?.('void') : null));
     F.begin(dt);
     if (this.fresh.on) this._lay(p);
     this.pieces.draw(dt);

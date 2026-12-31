@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HeldBeam } from '../../../combat/shotcut/held.js';
+import { FIRE_PALETTES } from '../../../render/firePalettes.js';
 import { TELL, RESULT } from '../../../combat/rules.js';
 import { TUNE as HERO_TUNE } from '../../player/player.js';
 
@@ -65,6 +66,7 @@ export class WjSpells {
         o.y = 1.35;
         o.z = d.position.z + Math.cos(d.yaw) * 0.8;
       },
+      tone: () => FIRE_PALETTES.void, // (the Null is violet, whatever his other spells burn in)
     });
     this.lit = null; // a Null's line while it is lit (outlives its beat's windup; ends on its own)
     this.after = null; // a Null's strip swept again for a while: { ax, az, bx, bz, half, t, next, src }

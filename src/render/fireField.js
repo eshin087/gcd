@@ -749,6 +749,11 @@ export class FireField {
     this._tintD[slot].x = Math.max(0, Math.min(1, dark));
   }
 
+  /** That zone is over now. */
+  untint(id) {
+    for (let i = 0; i < TINTS; i++) if (this._tintId[i] === id && this._tintT[i] > 0) this._tintT[i] = 1e-6;
+  }
+
   update(dt) {
     this._faint = 0;
     this._spent = -1;

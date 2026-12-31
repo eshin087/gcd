@@ -538,6 +538,21 @@ export class DuelFx {
     this._light({ x: P.x, y: Math.max(0.9, P.y), z: P.z, color: st.light, intensity: look.light, radius: 9 * k, life: 0.3, fade: 0.26 });
   }
 
+  /** What it warned of has been answered at x, z (combat/shotcut): a flare there, and any older than 0.15 s, is out, and its dye with it, so that
+   *  neither lies over the blow. */
+  quench(x, z) {
+    for (const f of this.flares) {
+      if (!f.alive || (f.age < 0.15 && Math.hypot(f.x - x, f.z - z) > 4)) continue;
+      f.alive = false;
+      this.fire?.untint?.(f.id);
+    }
+    for (const g of this.glints) {
+      if (!g.alive || Math.hypot(g.x - x, g.z - z) > 4) continue;
+      g.alive = false;
+      this.fire?.untint?.(g.id);
+    }
+  }
+
   /** Age the flares and re-draw them (update). */
   updateFlares(dt) {
     const step = this.game.fxDt ?? dt;

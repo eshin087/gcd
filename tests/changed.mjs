@@ -80,23 +80,23 @@ export const RULES = [
   [/^tests\/(changed|changedcheck)\.mjs$/, ['changedcheck']],
 
   // Halcyon's folder: a boss's tasks (below), and his own motions
-  [dir('src/entities/enemies/halcyon'), ['city', 'bossmotion', 'whiff', 'standard', 'bossbody', 'halmotion', 'clarity', 'anatomy', 'cloth']],
+  [dir('src/entities/enemies/halcyon'), ['city', 'bossmotion', 'whiff', 'standard', 'bossbody', 'halmotion', 'clarity', 'anatomy', 'cloth', 'shotbosses', 'shotfights']],
   // Tian Lei's: a boss's tasks, and the blade against his shots and beams
-  [dir('src/entities/enemies/ascendant'), ['asc', 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'anatomy', 'cloth', 'shotcut']],
+  [dir('src/entities/enemies/ascendant'), ['asc', 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'anatomy', 'cloth', 'shotcut', 'shotfights']],
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
-    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'anatomy', 'cloth']], // (whiff: the air meter's bar walks every level, ADR-301)
+    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'anatomy', 'cloth', 'shotbosses', 'shotfights']], // (whiff: the air meter's bar walks every level, ADR-301)
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),
   // the Hauler (ADR-hauler-proto) and its level, the Interchange (ADR-interchange; no suite of its own yet: the world's
   // walk every level, whiff and bossmotion too)
-  [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion', 'standard', 'haulermotion']],
+  [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion', 'standard', 'haulermotion', 'shotbosses', 'shotfights']],
   [file('scripts/bosses/haulerMeter.mjs'), ['haulermotion']], // (the suite measures with it)
   [file('src/levels/interchange.js'), ['world', 'life', 'whiff']],
   [/^src\/world\/(interchange|haulerArenas)\.js$/, ['world', 'whiff']],
   // the wyrm and Cinderwood
-  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard', 'wyrmdrawn', 'shotcut']],
+  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard', 'wyrmdrawn', 'shotcut', 'shotfights']],
   [file('scripts/bosses/wyrmStage.mjs'), ['wyrmdrawn']], // (the suite plays him on it)
   [file('src/levels/cinderwood.js'), ['integ', 'world']],
   [/^src\/world\/(forest|forestTuning|undergrowth)\.js$/, ['integ', 'world']],
@@ -122,7 +122,7 @@ export const RULES = [
   [file('src/ui/changelogPanel.js'), ['changelogcheck']],
   [file('src/dev/astraLessons.js'), ['astrapractice']],
   // the blade against shots (ADR-shot-cut): its rules, its look, its practice range, its sounds
-  [/^src\/(combat\/shotcut\/|dev\/shotCut|audio\/shotCutSfx)/, ['shotcut', 'asc', 'integ']],
+  [/^src\/(combat\/shotcut\/|dev\/shotCut|audio\/shotCutSfx)/, ['shotcut', 'shotbosses', 'shotfights', 'asc', 'integ']],
   [file('src/dev/astraPractice.js'), ['astrapractice', 'integ', 'records']],
   [/^src\/dev\/bossPractice[^/]*\.js$/, ['bosspractice']],
   [dir('src/dev'), ['integ']],

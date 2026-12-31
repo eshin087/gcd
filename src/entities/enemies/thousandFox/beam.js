@@ -3,6 +3,7 @@ import { clamp, wrapAngle, turnToward } from '../../../core/math.js';
 import { CONFIG } from '../../../core/config.js';
 import { TELL, TELL_STYLE, RESULT, DEFENSE, GUARD, facingDelta } from '../../../combat/rules.js';
 import { HeldBeam } from '../../../combat/shotcut/held.js';
+import { FIRE_PALETTES } from '../../../render/firePalettes.js';
 import { perPhase } from '../duelist/realise.js';
 import { TERRACE } from '../../../world/foxTerrace.js';
 import { FoxSpirit } from './spirit.js';
@@ -88,13 +89,17 @@ export class FoxHowl {
     this._blockEvt = -Infinity;
     this.used = false;
     this.lastAt = -Infinity;
-    // the Howl on the hero's blade (combat/shotcut/held.js): it is fought over between him and the hero, under the jaws it comes out of
+    // the Howl on the hero's blade (combat/shotcut/held.js): it is fought over between him and the hero, out of the jaws and back into them
     this.held = new HeldBeam(d, {
       palm: (o) => {
-        o.x = d.position.x + Math.sin(d.yaw) * 0.8;
-        o.y = 1.35;
-        o.z = d.position.z + Math.cos(d.yaw) * 0.8;
+        const j = this.spirit.jawPoint(this._v);
+        o.x = j.x;
+        o.y = j.y;
+        o.z = j.z;
       },
+      home: true,
+      tone: () => FIRE_PALETTES.fire,
+      fire: 0,
       stop: () => {
         this.B.on = false;
         if (this.on) this._toEnd();

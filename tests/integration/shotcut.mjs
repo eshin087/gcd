@@ -1,7 +1,7 @@
-// The blade against shots (ADR-shot-cut), on the two bosses it covers: Tian Lei (his thrown light, the great
-// orb, his beams) and the Cinder Wyrm (embers, red orbs, fireballs). Real modules, the real hero's swings, the
+// The blade against shots (ADR-shot-cut): Tian Lei (his thrown light, the great orb, his beams) and the Cinder Wyrm (embers, red
+// orbs, fireballs), on whom it was made, in full; `bosses`: every other boss's shots and beams, one by one; `fights`: whole fights. Real modules, the real hero's swings, the
 // real moves; a bot with a clock presses the buttons (src/dev/shotCutBot.js, the Lab's demonstration).
-//   node tests/integration/shotcut.mjs . [all | rules,swats,sweeps,green,beams,clash,orb,wyrm,demos,off]
+//   node tests/integration/shotcut.mjs . [all | rules,swats,sweeps,green,beams,clash,orb,wyrm,demos,off,bosses[:level],fights[:level]]
 //   node tests/integration/shotcut.mjs . sweeps update [SW,SC]   measures his swings again, or those alone
 //                                                    (src/combat/shotcut/sweeps.js)
 import { spawnSync } from 'node:child_process';
@@ -13,11 +13,11 @@ const pick = (process.argv[3] ?? 'all').split(','), DRAWN = pick[0] === 'sweeps'
 // (his swings are measured on the hero as the page has him: his look is chosen as the modules load, from the address)
 if (DRAWN) globalThis.location = new URL('http://localhost/');
 const ROOT = path.resolve(process.argv[2] ?? '.'), { build, imp, THREE } = await makeHarness(ROOT);
-const { ShotCut } = await imp('src/combat/shotcut/shotCut.js');
+const { ShotCut, shotcutFromSearch } = await imp('src/combat/shotcut/shotCut.js');
 const { HOLDS } = await imp('src/combat/shotcut/hold.js');
 const { SHOTCUT } = await imp('src/combat/shotcut/tuning.js');
 const { ShotCutBot } = await imp('src/dev/shotCutBot.js');
-const { shotCutSituations } = await imp('src/dev/shotCutRange.js');
+const { shotCutSituations, HIS_MOVES } = await imp('src/dev/shotCutRange.js');
 const { bossKinds } = await imp('src/dev/training.js');
 const { bladeAt, makeBlade, sweepOf } = await imp('src/combat/shotcut/way.js');
 const { GREEN_HITS } = await imp('src/combat/shotcut/green.js');
@@ -122,6 +122,34 @@ function play(level, sit, how, secs, until, prep = null) {
   return F;
 }
 const settle = (F, s = 1) => F.run(s);
+
+/** The moves that are a beam: 'small' (one hit) or 'great' (a clash). */
+const BEAMS = { stare: 'small', absolution: 'small', foxVerdict: 'great', violetNull: 'great', lastNull: 'great', revelation: 'great' };
+/** A boss's one move by its name, from `far` m, answered by the bot in one way until it is over. */
+function one(level, move, phase, far, way) {
+  const F = make(level, true), { g, sc } = F, d = g.dragon, p = g.player, free = () => F.T._bossFree() && !d.move;
+  d.debug.setAI?.(false);
+  p.debug.god = true;
+  if (phase > (d.phase ?? 1)) d.enterPhase?.(phase);
+  F.run(15, null, free);
+  d.position.x = 0;
+  d.position.z = -far / 2;
+  d.yaw = 0;
+  if (d.h) Object.assign(d.h, { x: 0, z: -far / 2, yaw: 0 });
+  p.debug.teleport(0, far / 2);
+  p.yaw = Math.PI;
+  F.run(0.35);
+  const bot = new ShotCutBot(g, (c, down) => F.T._key(c, down)), how = way === 'guard' ? { mode: 'light', beam: 'guard' } : { mode: way, beam: way };
+  F.log.length = 0;
+  if (d.debug.trigger(move) === false) F.errs.push(`${move} did not start`);
+  let thrown = false, t = 0;
+  F.run(BEAMS[move] === 'great' ? 16 : 9, (dt) => {
+    t += dt;
+    thrown ||= sc.shots.n > 0;
+    bot.step(dt, how, !thrown && t < 4);
+  }, () => t > 2.5 && free() && !sc.shots.n && !sc.duel.on && !sc.back.on && !sc.sends.some((s) => s.on));
+  return F;
+}
 
 /** The beam as the picture has it. `look()` after each step: m of the widest hole in it between his hands and where it ends (the blade; the end
  *  of it that is on its way home; the one it breaks over). NaN: there is none now. `thin`: x the beam, how thick it is where it is thinnest (a
@@ -1246,6 +1274,67 @@ const S = {
     }
   },
 
+  // ---------------------------------------------------------------- every other boss
+  bosses(level) {
+    const kinds = { ash: 'ash', starless: 'lord', fox: 'fox', code: 'woke', city: 'halcyon', veil: 'untouched', foundry: 'saint', interchange: 'hauler' };
+    // (the one the owner sees: on, unless the address turns it off)
+    ok(shotcutFromSearch('') && shotcutFromSearch('?level=fox') && !shotcutFromSearch('?shotcut=0'), 'the rule is on by default, ?shotcut=0 turns it off');
+    if (!level) {
+      // (a process each: every move is played in a level of its own, 10 GB of them in one)
+      for (const lv of Object.keys(kinds)) {
+        const r = spawnSync(process.execPath, [process.argv[1], ROOT, `bosses:${lv}`], { encoding: 'utf8' }), said = r.stdout ?? '';
+        console.log(said.split('\n').filter((s) => /^ {2}(ok|FAIL) /.test(s) && !/on by default/.test(s)).join('\n'));
+        ok(r.status === 0, `${lv}: all of his`, r.status === 0 ? '' : (r.stderr || said).slice(-600));
+      }
+      return;
+    }
+    for (const [move, phase, far] of HIS_MOVES([kinds[level]])) {
+      const beam = BEAMS[move], ways = beam === 'great' ? ['light', 'guard'] : beam ? ['light', 'heavy'] : ['light', 'heavy', 'charged'], said = [];
+      let cut = 0, back = 0, hurt = 0, peak = 0, bad = '';
+      for (const way of ways) {
+        const F = one(level, move, phase, far, way), n = F.count('cut') + F.count('carve') + F.count('carved'), t0 = F.log.find((e) => e.kind.startsWith('carve') || e.kind === 'reflect')?.t ?? 0, h = F.count('deflect') + F.count('reflect') + F.count('nullify');
+        said.push(`${way}: ${n} cut, ${h} back, ${Math.round(F.dmg())} damage`);
+        if (way === 'light' && beam !== 'great') cut += n;
+        else if (F.dmg() > 0) back += h;
+        hurt += beam ? F.log.filter((e) => e.kind === 'hurt' && e.t >= t0).length : 0; // (what he does before it is dodged, not cut)
+        peak = Math.max(peak, F.peak);
+        const p = F.g.player.position, d = F.g.dragon.position;
+        bad ||= F.errs[0] ?? (!finite(p.x, p.y, p.z, d.x, d.y, d.z) ? 'not finite' : F.sc.duel.on || F.sc.back.on ? 'the beam never ended' : '');
+      }
+      ok((beam === 'great' || cut > 0) && back > 0, `${level} ${move}: ${beam === 'great' ? 'fought off and sent home' : 'cut, and sent home'}`, said.join(' | '));
+      ok(!bad && !hurt && peak < 3600, '  no error, over by the end, inside the fire field', bad || `${hurt} hurt, ${peak} of heat`);
+    }
+  },
+
+  // ---------------------------------------------------------------- whole fights with it on: he is left to himself, a hero swings at what comes
+  fights(level) {
+    for (const lv of level ? [level] : ['cinderwood', 'ash', 'starless', 'ring', 'fox', 'grove', 'code', 'city', 'veil', 'foundry', 'interchange']) {
+      const F = make(lv, true), { g } = F, d = g.dragon, p = g.player, bot = new ShotCutBot(g, (c, down) => F.T._key(c, down)), top = { ring: 3, starless: 4, code: 3 }[lv] ?? d.T?.maxPhase ?? d.T?.phaseAt?.length ?? 3;
+      p.debug.god = true;
+      let still = 0, most = 0, out = 0, t = 0;
+      const acts = new Set();
+      for (let ph = 1; ph <= top; ph++) {
+        if (ph > (d.phase ?? 1)) d.enterPhase?.(ph);
+        F.run(18, (dt) => {
+          d.hp = Math.max(d.hp, (d.maxHp ?? d.hpMax ?? d.hp) * 0.6);
+          g.mouseGround?.set(d.position.x, 0, d.position.z);
+          t += dt;
+          bot.step(dt, { mode: 'flow', beam: ph % 2 ? 'light' : 'guard' }, false);
+          // (he keeps his distance, as one does who is thrown at)
+          if (t % 6 < dt) p.debug.teleport(d.position.x + 9 * Math.sin(t), d.position.z + 9 * Math.cos(t));
+          // (he hangs in nothing: a move, a reel or a beam that never ends)
+          const busy = !F.T._bossFree() || d.move, a = d.brain?.act?.name ?? d.brain?.act?.key ?? d.move?.name ?? d.move;
+          if (a) acts.add(String(a));
+          still = busy ? still + dt : 0;
+          most = Math.max(most, still);
+          if (!finite(p.position.x, p.position.y, p.position.z, d.position.x, d.position.y, d.position.z)) out++;
+        });
+      }
+      const s = F.sc.stats;
+      ok(!F.errs.length && !out && F.peak < 3600, `${lv}: a fight of ${top} x 18 s, no error, all finite`, F.errs[0] ?? `${s.cuts} cut, ${s.returns + s.charged} back, ${s.carved} carved, ${F.peak} of heat, ${most.toFixed(1)} s without a pause at most, ${acts.size} moves`);
+    }
+  },
+
   // ---------------------------------------------------------------- off: the game as it was
   off() {
     const run = (on) => {
@@ -1267,11 +1356,12 @@ const S = {
 };
 
 const names = pick[0] === 'all' ? Object.keys(S) : pick;
-for (const n of names) {
+for (const name of names) {
+  const [n, arg] = name.split(':');
   const t0 = Date.now();
   console.log(`\n${n.toUpperCase()}`);
   if (!S[n]) ok(false, `no scenario ${n}`);
-  else await S[n]();
+  else await S[n](arg);
   console.log(`  ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 console.log(`\n${fails ? `${fails} FAILED of ${checks}` : `ALL PASSED (${checks} checks)`}`);

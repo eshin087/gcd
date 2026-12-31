@@ -46,7 +46,7 @@ export class Wreckage extends Source {
     const b = R.piece;
     if (!R.live || !b || b.state !== STATE.FLYING || R.quiet) return;
     const o = this.middle(b, this._c), v = Math.hypot(b.vx, b.vz) || 1e-3, r = Math.min(1.5, 0.5 * Math.max(fin(b.h, 1), 2 * fin(b.r, 0.5)));
-    const h = this.L.put('chunk', R, this.src, o.x, o.y, o.z, b.vx / v, b.vz / v, v, r, R.tell === TELL.RED, false, BREAK_G, b.vy, Math.min(1.9, Math.max(0.75, r / 0.55)));
+    const h = this.L.put('chunk', R, this.src, o.x, o.y, o.z, b.vx / v, b.vz / v, v, r, R.tell === TELL.RED, false, BREAK_G, b.vy, Math.min(1.9, Math.max(0.6, r / 0.7)));
     if (!h) return;
     h.till = Math.max(0, b.T - b.t);
     h.tx = b.tx;

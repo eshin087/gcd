@@ -6,7 +6,8 @@
 //   ... the hero is in it, and it has not struck him yet ...
 //   if (this.held.asks(p, { big, w, damage, kb, beat })) return;             // held now, or his swing is on its way and its head waits on it
 // `palm(out)`: where it leaves him; `stop()`: his own beam is out (cut off, thrown back, or poured over him: duel.js draws that); `reels(D)`: true: he has
-// taken it home in a way of his own. A clash never turns the beam: it lies from the palm to where the hero stood as it came.
+// taken it home in a way of his own; `home`: it is thrown back at where it leaves him, not at his chest (the Fox's Howl: down its throat); `tone()`: the
+// palette it burns in, where that is not the void slot's now; `fire`: the fire field's kind of its bursts. A clash never turns the beam: it lies from the palm to where the hero stood as it came.
 import { wrapAngle } from '../../core/math.js';
 import { DEFENSE } from '../rules.js';
 
@@ -23,9 +24,19 @@ export class HeldBeam {
     this.holdT = 0;
     this.dx = 0;
     this.dz = 1;
-    this.offer = { kind: 'beam', big: false, w: 1, fire: 2, damage: 0, kb: 0, dx: 0, dz: 1, how: '' };
+    this.offer = { kind: 'beam', big: false, w: 1, fire: o.fire ?? 2, damage: 0, kb: 0, dx: 0, dz: 1, how: '' };
     this._p = { x: 0, y: 0, z: 0 };
     this._m = { x: 0, y: 0, z: 0 };
+  }
+
+  /** The palette it burns in (shotCut.js paints the clash in it), or null: his own. */
+  tone() {
+    return this.o.tone?.() ?? null;
+  }
+
+  /** It goes home to where it leaves him: that place, or null: his chest. */
+  cutAim(out) {
+    return this.o.home ? this.cutPalm(out) : null;
   }
 
   get sc() {

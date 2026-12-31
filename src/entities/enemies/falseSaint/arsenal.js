@@ -153,7 +153,7 @@ export class FsArsenal {
         o.y = S.y;
         o.z = S.z;
       },
-      stop: () => this._beamOff(true),
+      stop: () => this._beamOff(false), // (it never got past his steel: no trench glows along it)
     });
     this._boltLand = (r) => this._onBolt(r);
     this._boltHome = (r) => this._onBoltHome(r);

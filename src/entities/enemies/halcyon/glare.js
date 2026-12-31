@@ -375,7 +375,7 @@ export class Glare {
     // the hero
     const p = this.game.player;
     if (!moment && !B.noHero && p?.alive && p.position && now >= B.hitFrom - 1e-6) this._hero(p, gx, gz, len);
-    if (this.held.on || this.held.waits) return; // (on his sword, or on its way to it: drawn there)
+    if (this.held.on || this.held.waits || !B.on) return; // (on his sword, on its way to it, or cut off by it just now: drawn there)
     // the world
     if (B.t >= B.worldNext) {
       B.worldNext += this.T.world.every;
