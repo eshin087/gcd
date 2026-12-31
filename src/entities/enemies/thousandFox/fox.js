@@ -166,6 +166,11 @@ export class ThousandFox extends Duelist {
     this.clones?.seat(4);
   }
 
+  /** What he keeps hidden till a move shows it (the Howl's fox), for the loading screen (main.js). */
+  warmBodies() {
+    return this.howl?.spirit?.warm() ?? [];
+  }
+
   /** His combo links (links.js; brain.js reads `d.LINKS`). */
   get LINKS() {
     return LINKS;

@@ -892,6 +892,11 @@ Render helpers for creature modules:
   destructibles.js shows them when a piece first cracks or breaks) gets its bounding sphere and is drawn
   once into a 1 x 1 target, then hidden again: its buffers are on the GPU before the fight. `?warm=0` off.
   A new hidden-until-broken mesh needs one of those two flags to be warmed.
+- **A body a boss keeps hidden** (`warmBodies()`, ADR-fox-howl-warm). The precompile skips what is hidden, so a body
+  first shown in the fight would build its shader in that frame (the fox of the Howl: 0.3 to 0.7 s). A boss may
+  give `warmBodies()`: the meshes that draw it (a rigid batch's `meshes`, not their sources). main.js reads it once on the
+  loading screen; `precompile` compiles them with the rest (`extra`) and `warmCombat` draws each once into the scene's
+  target. A boss without it loads as before.
 - **The still shadow map** (`render/shadowCache.js`, ADR-201; `CONFIG.render.shadowCache`, `?shadowCache=0`
   off). Every caster the shadow passes would draw (visible, on `LAYER_CASTER` or `LAYER_CASTER_RIGID`, not
   a rigid source) is STILL once its state has not changed for `settle` frames (20; `settleBig` 3 for one
@@ -2304,6 +2309,7 @@ react: WyrmReact                        // the impact pass (react.js, tuningReac
                                         // answers where it was hit; see "The drawn reaction" below
 crashing: boolean                       // true while a plunge stops a flight: that action's end() must not land it elsewhere
 isTargetable(): boolean                 // false while sleeping/dying/dead
+warmBodies?(): Mesh[]                   // optional: what it keeps hidden till a move shows it, warmed on the loading screen
 lockPoint(out): Vector3                  // chest/neck base, for lock-on + camera
 startIntro()                            // wake → rise → roar; emits 'dragon:introDone' when the fight starts
 takeHit({ damage, part, point:{x,y,z}, dir:{x,z}, cut:{x,z}, poise, heavy, crit, exact, posture, flash }): number

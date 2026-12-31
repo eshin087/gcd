@@ -32,6 +32,7 @@ import { foxLook } from './look.js';
 //   frame(dt, state)           the motion: state = { rise 0..1 (out of the fire), rear -1..1 (1 the
 //                              head thrown back, -1 thrust down at the line), jaw 0..1, turn rad (the
 //                              head's yaw off the body's, clamped), fade 0..1 (going up in embers) }
+//   warm()                     its meshes, for the loading screen (render/precompile.js): hidden till the Howl
 //   jawPoint(out)              where the dark sun gathers and the beam leaves: world metres
 //   P                          world points, fresh after frame(): jaw, nose, head, eye[2], ear[2],
 //                              neck, chest, paw[2], tails[9][TAIL_SEGS + 1], outline[] (the head's
@@ -346,6 +347,12 @@ export class FoxSpirit {
       M.eye.uniforms.uGlow.value = 1.0;
     }
     if (S.fade >= 1) this.hide();
+  }
+
+  /** What it is drawn with (one mesh a material; none for ?foxSpirit=b), for the loading screen: first drawn as it was
+   *  summoned, its shader was built then and that frame took 0.3 s or more (ADR-fox-howl-warm). */
+  warm() {
+    return this.batch?.meshes ?? [];
   }
 
   jawPoint(out) {

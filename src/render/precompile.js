@@ -12,7 +12,9 @@ import * as THREE from 'three';
 //   ready, or after maxMs (the first frame then waits for the rest as before). Never rejects, never throws.
 //
 // Hidden objects (the 3D grass under the dragon print, a look not drawn) are left out: compiling them would
-// only add work. Something shown later compiles when it first draws, as before.
+// only add work. Something shown later compiles when it first draws, as before, unless it is handed over as `extra`:
+// a body a boss keeps hidden for the fight (`game.dragon.warmBodies()`: the fox of the Howl) is compiled with the rest here
+// and drawn once by warmCombat (`bodies`).
 //
 //   warmDraw(renderer, scene, camera)  → how many meshes: the set's REMAINS, hidden until a piece first
 //   breaks (a floor's cracked and broken slabs, the grove's cut bamboo: `userData.foldAway` / `autoHide` meshes of
@@ -112,7 +114,7 @@ export function warmDraw(renderer, scene, camera) {
 // The first Quick cut can otherwise link both programs in one combat frame.
 // Prime the actual formats and vertex layouts with empty geometry at boot.
 // Neither target is presented. The first real draw overwrites its contents.
-export function warmCombat(renderer, camera, pipeline, bolt, strokes, inks = null) {
+export function warmCombat(renderer, camera, pipeline, bolt, strokes, inks = null, bodies = null) {
   const previous = renderer.getRenderTarget();
   try {
     // Both shaders read the scene depth. Set up its texture before sampling.
@@ -148,6 +150,20 @@ export function warmCombat(renderer, camera, pipeline, bolt, strokes, inks = nul
         renderer.render(inks.mesh, camera);
       } finally {
         inks.geometry.instanceCount = 0;
+      }
+    }
+    // (a body its boss keeps hidden, `warmBodies`: its bones are not placed yet, so nothing of it lands in the picture,
+    // but its program is linked for the scene's target and its vertices are on the GPU)
+    if (bodies?.length) {
+      renderer.setRenderTarget(pipeline.sceneRT);
+      for (const mesh of bodies) {
+        const seen = mesh.visible;
+        try {
+          mesh.visible = true;
+          renderer.render(mesh, camera);
+        } finally {
+          mesh.visible = seen;
+        }
       }
     }
     renderer.getContext().flush();

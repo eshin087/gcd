@@ -282,13 +282,14 @@ async function boot() {
   const bolt = hero.trail.air?.mesh;
   const strokes = game.fx.fire.strokes;
   const inks = game.shotCut.on ? game.shotCut.warm() : null;
+  const bodies = game.dragon.warmBodies?.() ?? []; // (what the boss keeps hidden till a move shows it)
   if (lookOf('precompile', 'a') !== '0') {
     const pc0 = performance.now();
     const [n, nf] = await Promise.all([
-      precompile(game.renderer, game.scene, game.camera, game.pipeline),
+      precompile(game.renderer, game.scene, game.camera, game.pipeline, undefined, bodies),
       game.fxScene ? precompile(game.renderer, game.fxScene, game.camera, null, undefined, [bolt, strokes?.scene]) : 0,
     ]);
-    if (lookOf('warm', 'a') !== '0') warmCombat(game.renderer, game.camera, game.pipeline, bolt, strokes, inks);
+    if (lookOf('warm', 'a') !== '0') warmCombat(game.renderer, game.camera, game.pipeline, bolt, strokes, inks, bodies);
     game.precompiled = { programs: n + nf, ms: Math.round(performance.now() - pc0) };
   }
   // the remains a break shows (a cracked floor, cut bamboo): on the GPU now, not in the fight (ADR-209)
