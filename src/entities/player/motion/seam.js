@@ -2,6 +2,7 @@
 // is shared by all four slots, including the reflected free glove. Index
 // the 12 boundary vertices once and carry all duplicate facets together.
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { put, take } from '../points.js';
 import { ease } from './phrases.js';
 
 const V = () => new Vector3();
@@ -85,7 +86,8 @@ export function shapeHand(hand, amount, palm, points, freeFore, source) {
   for (const { k, w, radial, depth } of rows) {
     t.identity().slerp(bend, w);
     q.copy(radial).applyQuaternion(t).add(center).addScaledVector(axis, depth);
-    if (!free) {
+    // (`min` is 0.034 at the most. Math.hypot makes an object at every call.)
+    if (!free && q.x * q.x + q.y * q.y < 0.0012) {
       // Keep the inside crease away from the cylindrical contact surface.
       const r = Math.hypot(q.x, q.y);
       const min = 0.026 + 0.008 * ease((depth + 0.058) / 0.038);
@@ -96,8 +98,8 @@ export function shapeHand(hand, amount, palm, points, freeFore, source) {
     }
     // Blend from the unbent source at the knuckles. The old deformation
     // remains the transition endpoint and never receives the fitted data.
-    q.lerp(p.fromArray(source, k), 1 - w);
-    p.fromArray(points, k).lerp(q, amount).toArray(data.points, k);
+    q.lerp(take(p, source, k), 1 - w);
+    put(take(p, points, k).lerp(q, amount), data.points, k);
   }
   return data.points;
 }
@@ -109,9 +111,9 @@ export function sectionNormals(hand, points) {
     ids = hand.mesh.geometry.index.array;
   out.fill(0);
   for (let i = 0; i < ids.length; i += 3) {
-    p.fromArray(points, 3 * ids[i]);
-    q.fromArray(points, 3 * ids[i + 1]).sub(p);
-    edge.fromArray(points, 3 * ids[i + 2]).sub(p);
+    take(p, points, 3 * ids[i]);
+    take(q, points, 3 * ids[i + 1]).sub(p);
+    take(edge, points, 3 * ids[i + 2]).sub(p);
     q.cross(edge);
     for (let j = i; j < i + 3; j++) {
       const k = 3 * ids[j];
@@ -120,6 +122,6 @@ export function sectionNormals(hand, points) {
       out[k + 2] += q.z;
     }
   }
-  for (let k = 0; k < out.length; k += 3) p.fromArray(out, k).normalize().toArray(out, k);
+  for (let k = 0; k < out.length; k += 3) put(take(p, out, k).normalize(), out, k);
   return out;
 }

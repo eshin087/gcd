@@ -15,8 +15,9 @@
 //     the changes as the module src/ui/whatsNew.gen.js (never a file on disk), which src/ui/changelog.js
 //     puts at the top of the LATEST release;
 //   - tests/changelogcheck.mjs (checkHistory);
-//   - the views (`npm run history -- <view>`), and the release, which folds changes/ into CHANGELOG.md
-//     and changelog.js (`npm run history -- release <x.y.z>`).
+//   - the views (`npm run history -- <view>`).
+// Which release a change came in, and the version itself, are worked out from git's tags
+// (scripts/version.mjs, ADR-auto-version): Deploy live cuts a release, nothing here does.
 //
 //   npm run history                       what is new, in short (counts and the newest of each)
 //   npm run history -- changelog          CHANGELOG.md → [Unreleased] as it reads with changes/ (computed count)
@@ -25,10 +26,10 @@
 //   npm run history -- adr [slug]         the new ADRs (or one of them, whole)
 //   npm run history -- roadmap            the new ROADMAP sections
 //   npm run history -- check              the history checks (what tests/changelogcheck.mjs runs)
-//   npm run history -- release 0.5.0 [--summary "..."] [--date YYYY-MM-DD]
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
+import { BUMPS, versionInfo } from './version.mjs';
 
 export const DIRS = { changes: 'changes', devlog: 'docs/devlog', adr: 'docs/adr', roadmap: 'docs/roadmap' };
 
@@ -37,7 +38,7 @@ export const WHATS_NEW_PATH = '/src/ui/whatsNew.gen.js';
 
 /**
  * The big files as they were closed (2026-11-30). Nothing is added above these entries: the newest
- * entry of each stays this one until a release moves [Unreleased] / LATEST under a version.
+ * entry of each stays this one for good.
  */
 export const CLOSED = {
   adrMax: 325,
@@ -61,6 +62,10 @@ const HEADLINE = /^- \*\*(.+?)\*\*/;
 const WHATS_NEW_HEAD = /^## what['’]s new\s*$/i;
 // a WHAT'S NEW note is plain text: no markup, no ADR, no URL (the same rule as changelog.js's own)
 export const NOTE_FORBIDDEN = /[`*]|ADR-[0-9a-z]|https?:/;
+
+/** A change dated from this day on must say its `bump:` (an older one without it is a patch). */
+export const BUMP_SINCE = '2026-12-31';
+const BUMP_LINE = /^bump:\s*(.*?)\s*$/i;
 
 const lf = (s) => s.replace(/\r\n?/g, '\n');
 const read = (root, rel) => lf(fs.readFileSync(path.join(root, rel), 'utf8'));
@@ -93,7 +98,8 @@ function listDir(root, dir, re) {
 
 /**
  * A changes/ fragment: the CHANGELOG headline (its first lines, as CHANGELOG.md has it) and its
- * WHAT'S NEW notes (the list under "## What's new"; a line indented under a note continues it).
+ * WHAT'S NEW notes (the list under "## What's new"; a line indented under a note continues it). Between
+ * the two, on a line of its own, `bump: patch | minor | major`: how far it moves the version.
  */
 export function parseChange(f) {
   const errors = [];
@@ -103,7 +109,14 @@ export function parseChange(f) {
   const wn = lines.findIndex((l) => WHATS_NEW_HEAD.test(l));
   if (!m) errors.push(`${f.file}: the first line is not a headline ("- **Title** (date, ...). *Changed:* ...")`);
   if (wn < 0) errors.push(`${f.file}: no "## What's new" list (the player-facing notes)`);
-  const headline = lines.slice(start, wn < 0 ? lines.length : wn).join('\n').replace(/\s+$/, '');
+  const head = lines.slice(start, wn < 0 ? lines.length : wn);
+  const bumps = head.map((l) => BUMP_LINE.exec(l)?.[1]).filter((b) => b !== undefined);
+  const bump = bumps[0] ?? null;
+  const how = '"bump: patch" (a fix, polish, tuning), "bump: minor" (something new to play) or "bump: major" (only when the owner says so)';
+  if (bumps.length > 1) errors.push(`${f.file}: more than one "bump:" line`);
+  else if (bump !== null && !BUMPS.includes(bump)) errors.push(`${f.file}: "bump: ${bump}" is not a size: write ${how}`);
+  else if (bump === null && f.date >= BUMP_SINCE) errors.push(`${f.file}: no "bump:" line above "## What's new": write ${how}`);
+  const headline = head.filter((l) => !BUMP_LINE.test(l)).join('\n').replace(/\s+$/, '');
   const notes = [];
   for (const l of wn < 0 ? [] : lines.slice(wn + 1)) {
     if (/^- /.test(l)) notes.push(l.slice(2).trim());
@@ -112,7 +125,7 @@ export function parseChange(f) {
   }
   if (wn >= 0 && !notes.length) errors.push(`${f.file}: "What's new" has no notes`);
   for (const n of notes) if (NOTE_FORBIDDEN.test(n)) errors.push(`${f.file}: a note has markup, an ADR or a URL: ${n}`);
-  return { file: f.file, date: f.date, title: m?.[1] ?? '', headline, notes, errors };
+  return { file: f.file, date: f.date, title: m?.[1] ?? '', bump, headline, notes, errors };
 }
 
 /** Every fragment, parsed, newest first, with what is wrong with each. */
@@ -154,9 +167,19 @@ export function whatsNewEntries(root) {
     .map((c) => ({ date: c.date, title: c.title, notes: c.notes }));
 }
 
-/** The module the game imports as ./whatsNew.gen.js. */
+/** The version of this checkout, and its changes by release (scripts/version.mjs). */
+export const historyVersion = (root) => versionInfo(root, readHistory(root).changes.filter((c) => !c.errors.length));
+
+/** The module the game imports as ./whatsNew.gen.js: the version and the entries by release, newest first. */
 export function whatsNewModule(root) {
-  return `// Generated from changes/ by scripts/history.mjs (ADR-history-fragments). Not a file in the repo.\nexport const ENTRIES = ${JSON.stringify(whatsNewEntries(root), null, 1)};\n`;
+  const v = historyVersion(root);
+  const groups = v.groups.map((g) => ({ version: g.version, date: g.date, entries: g.changes.map((c) => ({ date: c.date, title: c.title, notes: c.notes })) }));
+  return [
+    '// Generated from changes/ and the release tags by scripts/history.mjs (ADR-history-fragments, ADR-auto-version). Not a file in the repo.',
+    `export const VERSION = ${JSON.stringify(v.version)};`,
+    `export const GROUPS = ${JSON.stringify(groups, null, 1)};`,
+    '',
+  ].join('\n');
 }
 
 /** CHANGELOG.md's [Unreleased] section: its line range and its headlines (before the first ###). */
@@ -256,19 +279,30 @@ export async function checkHistory(root) {
 
 const indentHeadline = (s) => s.split('\n').map((l, i) => (i && l.trim() && !/^\s/.test(l) ? `  ${l}` : l)).join('\n');
 
-/** CHANGELOG.md → [Unreleased] as it reads with changes/: the count, the new headlines, then the old. */
+/**
+ * CHANGELOG.md's newest part as it reads with changes/: what is waiting under [Unreleased], then each
+ * release Deploy live cut. The headlines still written under [Unreleased] in the file are from before
+ * changes/, so they belong to the oldest of these.
+ */
 export function changelogView(root) {
   const h = readHistory(root);
   const lines = read(root, 'CHANGELOG.md').split('\n');
   const un = unreleased(lines);
   const prev = /^## \[(\d+\.\d+\.\d+)\]/.exec(lines[un.v] ?? '')?.[1] ?? 'the last release';
   const old = lines.slice(un.u + 1, un.v).filter((l) => l !== UNRELEASED_POINTER);
-  return [
-    '## [Unreleased]',
-    `${h.changes.length + un.headlines.length} pieces of work since ${prev}:`,
-    ...h.changes.map((c) => indentHeadline(c.headline)),
-    ...old,
-  ].join('\n');
+  const { groups } = versionInfo(root, h.changes);
+  if (!groups.length) groups.push({ version: null, changes: [] });
+  return groups
+    .flatMap((g, i) => {
+      const last = i === groups.length - 1;
+      return [
+        g.version ? `## [${g.version}] - ${g.date}` : '## [Unreleased]',
+        `${g.changes.length + (last ? un.headlines.length : 0)} pieces of work since ${last ? prev : groups[i + 1].version}:`,
+        ...g.changes.map((c) => indentHeadline(c.headline)),
+        ...(last ? old : ['']),
+      ];
+    })
+    .join('\n');
 }
 
 function devlogView(root, n) {
@@ -282,83 +316,16 @@ function devlogView(root, n) {
   return out.join('\n\n---\n\n');
 }
 
-// ---- the release -----------------------------------------------------------------------------------
-
-const jsq = (s) => (s.includes("'") ? JSON.stringify(s) : `'${s.replace(/\\/g, '\\\\')}'`);
-const entryJs = (e) =>
-  [
-    '      {',
-    `        date: ${jsq(e.date)},`,
-    `        title: ${jsq(e.title)},`,
-    '        notes: [',
-    ...e.notes.map((n) => `          ${jsq(n)},`),
-    '        ],',
-    '      },',
-  ].join('\n');
-
-/**
- * Cut a release: CHANGELOG.md's [Unreleased] (changes/ first) becomes `## [version] - date` with its
- * count, the LATEST release in changelog.js (changes/ first) becomes `version`, GAME_VERSION and
- * package.json's version move, and changes/ is emptied (its entries now live in the two files).
- */
-export function release(root, version, { date, summary } = {}) {
-  if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error('release: give the version, x.y.z');
-  date ??= new Date().toISOString().slice(0, 10);
-  const h = readHistory(root);
-  if (h.errors.length) throw new Error(`release: fix the fragments first:\n  ${h.errors.join('\n  ')}`);
-
-  // CHANGELOG.md
-  const lines = read(root, 'CHANGELOG.md').split('\n');
-  const un = unreleased(lines);
-  const prev = /^## \[(\d+\.\d+\.\d+)\]/.exec(lines[un.v] ?? '')?.[1];
-  const count = h.changes.length + un.headlines.length;
-  const old = lines.slice(un.u + 1, un.v).filter((l) => l !== UNRELEASED_POINTER);
-  while (old.length && !old[0].trim()) old.shift();
-  const section = [
-    `## [${version}] - ${date}`,
-    `${count} pieces of work${prev ? ` since ${prev}` : ''}:`,
-    ...h.changes.map((c) => indentHeadline(c.headline)),
-    ...old,
-  ];
-  if (section[section.length - 1].trim()) section.push('');
-  const md = [...lines.slice(0, un.u + 1), UNRELEASED_POINTER, '', ...section, ...lines.slice(un.v)];
-  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), md.join('\n'));
-
-  // src/ui/changelog.js
-  const jsPath = path.join(root, 'src/ui/changelog.js');
-  let js = read(root, 'src/ui/changelog.js');
-  const head = `  {\n    version: '${version}',\n    date: '${date}',\n    summary: ${jsq(summary ?? `${count} pieces of work${prev ? ` since ${prev}` : ''}.`)},\n    entries: [\n`;
-  const fresh = h.changes.map((c) => `${entryJs({ date: c.date, title: c.title, notes: c.notes })}\n`).join('');
-  const latest = /  \{\n    version: null,\n    label: 'LATEST',\n    summary: (?:'[^'\n]*'|"[^"\n]*"),\n    entries: \[\n/;
-  if (latest.test(js)) js = js.replace(latest, () => head + fresh);
-  else if (fresh) js = js.replace('export const RELEASES = [\n', () => `export const RELEASES = [\n${head}${fresh}    ],\n  },\n`);
-  else throw new Error('release: nothing to release (no LATEST release in changelog.js and no changes/)');
-  js = js.replace(/export const GAME_VERSION = '[^']*';/, `export const GAME_VERSION = '${version}';`);
-  fs.writeFileSync(jsPath, js);
-
-  // package.json
-  const pkgPath = path.join(root, 'package.json');
-  fs.writeFileSync(pkgPath, fs.readFileSync(pkgPath, 'utf8').replace(/"version": "[^"]*"/, `"version": "${version}"`));
-
-  for (const c of h.changes) fs.unlinkSync(path.join(root, c.file));
-  return { count, changes: h.changes.length };
-}
-
 // ---- the command line ------------------------------------------------------------------------------
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === url.fileURLToPath(import.meta.url);
 if (isMain) {
   const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
-  const [view = 'summary', arg, ...rest] = process.argv.slice(2);
-  const opt = (name) => {
-    const all = [arg, ...rest];
-    const i = all.indexOf(`--${name}`);
-    return i >= 0 ? all[i + 1] : undefined;
-  };
+  const [view = 'summary', arg] = process.argv.slice(2);
   const h = readHistory(root);
   if (view === 'summary') {
-    const cl = unreleased(read(root, 'CHANGELOG.md').split('\n'));
-    console.log(`${h.changes.length + cl.headlines.length} pieces of work since the last release (${h.changes.length} in ${DIRS.changes}/)`);
+    const v = versionInfo(root, h.changes);
+    console.log(`gcd ${v.version}: ${v.pending.length} change(s) waiting for the next Deploy live (${h.changes.length} in ${DIRS.changes}/)`);
     for (const c of h.changes.slice(0, 5)) console.log(`  ${c.date}  ${c.title}`);
     console.log(`DEVLOG: ${h.devlog.length} in ${DIRS.devlog}/`);
     for (const d of h.devlog.slice(0, 5)) console.log(`  ${d.title}`);
@@ -385,10 +352,10 @@ if (isMain) {
     process.exitCode = errors.length ? 1 : 0;
   } else if (view === 'module') console.log(whatsNewModule(root));
   else if (view === 'release') {
-    const r = release(root, arg, { date: opt('date'), summary: opt('summary') });
-    console.log(`released ${arg}: ${r.count} pieces of work (${r.changes} from ${DIRS.changes}/). Now: npm test -- --only changelogcheck, commit, tag v${arg}.`);
+    console.error('releases are cut by Deploy live now (ADR-auto-version); `node scripts/release.mjs` prints what the next one would be');
+    process.exitCode = 2;
   } else {
-    console.error(`unknown view "${view}": summary | changelog | whatsnew | devlog [n] | adr [slug] | roadmap | check | module | release <x.y.z>`);
+    console.error(`unknown view "${view}": summary | changelog | whatsnew | devlog [n] | adr [slug] | roadmap | check | module`);
     process.exitCode = 2;
   }
 }

@@ -206,6 +206,18 @@ export class FsArsenal {
     return !!s.rec && s.rec.alive && s.rec.id === s.id;
   }
 
+  /** One of Choir's missiles still waits to leave (drawn anew: the launcher stays up for it, and it leaves from there: `seen`, his muzzle now). */
+  loaded(seen = null) {
+    let n = 0;
+    for (const s of this.M) {
+      const f = s.rec;
+      if (!this._alive(s) || !(f.t < f.hold * f.T)) continue;
+      n++;
+      if (seen) (f.sx = seen.x - f.x0), (f.sy = seen.y + 0.15 - f.y0), (f.sz = seen.z - f.z0);
+    }
+    return n > 0;
+  }
+
   _cancelAll() {
     for (const s of this.M) if (this._alive(s)) s.rec.cancel();
     for (const s of this.S) if (this._alive(s)) s.rec.cancel();
@@ -281,6 +293,11 @@ export class FsArsenal {
   }
 
   /** After the pose (his points are fresh): the beams (their hits, the world, the drawing), the sights. */
+  /** (a beam's root is his palm, and what it burns is measured from there: read off the body the fight is played on) */
+  get reads() {
+    return true;
+  }
+
   afterPose(dt) {
     const d = this.d, a = d.brain?.act;
     try {
@@ -627,7 +644,8 @@ export class FsArsenal {
       B.next += this.T.beams.every;
       this._sweep(E.x, E.z, B.fx, B.fz, 0.25, V.airPower, 'cut', E.y, V.y, -1);
     }
-    d.fx.laser?.(E.x, E.y, E.z, B.fx, 0.2, B.fz, 1);
+    const S = d.seenAt('eye', E);
+    d.fx.laser?.(S.x, S.y, S.z, B.fx, 0.2, B.fz, 1);
     if (run >= total + 0.3) {
       // the line drawn: its scar on the plates
       this._scar(B.ax, B.az, B.bx, B.bz, V.scarW, V.markPower);
@@ -718,7 +736,8 @@ export class FsArsenal {
       B.next += this.T.beams.every;
       this._sweep(E.x, E.z, B.fx, B.fz, 0.25, P.airPower, 'cut', E.y, P.y, -1);
     }
-    d.fx.laser?.(E.x, E.y, E.z, B.fx, 0.2, B.fz, 1);
+    const S = d.seenAt('eye', E);
+    d.fx.laser?.(S.x, S.y, S.z, B.fx, 0.2, B.fz, 1);
     if (F.done && fAl >= F.len - 1e-3) {
       this._scar(B.ax, B.az, B.fx, B.fz, P.scarW, P.markPower);
       d.fx.scar?.(B.ax, B.az, B.fx, B.fz, P.scarW, 1.2);
@@ -746,8 +765,8 @@ export class FsArsenal {
       else if (kind === 'flame') {
         // (the pilot light at the nozzle through the windup)
         if (u > 0.3 && ((this.game.time ?? 0) * 30 | 0) % 3 === 0) {
-          const P = this._palm('R');
-          if (P) d.fx?.flameJet?.(P.x, P.y, P.z, Math.sin(d.yaw), Math.cos(d.yaw), 0.6, 0.4, 0.15);
+          const P = this._palm('R'), S = P && d.seenAt('palmR', P);
+          if (S) d.fx?.flameJet?.(S.x, S.y, S.z, Math.sin(d.yaw), Math.cos(d.yaw), 0.6, 0.4, 0.15);
         }
       } else if (kind === 'twin') {
         this._want('fsPalmK', 0.3 + 0.7 * clamp01(u));
@@ -803,7 +822,10 @@ export class FsArsenal {
     B.w = C.w;
     B.len = C.len;
     this._origin(B, kind);
-    if (kind !== 'flame') d.fx.gunFlash?.(B.ox, B.oy, B.oz, B.dx, B.dz);
+    if (kind !== 'flame') {
+      const S = d.seenAt(kind === 'core' ? 'core' : 'palmR', this._w.set(B.ox, B.oy, B.oz));
+      d.fx.gunFlash?.(S.x, S.y, S.z, B.dx, B.dz);
+    }
     this.game.shake?.(kind === 'core' ? 0.5 : kind === 'flame' ? 0.15 : 0.25);
     if (kind === 'core') this.game.world?.forest?.ambience?.flare?.(1);
   }
@@ -873,8 +895,14 @@ export class FsArsenal {
       this._scar(B.ox + B.dx * 0.8, B.oz + B.dz * 0.8, B.ex, B.ez, C.w, G.markPower);
     }
     const k = Math.min(1, B.t / 0.08) * (a.t > b.end - 0.1 ? clamp01((b.end - a.t) / 0.1) : 1);
-    if (kind === 'flame') d.fx.flameJet?.(B.ox, B.oy, B.oz, B.dx, B.dz, len, C.w, Math.max(0.05, k));
-    else d.fx.cannonBeam?.(B.ox, B.oy, B.oz, B.ex, B.ey, B.ez, C.w, Math.max(0.05, k));
+    // (what is seen of it: from the drawn mouth to where the beam ends)
+    const O = this._w.set(B.ox, B.oy, B.oz), S = d.seenAt(kind === 'core' ? 'core' : 'palmR', O);
+    if (kind !== 'flame') d.fx.cannonBeam?.(S.x, S.y, S.z, B.ex, B.ey, B.ez, C.w, Math.max(0.05, k));
+    else if (S === O) d.fx.flameJet?.(B.ox, B.oy, B.oz, B.dx, B.dz, len, C.w, Math.max(0.05, k));
+    else {
+      const jx = B.ex - S.x, jz = B.ez - S.z, jl = Math.hypot(jx, jz) || 1;
+      d.fx.flameJet?.(S.x, S.y, S.z, jx / jl, jz / jl, jl, C.w, Math.max(0.05, k));
+    }
     if (a.t >= b.end - 1e-3) this._beamOff(true);
   }
 
@@ -889,7 +917,7 @@ export class FsArsenal {
     B.w = this.T.revelation.twin.w;
     // (a flash at each palm the beams leave from, not in the air before his chest: ADR-320)
     for (const side of ['R', 'L']) {
-      const P = this._palm(side) ?? d.handPoint(side, this._v);
+      const P = d.seenAt(side === 'L' ? 'palmL' : 'palmR', this._palm(side) ?? d.handPoint(side, this._v));
       d.fx.gunFlash?.(P.x, P.y, P.z, Math.sin(B.yaw), Math.cos(B.yaw));
     }
     this.game.shake?.(0.3);
@@ -923,7 +951,8 @@ export class FsArsenal {
         this._trench(ox, oz, dx, dz, len, G.trenchR * 0.6, G.trench * 0.7, G.step, G.ignite * 0.6);
       }
       const k = Math.min(1, B.t / 0.08) * (a.t > b.end - 0.1 ? clamp01((b.end - a.t) / 0.1) : 1);
-      d.fx.cannonBeam?.(ox, oy, oz, ex, ey, ez, TW.w, Math.max(0.05, k));
+      const S = d.seenAt(i === 0 ? 'palmR' : 'palmL', this._w.set(ox, oy, oz));
+      d.fx.cannonBeam?.(S.x, S.y, S.z, ex, ey, ez, TW.w, Math.max(0.05, k));
     }
     if (B.t >= B.next) B.next += Q.every;
     if (hitNow) this._beamHit(B, a.name, TW.damage, TW.knockback, d.position.x, d.position.z);
@@ -978,8 +1007,10 @@ export class FsArsenal {
     slot.dz = dz / l;
     slot.back = false;
     slot.leg = 0;
-    d.fx.gunFlash?.(ox, oy, oz, dx / l, dz / l);
+    const S = d.seenAt('gunR', this._w.set(ox, oy, oz));
+    d.fx.gunFlash?.(S.x, S.y, S.z, dx / l, dz / l);
     const o = this._fly('bolt', ox, oy, oz, tx, tz, T, a.name, TELL.BLUE, false, this._boltLand, slot);
+    o.from = S;
     o.ty = 1.1;
     o.power = 1;
     const rec = d.fx.fly?.(o) ?? null;
@@ -1151,7 +1182,7 @@ export class FsArsenal {
     for (let i = 0; i < n; i++) {
       const slot = this.M.find((x) => !this._alive(x));
       if (!slot) break;
-      const sh = d.partPoint(i % 2 ? 'shoulderL' : 'shoulderR', this._v);
+      const sn = i % 2 ? 'shoulderL' : 'shoulderR', sh = d.partPoint(sn, this._v);
       const tr = i >= nr;
       let T, tx, tz;
       if (!tr) {
@@ -1176,6 +1207,11 @@ export class FsArsenal {
         br.stats.delays++;
       }
       const o = this._fly('missile', sh.x, sh.y + 0.15, sh.z, tx, tz, T, 'choir', TELL.RED, true, this._mLand, slot);
+      const S = d.seenAt(sn, sh);
+      if (S !== sh) {
+        S.y += 0.15;
+        o.from = S;
+      }
       o.apex = CH.apex[0] + (CH.apex[1] - CH.apex[0]) * ((i * 0.618) % 1);
       o.r = CH.r;
       // (it waits in the launcher and flies the last `fly` s: the same landing, a fast missile; ADR-320)
@@ -1192,7 +1228,7 @@ export class FsArsenal {
       fired++;
     }
     this.stats.missiles += fired;
-    const c = d.partPoint('back', this._w);
+    const c = d.seenAt('back', d.partPoint('back', this._w));
     d.fx.missileLaunch?.(c.x, c.y, c.z, fired);
     this.game.shake?.(0.15);
   }
@@ -1310,6 +1346,7 @@ export class FsArsenal {
       const off = o + (k - (n0 - 1) / 2) * sp;
       const tx = cx + qx * off, tz = cz + qz * off;
       const f = this._fly('shell', M.x, M.y, M.z, tx, tz, T + k * 0.03, 'kyrie', TELL.RED, cue || false, this._sLand, slot);
+      f.from = d.seenAt('mortar', M);
       f.r = KY.r;
       f.arc = KY.arc;
       f.power = 1.1;
@@ -1332,7 +1369,8 @@ export class FsArsenal {
     }
     if (near) near.near = true;
     this.stats.rows++;
-    d.fx.mortarFlash?.(M.x, M.y, M.z, n0);
+    const S = d.seenAt('mortar', M);
+    d.fx.mortarFlash?.(S.x, S.y, S.z, n0);
     this._want('fsTubeK', 1);
     this.game.shake?.(0.12);
     // (the measure the suite reads: where the hero stood as the row was marked, and its lanes)
@@ -1354,6 +1392,7 @@ export class FsArsenal {
     T += Math.max(0, wait);
     const M = d.partPoint('mortar', this._v);
     const f = this._fly('shell', M.x, M.y, M.z, hx, hz, T, 'kyrie', TELL.RED, true, this._sLand, slot);
+    const S = (f.from = d.seenAt('mortar', M));
     f.r = G.r;
     f.arc = KY.arc * 1.4;
     f.power = 2.6;
@@ -1370,7 +1409,7 @@ export class FsArsenal {
     slot.near = true;
     slot.row = -1;
     this.stats.greats++;
-    d.fx.mortarFlash?.(M.x, M.y, M.z, 1);
+    d.fx.mortarFlash?.(S.x, S.y, S.z, 1);
     this._want('fsTubeK', 1);
     this.game.shake?.(0.2);
   }
@@ -1398,6 +1437,7 @@ export class FsArsenal {
     const M = this._muzzle('gunR') ?? d.handPoint('R', this._v);
     const mx = M.x, my = M.y, mz = M.z;
     const f = this._fly('shell', mx, my, mz, hx, hz, T, a?.name ?? 'aspergill', TELL.RED, true, this._sLand, slot);
+    const S = (f.from = d.seenAt('gunR', M));
     f.r = AS.r;
     f.arc = AS.arc;
     f.power = 1.6;
@@ -1414,7 +1454,7 @@ export class FsArsenal {
     slot.near = true;
     slot.row = -1;
     this.stats.shells++;
-    d.fx.gunFlash?.(mx, my, mz, Math.sin(d.yaw), Math.cos(d.yaw));
+    d.fx.gunFlash?.(S.x, S.y, S.z, Math.sin(d.yaw), Math.cos(d.yaw));
     this.game.shake?.(0.12);
   }
 
@@ -1505,6 +1545,7 @@ export class FsArsenal {
     // (the hit, the world, the ring are the lance's, as before)
     const P = this._palm('R') ?? d.handPoint('R', this._v);
     const o = this._fly('bolt', P.x, P.y, P.z, L.x, L.z, fall, 'verdict', TELL.RED, false, null, null);
+    o.from = d.seenAt('palmR', P);
     o.ty = 0.3;
     o.burst = false;
     o.power = 1.6;
@@ -1607,7 +1648,7 @@ export class FsArsenal {
     if (L.phase !== 'track' && L.phase !== 'fall') return;
     const locked = L.phase === 'fall';
     fx.reticle?.(L.x, L.z, locked ? 1 : L.k, locked);
-    const P = this._palm('R') ?? d.handPoint('R', this._v);
+    const P = d.seenAt('palmR', this._palm('R') ?? d.handPoint('R', this._v));
     const k = locked ? 1 : clamp01(L.k / 0.25);
     if (k > 0.02) fx.aimLaser?.(P.x, P.y, P.z, L.x, 0.06, L.z, k, locked);
   }

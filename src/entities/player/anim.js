@@ -4,7 +4,7 @@ import { DIM, BODY, HAIR_CLUSTERS, HERO_SCALE, sheetOffset } from './model.js';
 import { SWINGS, FH } from './swings.js';
 import { atEase, fencerGuard } from './stances.js';
 import { idlesOld, idlesRef, idlesMode, easeArms, guardArms, newRests, tickRests, pickEase, actStart, lowRest, toLowRest, trailing, easeRests, fightRests, stowHidden, EASE_HABITS, EASE_TRICKS, FIGHT_ACTS, FIGHT_ACTS_REF, EASE_REF_EXTRA, IDLES, COMBO_FLICK } from './idles.js';
-import { refStand, refReady, refGuard, guardMode, REF_GUARD, REF_STAND, REF_READY, HOLDS, holdMode, holdHabits, stanceMode } from './refStance.js';
+import { refStand, refReady, refGuard, riseGuard, flatRolled, guardMode, REF_GUARD, REF_STAND, REF_READY, HOLDS, holdMode, holdHabits, stanceMode } from './refStance.js';
 import { guardFeetMode, guardFeet, rollRiseMode, rollKneeMode, rollTurnMode, ROLL_TURN, ROLL_KNEE_AT, ROLL_KNEE_RELEASE, ROLL_KNEE_SHARE, ROLL_LINE, rollLineK, rollLineU, uprightToBody, bodyToUpright } from './settle.js';
 import { offHandLook } from './offHand.js';
 import { CLOTH, clothMode } from './clothCalm.js';
@@ -19,7 +19,10 @@ import { Joins, joinsTune } from './joins.js'; // ?joins= (ADR-hero-joins)
 import { plantsFeet, plantFeet } from './feetPlant.js'; // ?feetPlant= (ADR-hero-feet-plant)
 import { CLIP_STEP } from './clipStep.js'; // a posed clip's feet under root motion (_feetClip)
 import { TripoClip, TripoGrip, TripoFeet } from './tripoClip.js';
+import { LockRun } from './lockRun.js';
 import { tripoGuard, tripoCharge, tripoChargeFlat, guardCharge } from './tripoPose.js';
+import { refined } from './refine.js';
+import { GUARDS, GUARD_BASE, guardRow, write as writeRow } from './heroStance.js';
 
 // Procedural animation for the Wanderer, keyed to the owner's concept sheets ("Movement" / "Combat
 // key poses"). Every frame a target POSE (a flat Float32Array) is built for the current clip as a
@@ -73,6 +76,7 @@ const ARM_IDX = [];
 for (let i = 13; i <= 30; i++) ARM_IDX.push(i);
 ARM_IDX.push(45, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61);
 const SCR_LG = new Float32Array(62);
+const LEG_SET = new Set(LEG_IDX);
 const moveGuardOn = (() => {
   try {
     return typeof location !== 'undefined' && new URLSearchParams(location.search).get('moveGuard') !== '0';
@@ -432,7 +436,7 @@ export function stand(p, A) {
  *  Coming back to the guard out of a roll it rose 74 cm a frame: LOCO_SETTLE.) */
 const SWORD_ENTRY = 0.16, LOCO_SETTLE = 0.24, ROLL_RISE_SETTLE = 0.28; // s
 function swordFromEntry(p, A, dur, arm = true) {
-  if (!A.freeHand || !A.from) return;
+  if (!A.freeHand || !A.from || A.cleanIn || A.armsIn) return; // (cleanIn: nothing of the cut before is left to come home from; armsIn: play())
   const e = 1 - smoothstep(0, dur, A.t);
   if (e <= 0.001) return;
   const F = A.from;
@@ -537,6 +541,7 @@ export function loco(p, A) {
   // (the sword lag outlasts moveW: dropping it at once snapped the last few % of the blade's
   // swing back to the ready stance in one frame)
   if (w < 0.002 && A.swordW < 0.002) {
+    A.lockRun?.stood(A, p, P);
     turnTwist(p, A);
     return;
   }
@@ -616,7 +621,8 @@ export function loco(p, A) {
   // In a fight (A.fightW, the hero) he keeps his guard up on the move, the blade ahead of him and
   // level, riding the stride; only a sprint trails it. (ADR-114: trailed, every start and stop
   // swung the steel 140° between the fencer's guard and his back, 16-18 cm a frame at the point.)
-  const fw = hero ? clamp(fin(A.fightW), 0, 1) * (1 - s) : 0, FR = FIGHT_RUN;
+  const LR = hero ? A.lockRun : null, lw = LR ? LR.share(A) : 0; // (?lockRun=a, lockRun.js)
+  const fw = hero && !(lw > 0) ? clamp(fin(A.fightW), 0, 1) * (1 - s) : 0, FR = FIGHT_RUN;
   // (backing away the grip was one constant: the sword elbow stood at 123° for the whole backpedal
   // beside a free arm that pumps; it rides the stride now)
   // the carry at ease (run → sprint): runSword.js's (ADR-204, `?runSword=`), or the one before ('old'); its
@@ -674,6 +680,11 @@ export function loco(p, A) {
     A.moveW = mw;
     const k = fw * fw * (3 - 2 * fw);
     for (const i of ARM_IDX) p[i] += (SCR_LG[i] - p[i]) * k;
+  }
+  if (lw > 0) {
+    SCR_LG.set(p);
+    stand(SCR_LG, A);
+    LR.pose(p, SCR_LG, P, A, w, ws, lw, LEG_SET, flatRolled);
   }
   turnTwist(p, A);
 }
@@ -1818,7 +1829,9 @@ function blockPose(p, A) {
   // (ADR-207: the hero's guard after the owner's reference footage, refStance.js; `?guard=ward` the cross
   // ward below. A duelist's animator keeps the ward)
   const ref = A.freeHand === true && guardMode() === 'ref';
-  if (ref) refGuard(p, P, A);
+  const row = ref ? GUARDS[refined('heroStance')] : null; // (`?heroStance=`, heroStance.js: the guard redrawn)
+  if (row) writeRow(p, P, row, A.time, flatRolled);
+  else if (ref) refGuard(p, P, A);
   else {
     p[P.bodyY] = -0.17;
     p[P.bodyX] = 0;
@@ -1843,7 +1856,7 @@ function blockPose(p, A) {
   // a constant, so standing or walking the whole figure above the feet moved as one rigid piece
   // (0.0 cm of anything, measured). The elbows stay within 2°: still a firm guard
   {
-    const br = Math.sin(A.time * (TAU / IDLE_LOOP)), mw = A.moveW;
+    const br = row ? 0 : Math.sin(A.time * (TAU / IDLE_LOOP)), mw = A.moveW; // (a row has a breath of its own)
     const cs = Math.cos(TAU * A.phase), st = Math.cos(TAU * 2 * (A.phase - A.gait.beta * 0.5));
     p[P.bodyY] += 0.006 * br - 0.02 * st * mw;
     p[P.spX] += 0.012 * br;
@@ -1857,7 +1870,7 @@ function blockPose(p, A) {
   // (`?guardFeet=a|b`, settle.js, ADR-308: the feet stay in the stance he stands in, the hips keep its turn)
   const gfm = ref ? guardFeetMode() : 'today';
   let BF = ref ? REF_GUARD.feet : BLOCK_FEET, toeR = ref ? -0.7 : -0.75, toeL = ref ? 0.15 : 0.1;
-  if (gfm !== 'today') {
+  if (gfm !== 'today' && !row) {
     const f = clamp(fin(A.fightW), 0, 1);
     BF = guardFeet(GUARD_FEET, f, REF_STAND, REF_READY, STAND_TOES, HOLDS[holdMode()]?.toes ?? STAND_TOES, gfm);
     toeR = BF[4];
@@ -1868,7 +1881,21 @@ function blockPose(p, A) {
   }
   // (`?tripoGuard=b`, tripoPose.js: on the Tripo hero the feet settle into a fighting base instead of the stand's)
   const TGF = ref ? tripoGuard(A.rig) : null;
-  if (TGF?.feet) {
+  // (`?heroStance=c`, heroStance.js: the foot that is ahead as the guard goes up stays ahead, the hips turned with it)
+  const base = TGF && GUARD_BASE[guardRow(A)]?.[A.entry[2] > A.entry[5] ? 'right' : 'left'];
+  if (row) {
+    BF = row.feet;
+    toeR = p[P.rFy];
+    toeL = p[P.lFy];
+  } else if (base) {
+    BF = base.feet;
+    toeR = base.toes[0];
+    toeL = base.toes[1];
+    v3(p, P.rK, base.knees[0], 0, 1);
+    v3(p, P.lK, base.knees[1], 0, 1);
+    p[P.spY] += p[P.pelvY] - base.hip; // the chest keeps the guard's turn
+    p[P.pelvY] = base.hip;
+  } else if (TGF?.feet) {
     BF = TGF.feet;
     toeR = TGF.toes[0];
     toeL = TGF.toes[1];
@@ -2627,6 +2654,13 @@ function plungePose(p, A) {
  *  parry's own hit-stop, the freeze-frame showed the guard it started from and no contact.) */
 // the cross ward's body (blockPose's `?guard=ward`): a deflect's snap is posed from it (below)
 const WARD_BODY = [P.bodyX, 0, P.bodyY, -0.17, P.bodyZ, -0.02, P.pelvX, 0, P.pelvY, -0.36, P.pelvZ, 0, P.spX, 0.2, P.spY, -0.12, P.spZ, 0, P.hdX, -0.03, P.hdY, 0.42];
+/** (`?heroStance=`: a parry meets the blow as it did, its elbows too, whatever guard it is met out of: `f`, its share) */
+function wardElbows(p, A, f) {
+  if (!GUARDS[refined('heroStance')]) return;
+  const r = tripoGuard(A.rig)?.rP ?? REF_GUARD.rP, l = REF_GUARD.lP;
+  to3(p, P.rP, r[0], r[1], r[2], f);
+  to3(p, P.lP, l[0], l[1], l[2], f);
+}
 function deflectPose(p, A) {
   const K = A.freeHand === true && A.player?.deflect?.knock ? parryMoveDef() : null; // (?parryMove: the hero's parry, b by default; a duelist's animator, a trade clash and ?parryMove=old keep the pose below)
   if (K) return deflectKnock(p, A, K);
@@ -2639,6 +2673,7 @@ function deflectPose(p, A) {
     // guard with it: its blade and hand below are aimed from that body, and posed from the braced guard's
     // turned chest they missed the blow's steel: half the parried blows ended with the blades 0.2 m apart)
     for (let i = 0; i < WARD_BODY.length; i += 2) p[WARD_BODY[i]] += (WARD_BODY[i + 1] - p[WARD_BODY[i]]) * f;
+    wardElbows(p, A, f);
   }
   const s = clamp(0.85 + 0.06 * (n - 1), 0.85, 1.15);
   if (side > 0) {
@@ -2728,6 +2763,7 @@ function deflectKnock(p, A, K) {
   if (guardMode() === 'ref' && f > 0) {
     // (the snap is posed from the cross ward's body, as today's: its blade aims were made from it)
     for (let i = 0; i < WARD_BODY.length; i += 2) p[WARD_BODY[i]] += (WARD_BODY[i + 1] - p[WARD_BODY[i]]) * f;
+    wardElbows(p, A, f);
   }
   // the contact: today's pose on the blow's side
   if (side > 0) {
@@ -3128,6 +3164,33 @@ const BALL = 0.13; // where a foot rolls and turns, ahead of its ankle (m)
 const HIP_DOWN = -(DIM.pelvis[1] + DIM.hip[1]), LEG_MOST = 0.97 * (DIM.thigh + DIM.shin), _way = [0, 0];
 // clips whose feet the foot planner holds on the ground (and whose touchdowns are footsteps)
 const WALK_KEYS = new Set(['loco', 'heal', 'block', 'charge', 'parry']);
+// (`?cleanJoin=a`: the clips a cut is posed from, and the clips the drawn figure returns to by itself: motion/performance.js)
+const CUT_KEYS = new Set(['attack', 'charge']);
+const CLEAN_TO = new Set(['loco', 'block', 'parry', 'roll', 'backstep', 'lean', 'ghostep', 'bounce', 'heal', 'stagger', 'guardBreak', 'knockdown']);
+/** Is he drawn by the presentation layer, which joins his moves itself (Quick on the Tripo hero with his sword)? */
+function joined(A) {
+  if (!A.freeHand || refined('cleanJoin') === '0' || !A.player.quick) return false;
+  const r = A.rig;
+  return !(A.toss?.eff > 0) && !!r.offHand?.gripReach && !!r.sword?.userData.swordGlove;
+}
+/** … and is the clip playing one it draws as a fitted take instead: not a riposte's or an execution's, which are drawn as
+ *  they are posed? */
+const fittedCut = (A) => !A.player.atk?.rip && !A.player.atk?.exec && joined(A);
+// (the clips whose hold the drawn arms go to by themselves, round him, and those they go there from: motion/way.js)
+const ARM_WAY_TO = new Set(['loco', 'block', 'parry', 'backstep', 'heal']);
+const ARM_WAY_FROM = new Set([...ARM_WAY_TO, 'roll', 'lean', 'stagger', 'guardBreak', 'knockdown', 'bounce']);
+/** … a roll's get-up (`?rollRise=b`) and the flask only with a foe locked on, where the hold they go to is a new one:
+ *  with none they stay as the owner approved them. */
+const armsWay = (A, key) =>
+  A.key !== key && ARM_WAY_TO.has(key) && ARM_WAY_FROM.has(A.key) && joined(A) && !standsGuard(A, key) &&
+  (!!A.player.lockOn || !(A.key === 'roll' || A.key === 'heal' || key === 'heal'));
+/** … nor the guard raised from where he stands, and let go there: the approved rise (`?tripoGuard=`, 0.14 s, the sword turning
+ *  over in his hand), nothing of him being between the two. Only round 1's stance has its sword behind him; and one still on
+ *  his way out of a cut or a run goes there from where he is drawn. */
+const GUARDING = new Set(['block', 'parry', 'lock']); // (the clips posed from the guard)
+const standsGuard = (A, key) =>
+  refined('heroStance') !== 'a' && !A.player.game?.heroMotion?.apart &&
+  (key === 'block' ? A.key === 'loco' && A.moveW < 0.05 : A.key === 'block' && key === 'loco' && !(A.player.intent?.len > 0.1));
 
 
 // ---------------------------------------------------------------- IK
@@ -3633,11 +3696,27 @@ export class HeroAnimator {
     this.joins = how ? (this.joins ?? new Joins(N, P.swD, ANGLES, dirPath)) : null;
   }
 
+  /** (`?heroStance=a`, `?lockRun=a`: locked on he stands and runs with the sword trailing behind him, as far from a flinch as
+   *  the middle of a move is) */
+  get wide() {
+    return joined(this) && stanceMode() === 'lock' && fin(this.fightW) > 0.5 && (refined('heroStance') === 'a' || !!(this.lockRun && !this.lockRun.T.carry));
+  }
+
   /** The figure's drawn size (model metres → world): its owner's `drawScale` (the player's
    *  PLAYER_SCALE), else HERO_SCALE (the Ash Disciple). */
   get drawScale() {
     const s = this.player?.drawScale;
     return s > 0 ? s : HERO_SCALE;
+  }
+
+  /** Both feet on the spots of the redrawn stance (`?heroStance=`, heroStance.js)? It stands with the left foot ahead,
+   *  where the stance before had the right. His weight goes with the foot that steps, so a chain begun on the other foot
+   *  brought its blade down on the foe's other side (the fifth light met a leg, 59 for 66): a cut out of it steps with
+   *  the left foot still. */
+  _stood(E) {
+    const at = this.key === 'loco' && this.freeHand && !this.cycOn && fin(this.fightW) > 0.5 ? HOLDS[holdMode()]?.row?.feet : null;
+    if (!at || at[1] > at[3]) return false; // (`?heroStance=b`: the right foot ahead, as before)
+    return Math.hypot(E[0] - at[0], E[2] - at[1]) < 0.08 && Math.hypot(E[3] - at[2], E[5] - at[3]) < 0.08;
   }
 
   /** Start a clip, cross-fading from the current pose over `blend` seconds (0: no fade at all, the
@@ -3667,10 +3746,10 @@ export class HeroAnimator {
     E[7] = c0[P.lFy];
     // the foot that steps in an attack: the one further back along his facing (lungeFeet; a clip's
     // `bx` is toward it; the way home draws it back)
-    this.stepL = E[5] <= E[2];
+    this.stepL = E[5] <= E[2] || this._stood(E);
     // (a hit of the light chain that keeps its front foot, lightStep.js `?atkFeet=`: the foot in FRONT steps on and
     // the rear one follows)
-    if (atkFeetKeep(this.player?.atk?.def)) this.stepL = E[5] > E[2];
+    if (atkFeetKeep(this.player?.atk?.def)) this.stepL = !this.stepL;
     this.leadK = 1;
     this.coilHold = 0;
     this.follow.on = -1;
@@ -3699,6 +3778,17 @@ export class HeroAnimator {
       F[P.lFy] = W[7];
     }
     this.fromKey = this.key; // (the clip this one cross-fades out of: locoGuard's rise out of a roll)
+    // (`?cleanJoin=a`, refine.js: the cut that ends here was drawn as a fitted take (motion/), never as this clip. What
+    // follows is itself from its first frame and the drawn figure makes the way there alone: a fade, a sword coming home or
+    // a body unwinding from this pose brought the clip nobody approved back into the picture for up to a quarter second)
+    this.cleanIn = this.cutFitted === true && CUT_KEYS.has(this.key) && CLEAN_TO.has(key);
+    this.unposed = this.cleanIn; // (until the next update the rig still stands in the cut: a blow taken after his own step)
+    if (this.cleanIn) {
+      blend = 0;
+      this.yaw0 = 0;
+    }
+    // (and the arms alone between two holds: a fade takes the sword on a straight line from one to the other, through him)
+    this.armsIn = armsWay(this, key);
     this.key = key;
     if (key === 'attack') this._pickVariant();
     this.fadeMem.ok = false; // the new fade picks its own way round
@@ -3767,7 +3857,7 @@ export class HeroAnimator {
   arrive(dur, u0 = 0) {
     this.arriveDur = 0;
     if (!(dur > 0)) return;
-    this.arriveFrom.set(this.from);
+    this.arriveFrom.set(this.cleanIn || this.armsIn ? this.cur : this.from); // (then the arrival is the drawn figure's own)
     this.arriveMem.ok = false;
     this.arriveDur = dur;
     this.arriveT = clamp(fin(u0), 0, 1) * dur;
@@ -3795,6 +3885,7 @@ export class HeroAnimator {
     this.speed = 0;
     this.speedS = this.speedSV = 0;
     this.backW = 0;
+    this.lockRun?.reset();
     this.wantOK = false;
     this.phase = 0;
     this.mx = 0;
@@ -3948,6 +4039,8 @@ export class HeroAnimator {
       }
     }
     this.def = pl.atk ? pl.atk.def : null;
+    this.unposed = false;
+    this.cutFitted = CUT_KEYS.has(this.key) && fittedCut(this);
     this.chargeK = fin(pl.chargeK);
     this.releaseK = fin(pl.releaseK);
     {
@@ -4035,6 +4128,9 @@ export class HeroAnimator {
     }
     const strafe = sp > 0.6 ? 0.5 * this.mx * clamp((this.mz + 0.2) / 0.25, -1, 1) * (1 - 0.5 * Math.abs(this.mz)) : 0;
     this.strafeYaw = damp(this.strafeYaw, strafe, 8, dt);
+    if (this._lrRig !== this.rig) (this._lrRig = this.rig), (this.lockRun = this.freeHand ? LockRun.for(this.rig) : null); // (?lockRun=a)
+    this.lockRun?.facing(this, this.from, P);
+    this.lockRun?.step(this, dt);
     // the visual heading trails the (snappy) gameplay yaw: hips lag, the head leads (walking clips).
     // A standing 180° flip peaks at ~63° of lag and is half way round in 0.1 s (it trailed by up to
     // 76° and took ~0.27 s to settle: it read a touch slow behind the instant aim)
@@ -4045,7 +4141,7 @@ export class HeroAnimator {
     this.turnLag = clamp(wrapAngle(this.visYaw - fin(pl.yaw)), -TURN_LAG_MAX, TURN_LAG_MAX);
     // the gait cycle: its length is matched to the speed, so a stance foot moves back at exactly the
     // drawn ground speed (the drawn figure is drawScale tall: the player's PLAYER_SCALE)
-    gaitParams(this.gait, sp, this.sprintW);
+    this._gait(sp);
     if (this.cycOn ? sp < 0.22 : sp > 0.4) {
       this.cycOn = !this.cycOn;
       if (this.cycOn) {
@@ -4086,6 +4182,7 @@ export class HeroAnimator {
     }
     this._idleLife(dt, sp);
     this.target[P.sd] = 0; // (only a one-handed swing's pose hangs the free hand: attackPose, offHand.js)
+    this.guardLock = GUARDING.has(this.key) || fin(pl.guardHold) > 0 ? this.guardLock ?? !!pl.lockOn : null; // (heroStance.js guardRow)
     this.poses[this.key](this.target, this);
     if (this.key === 'roll') this._rollRun(dt);
     if (this.freeHand) this._bearing(dt);
@@ -4094,16 +4191,18 @@ export class HeroAnimator {
       if (this.blendT < this.blendDur) this.blendT += dt;
     } else if (this.blendT < this.blendDur) {
       this.blendT += dt;
-      const u = clamp(this.blendT / this.blendDur, 0, 1);
+      const u = clamp(this.blendT / this.blendDur, 0, 1), s = this.easeOut ? smoothstep(0, ENTRY_EASE, u) : u * u * (3 - 2 * u);
       // attack entries (easeOut) get there early and hold the coil, but start from rest: an
       // ease-out cubic jumped the blade a third of the way (~80° round the body) in its first frame
       // (?joins=c, joins.js: from the start pose carried on at the speed it had, not frozen)
-      blend(this.cur, JT?.kind === 'dead' ? this.joins.carry(this.from, this.blendT, JT) : this.from, this.target, this.easeOut ? smoothstep(0, ENTRY_EASE, u) : u * u * (3 - 2 * u), this.fadeMem);
+      blend(this.cur, JT?.kind === 'dead' ? this.joins.carry(this.from, this.blendT, JT) : this.from, this.target, s, this.fadeMem);
+      if (this.key === 'block' && this.fromKey === 'loco' && !this.armsIn) riseGuard(this.cur, P, this, s, this.from, this.target);
       if (this.pathCh) {
         // a windup path (light 1's loop, the slam's raise) already starts from the entry pose: the
         // channels it drives are final
         for (const c of this.pathCh) this.cur[c] = this.target[c];
       }
+      if (this.armsIn) for (const c of ARM_IDX) this.cur[c] = this.target[c];
     } else {
       this.cur.set(this.target);
     }
@@ -4501,6 +4600,11 @@ export class HeroAnimator {
     return M;
   }
 
+  /** This frame's gait numbers from the ground speed (a boss's drawn animator has its own: duelist/drawnAnim.js). */
+  _gait(sp) {
+    gaitParams(this.gait, sp, this.sprintW);
+  }
+
   /**
    * Foot planner (walking clips: loco, block, charge, heal). A planted foot stays put in the WORLD
    * (drawn position, drawScale) while the root moves and turns under it, so nothing skates on run
@@ -4633,7 +4737,7 @@ export class HeroAnimator {
         F.s = Math.min(1, F.s + dt / F.dur);
         const e = smoothstep(0, 1, F.s);
         cur[i] = lerp(F.lx, dx, e);
-        cur[i + 1] = lerp(F.ly, Math.max(ANK, Math.min(dy, ANK + 0.02)), e) + Math.sin(Math.PI * F.s) * (0.05 + 0.25 * F.lift);
+        cur[i + 1] = lerp(F.ly, Math.max(ANK, Math.min(dy, ANK + 0.02)), e) + Math.sin(Math.PI * F.s) * ((this.stepRise ? this.stepRise(dx - F.lx, dz - F.lz) : 0.05) + 0.25 * F.lift);
         cur[i + 2] = lerp(F.lz, dz, e);
         cur[iy] = F.lyaw + wrapAngle(dyaw - F.lyaw) * e;
         if (F.s >= 1) {
@@ -5913,7 +6017,7 @@ export class HeroAnimator {
    *  pose channel from where the last clip left it. */
   _swordOpen() {
     const tgt = this.key === 'loco' ? clamp(fin(this.reachT), 0, 1) : this.key === 'attack' ? clamp(fin(this.swingOpen), 0, 1) : 0;
-    if (!(this.blendT < this.blendDur)) return tgt;
+    if (!(this.blendT < this.blendDur) || this.armsIn) return tgt;
     const u = clamp(this.blendT / this.blendDur, 0, 1);
     return lerp(clamp(fin(this.reachFrom), 0, 1), tgt, this.easeOut ? smoothstep(0, ENTRY_EASE, u) : u * u * (3 - 2 * u));
   }
@@ -6222,7 +6326,7 @@ export class HeroAnimator {
   _leg(leg, p, fi, ki, yi, ffi) {
     const r = this.rig;
     _S.copy(leg.thigh.position);
-    _T.set(p[fi], Math.max(FOOT_FLOOR, p[fi + 1]), p[fi + 2]); // model y == height above ground
+    _T.set(p[fi], Math.max(FOOT_FLOOR - (this.air || 0), p[fi + 1]), p[fi + 2]); // model y == height above ground (`air`: trunk.js, his root that far up)
     r.root.localToWorld(_T);
     r.pelvis.worldToLocal(_T);
     // a knee never closes past LEG_FOLD (the roll's tuck asked for a heel against the hip, 10°)
@@ -6400,8 +6504,9 @@ export class HeroAnimator {
         this._lowerFrame(nb, st[0].x, st[0].z, D.len[0]);
         for (let s = 0; s < 2; s++) {
           const Q = s ? QB : QA, L = s ? L1 : D.len[0], R = s ? R1 : C.r0;
+          const hw0 = coatHW(D, s), hw1 = coatHW(D, s + 1);
           for (let k = 0; k < nb; k++) {
-            if (!segLocal(Q, k, st[s].x, st[s].z, L, coatHW(D, s), coatHW(D, s + 1), R)) continue;
+            if (!segLocal(Q, k, st[s].x, st[s].z, L, hw0, hw1, R)) continue;
             near = true;
             if (k === 0) {
               if (SEG[2] < gh) gh = SEG[2];
@@ -6451,8 +6556,9 @@ export class HeroAnimator {
         if (steel) {
           if (s === 1) this._lowerFrame(nb, st[0].x, st[0].z, D.len[0]);
           const Q = s ? QB : QA, L = s ? L1 : D.len[0], R = s ? R1 : C.r0;
+          const hw0 = coatHW(D, s), hw1 = coatHW(D, s + 1);
           for (let k = 0; k < nb; k++) {
-            if (!segLocal(Q, k, c.x, c.z, L, coatHW(D, s), coatHW(D, s + 1), R)) continue;
+            if (!segLocal(Q, k, c.x, c.z, L, hw0, hw1, R)) continue;
             const d = -Q[k * 3 + 1], qz = Q[k * 3 + 2];
             if (d < 0.03) continue;
             const rho = Math.hypot(d, qz), phi = Math.atan2(qz, d);

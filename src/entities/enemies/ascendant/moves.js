@@ -3,6 +3,8 @@ import { DIM } from '../../player/model.js';
 import { makeRealise } from '../duelist/realise.js';
 import { registerReach } from '../../../combat/reach.js';
 import { FORM_POSES, FIST_UP, FIST_FLAT } from './poses.js';
+import { drawnFor } from './drawnKeys.js';
+import { hangClips } from './drawnClips.js';
 import { TUNING } from './tuning.js';
 import { meleeMoves, signKeys } from './moves/melee.js';
 import { makeMotion } from './motion.js';
@@ -580,6 +582,7 @@ export const CLIPS_BY_FORM = FORM_POSES.map((P) => {
   for (const [k, c] of Object.entries(out)) c.name = k;
   return out;
 });
+hangClips(CLIPS_BY_FORM); // (for the body he is drawn with, `?anatomy=poses`)
 /** (form 1's set: the kit's default) */
 export const CLIP = CLIPS_BY_FORM[0];
 
@@ -598,7 +601,9 @@ const keysOfForm = (f) => (b) => {
   const hold = PACE[f].get(b) ?? 0;
   return hold > 0 ? { keys: k ?? b.keys, hold } : k;
 };
-const REALISERS = FORM_POSES.map((P, i) => makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat, keysOf: keysOfForm(i) }));
+/** The move a beat is of (the drawn keys ask: how long he has after it). */
+const moveOf = (b) => { for (const m of Object.values(MOVES)) if (m.beats.some((x) => x === b || (Array.isArray(x.pick) && x.pick.includes(b)))) return m; return null; };
+const REALISERS = FORM_POSES.map((P, i) => makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat, keysOf: keysOfForm(i), drawn: drawnFor(i, keysOfForm(i), moveOf) }));
 /**
  * A move as it will play this time (duelist/realise.js), compiled round the stance of the form it is
  * used in; a transformation is compiled round the NEW form's stance, so it ends in that guard.

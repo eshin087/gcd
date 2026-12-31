@@ -1,9 +1,11 @@
 import { TELL } from '../../../combat/rules.js';
 import { makeRealise } from '../duelist/realise.js';
+import { hangTwins } from '../duelist/twin.js';
 import { registerReach } from '../../../combat/reach.js';
 import { X as ASC } from '../ascendant/moves.js';
 import { compileClip, completeBeat, GUARD, FRAGS, CLIPS as POSE_CLIPS, REACT as POSE_REACT, OPEN_CLIPS as POSE_OPEN, TRANSITION_KEYS as TK } from './poses.js';
 import { TUNING, perPhase } from './tuning.js';
+import { drawnFor, drawnClip } from './drawnKeys.js';
 import * as MELEE from './moves/melee.js';
 import * as BOOST from './moves/boost.js';
 import * as ARSENAL from './moves/arsenal.js';
@@ -127,11 +129,13 @@ export const COUNTER = COUNTERS[0];
 // ---------------------------------------------------------------- reaction clips (the pose router's)
 export const CLIP = Object.fromEntries(Object.entries(POSE_CLIPS).map(([k, c]) => [k, compileClip(c.keys.map(([t, pose]) => ({ t, ...pose })), c.dur, { hold: !!c.hold })]));
 for (const [k, c] of Object.entries(CLIP)) c.name = k;
+// (the clips of the body he is drawn with, `?anatomy=poses`: drawnKeys.js)
+hangTwins(CLIP, drawnClip);
 export const REACT = POSE_REACT;
 export const OPEN = POSE_OPEN;
 
 // ---------------------------------------------------------------- realising a move
-export const realise = makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat });
+export const realise = makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, drawn: drawnFor(MOVES) });
 
 /** The guard pose (for tools). */
 export { GUARD };

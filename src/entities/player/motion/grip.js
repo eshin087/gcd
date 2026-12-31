@@ -15,6 +15,7 @@ import { openTips } from './relax.js';
 import { shapeHand, sectionNormals } from './seam.js';
 import { makeSleeve, makeBracer, shoulderCloth } from './sleeve.js';
 import { digitLayout, Digits, presentDigits, clearDigits } from './digits.js';
+import { refined } from '../refine.js';
 
 // The stock empty fist is the same topology as the fitted glove, but
 // its inner 24 mm are pressed flat. Recover the length lost in that
@@ -245,6 +246,13 @@ function articulation(p) {
   return ease((p.stateT ?? 0.08) / 0.08);
 }
 
+// How far the free hand is shut (`?heroStance=`): with a foe locked on it
+// is a fist, as in the tuck of a roll, not a hand that hangs loose.
+function fist(p) {
+  if (refined('heroStance') === '0' || (p.state !== 'idle' && p.state !== 'run')) return 0;
+  return Math.min(1, Math.max(0, p.anim.fightW || 0));
+}
+
 // The arm lining and the elbow fit can overlap. A later panel still
 // has to restore its own normals where the earlier fit changed them.
 // Resolve shared ranges once at bind time, including the rigid batches.
@@ -311,12 +319,15 @@ export class Grip {
   stepFree(p, dt, active, seated) {
     this.dropStep = 0;
     if (!active || seated || p.atk?.def?.name === 'risingCrescent') {
-      this.gripFlex = null;
+      this.gripFlex = this.knuckles = null;
       return;
     }
     const spread = 0.75 * fingerWeight(p) * articulation(p);
-    const goal = spread - (2.8 + spread) * (this.gatherWeight || 0);
+    const shut = fist(p),
+      goal = spread - (2.8 + spread) * Math.max(this.gatherWeight || 0, 0.9 * shut);
     const limit = 24 * dt;
+    const k = this.knuckles ?? shut;
+    this.knuckles = k + Math.min(limit / 2.8, Math.max(-limit / 2.8, shut - k));
     const old = this.gripFlex ?? goal;
     this.gripFlex = Math.abs(goal - old) <= limit ? goal : old + Math.sign(goal - old) * limit;
     this.dropStep = Math.min(1, Math.max(0, (spread - this.gripFlex) / (2.8 + spread)));
@@ -380,7 +391,9 @@ export class Grip {
     const pts = palm.weight ? palm.points : pos,
       ns = palm.weight ? palm.normals : nor;
     const authored = (!left && this.transfer?.authored) || palm.authored || 0;
-    const skin = authored ? shapeHand(hand, authored, palm, pts, null, pos) : pts;
+    let skin = authored ? shapeHand(hand, authored, palm, pts, null, pos) : pts;
+    // (`?thrust=e`: the sword leans in his fist, and the fingers it leans on give way: cant.js)
+    if (!left && this.cant?.on) skin = this.cant.give(skin);
     // Anticipate a change from the seated glove to the wrist-bound one.
     // The pads stay constrained by the surface while the loose joints
     // start to open. Do not open on an already queued second attack.
@@ -568,6 +581,7 @@ export class Grip {
       lift = articulation(p);
     for (const hand of this.free) {
       if (!hand.mesh.visible || !hand.mesh.parent?.visible) continue;
+      hand.digits.fist = this.knuckles || 0;
       const spread = 0.75 * pressure * lift;
       const open = this.gripFlex ?? spread - (2.8 + spread) * (this.gatherWeight || 0);
       const fit = this.right.authored || 0;

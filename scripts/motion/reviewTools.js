@@ -24,6 +24,9 @@ export async function copyText(text) {
 
 // One catalogue identity per take, even in a short list or an inspection route.
 export const pickLabels={keep:'Accept',change:'More edits',stock:'Keep original',revisit:'Revisit'};
+// A review can call them by its own versions' names. Storage keeps the keys
+// and the words above, so earlier decisions stay readable.
+export const pickWords=lib=>({...pickLabels,...lib?.picks});
 export const pickKeyFor=(scope,name)=>'astra.motion.pick.v1.'+JSON.stringify([scope,name]);
 export const noteKeyFor=(scope,name)=>'astra.motion.notes.v1.'+JSON.stringify([scope,name]);
 export const takeLabel=t=>[t.group,t.title,t.name].filter(Boolean).join(' · ');
@@ -36,8 +39,8 @@ export function decisionDetails(scope,name,key){
   }catch{/* A legacy choice can still be read on its own. */}
   return null;
 }
-export const decisionText=(key,detail)=>Object.hasOwn(pickLabels,key)?
-  [pickLabels[key],detail?.build,detail?.camera,detail?.frame].filter(Boolean).join(' · '):'';
+export const decisionText=(key,detail,words=pickLabels)=>Object.hasOwn(pickLabels,key)?
+  [words[key],detail?.build,detail?.camera,detail?.frame].filter(Boolean).join(' · '):'';
 export function packetFor(title,entries){
   return [
     title+' · Motion Lab feedback',
@@ -278,7 +281,8 @@ export function installReviewTools({scope,title,context,play,seek,showClean,step
     if(e.target.matches('select,#divider')&&['home','end','arrowleft','arrowright'].includes(key))return;
     e.preventDefault();
     if(e.repeat && !['arrowleft','arrowright','-','=','+'].includes(key))return;
-    if(!context()&&!['[',']','?','escape','enter','h','n'].includes(key))return;
+    // K and X stay on while a recording loads: choose() knows whether this take has been seen.
+    if(!context()&&!['[',']','?','escape','enter','h','n','k','x'].includes(key))return;
     actions[key]();
   });
   return {refresh,setInline,status,flash};

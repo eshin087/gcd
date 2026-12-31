@@ -47,14 +47,15 @@ export const GUARDS = Object.freeze([
 ]);
 
 /** How each form carries his hands at a run (createDuelPoses opt.run: the right hand, its elbow, the fist). */
-const RUN = [
+export const RUN = [
   { hand: [-0.04, -0.2, 0.16], pole: [-0.8, -0.5, -0.4], blade: [0.2, 1.0], flat: [0, 0, 1] },
   { hand: [-0.08, -0.3, -0.04], pole: [-0.8, -0.3, -0.5], blade: [0.0, 0.6], flat: [0, 0, 1] },
   { hand: [-0.14, -0.42, -0.16], pole: [-0.8, -0.3, -0.5], blade: [-0.6, -0.6], flat: [0, 0, 1] },
 ];
 
 /** One pose set per form (index 0 = form 1). */
-export const FORM_POSES = GUARDS.map((G, i) => createDuelPoses(G, { breath: { k: 1.4, period: 3.0 }, run: RUN[i] }));
+export const BREATH = Object.freeze({ k: 1.4, period: 3.0 });
+export const FORM_POSES = GUARDS.map((G, i) => createDuelPoses(G, { breath: BREATH, run: RUN[i] }));
 
 /** The pose set of a form (1-based, clamped). */
 export const formPoses = (form) => FORM_POSES[Math.min(FORM_POSES.length, Math.max(1, form | 0)) - 1];

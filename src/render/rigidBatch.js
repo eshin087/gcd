@@ -143,8 +143,8 @@ class RigidBones {
           const src = sources[i], at = slots[i] * 16;
           const mask = src.layers.mask;
           if (mask & 1) world = true;
-          let vis = true;
-          for (let o = src; o !== root; o = o.parent) {
+          let vis = src.userData.soft !== true; // (drawn as cloth in its place: duelist/drawnCloth.js)
+          for (let o = src; vis && o !== root; o = o.parent) {
             if (!o || o.visible === false) {
               vis = false; // hidden, or no longer under the actor
               break;
@@ -495,6 +495,23 @@ class RigidBatchSet {
     this.meshes.length = 0;
     this.sources.length = 0;
   }
+}
+
+/**
+ * A batched mesh whose points were written anew, as many as before: its run in the batch and in the actor's shadow mesh is
+ * copied again (the batch holds what the mesh held when it was built). For a switch thrown now and then. Another geometry
+ * needs a new batch (`dispose()`, `batchRigid`), and a shape that comes and goes in a fight is a mesh of its own, shown and hidden.
+ */
+export function recopyPoints(mesh) {
+  const P = mesh.geometry.attributes.position, run = mesh.userData.batchRun;
+  if (!run || run.n !== P.count) return;
+  const A = run.mesh.geometry.attributes, S = run.mesh.parent?.children.find((o) => o.name === 'rigidShadow')?.geometry.attributes;
+  copyAttribute(P, A.position.array, run.v0 * 3, 3);
+  A.position.needsUpdate = true;
+  const at = S ? S.aRigid.array.indexOf(A.aRigid.array[run.v0]) : -1; // (its bone slot: one run of vertices there too)
+  if (at < 0) return;
+  copyAttribute(P, S.position.array, at * 3, 3);
+  S.position.needsUpdate = true;
 }
 
 /**

@@ -615,6 +615,21 @@ function skinnedSole(rig, foot) {
   return new Float32Array(hull);
 }
 
+// Which point of a boot is lowest under `m`. A function of its own: as a
+// loop inside the long one below it made an object of every number.
+function lowest(sole, m) {
+  let low = Infinity,
+    vertex = 0;
+  for (let i = 0; i < sole.length; i += 3) {
+    const h = m[1] * sole[i] + m[5] * sole[i + 1] + m[9] * sole[i + 2] + m[13];
+    if (h < low) {
+      low = h;
+      vertex = i;
+    }
+  }
+  return vertex;
+}
+
 export class Leg extends Limb {
   ankle = v();
   anchor = v();
@@ -641,14 +656,8 @@ export class Leg extends Limb {
     let low = source.y - 0.09,
       vertex = 0;
     if (sole?.length) {
-      low = Infinity;
-      for (let i = 0; i < sole.length; i += 3) {
-        const h = m[1] * sole[i] + m[5] * sole[i + 1] + m[9] * sole[i + 2] + m[13];
-        if (h < low) {
-          low = h;
-          vertex = i;
-        }
-      }
+      vertex = lowest(sole, m);
+      low = m[1] * sole[vertex] + m[5] * sole[vertex + 1] + m[9] * sole[vertex + 2] + m[13];
     }
     const loco = p.anim.key === 'loco' || p.state === 'heal' || (p.state === 'block' && p.anim.key !== 'clash');
     const near = low < 0.024 && source.y < 0.139 && p.position.y < 0.025;
@@ -659,7 +668,8 @@ export class Leg extends Limb {
     }
     // A low passing foot can still be in swing. Only seed support on a
     // true lock, in the upright actor frame before the camera shear.
-    const lock = near && loco && sole?.length && p.anim.feet?.[this.left ? 1 : 0]?.lock;
+    const own = p.anim.lockRun?.holds ? p.anim.lockRun.feet : null; // (the run with a foe locked on plants its own)
+    const lock = near && loco && sole?.length && (own ? own[this.left ? 1 : 0].on : p.anim.feet?.[this.left ? 1 : 0]?.lock);
     const planted = lock && low < (this.planted ? 0.015 : 0.009);
     if (planted) {
       const model = p.rig.root;

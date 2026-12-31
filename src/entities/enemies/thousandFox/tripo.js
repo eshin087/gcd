@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { DIM } from '../../player/model.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { copyState } from '../duelist/copyState.js';
+import { gaitMarks, mixStep, clipPhase, clipLift, clipDir, clipWay } from '../duelist/clipGait.js';
 import { bodyPieces } from '../duelist/bodyPieces.js';
+import { anatomy } from '../duelist/anatomy.js';
+import { mendRig, mendCharm } from './hands.js';
 
 // WEN YAO ON HIS TRIPO MODEL (`?foxModel=tripo`; ADR-fox-tripo). The owner, 2026-12-05: a rigged Tripo AI model of him,
 // "use the new rigging and animation, make the existing attacks and moveset look good on the new model, and turn the
@@ -36,6 +40,8 @@ export const foxTripo = () => lookOf('foxModel', HEADLESS ? '0' : 'tripo') === '
 const T = foxTripo() ? await import('./tripoParts.js') : null;
 /** The generated tables (null without the switch). */
 export const TRIPO = T;
+// (his hands and what else of the model is mended, ~0.1 MB: hands.js; only on a page loaded with the drawn body's poses on)
+const MEND = T && (anatomy().poses || anatomy().selves) ? await import('./tripoMend.js') : null;
 
 // ---------------------------------------------------------------- the parts
 const GEO = new Map();
@@ -49,19 +55,21 @@ const scaled = (a, k) => {
   for (let i = 0; i < a.length; i++) f[i] = a[i] * k;
   return f;
 };
-/** Part `key` as a geometry with the hero's attributes (heroGeo.js partGeometry's decoding), decoded once. */
-function geo(key) {
-  let g = GEO.get(key);
-  if (g) return g;
-  const P = T.TRIPO_PARTS[key];
-  g = new THREE.BufferGeometry();
+/** A packed part as a geometry with the hero's attributes (heroGeo.js partGeometry's decoding). */
+function decode(P) {
+  const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(scaled(new Int16Array(bytes(P.p).buffer), 1 / 8192), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(scaled(new Int8Array(bytes(P.nrm).buffer), 1 / 127), 3));
   g.setAttribute('aGUV', new THREE.BufferAttribute(scaled(new Int16Array(bytes(P.uv).buffer), 1 / 8192), 2));
   g.setAttribute('aPart', new THREE.BufferAttribute(scaled(bytes(P.k), 1 / 200), 1));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(P.i).buffer), 1));
   g.computeBoundingSphere();
-  GEO.set(key, g);
+  return g;
+}
+/** Part `key`, decoded once. */
+function geo(key) {
+  let g = GEO.get(key);
+  if (!g) GEO.set(key, (g = decode(T.TRIPO_PARTS[key])));
   return g;
 }
 
@@ -74,6 +82,7 @@ class Tween extends THREE.Object3D {
     super();
     this.src = src;
     this.t = t;
+    this.lies = false; // (hands.js show: the sleeves' bands, on the drawn body)
   }
 
   updateMatrix() {
@@ -82,7 +91,30 @@ class Tween extends THREE.Object3D {
     this.quaternion.slerpQuaternions(QI, s.quaternion, this.t);
     this.scale.copy(V1).lerp(s.scale, this.t);
     super.updateMatrix();
+    if (this.lies) lie(this.matrix.elements, s.quaternion, this.t);
   }
+}
+/**
+ * A sleeve's band over the shoulder, into its matrix `e`. Turned its share `t` of the arm's turn `q` it stands out from the joint like
+ * a petal, and with the arm overhead the bands are a torn ruff round his neck. Skin between two bones is their two places blended:
+ * its turn stays near the nearer bone's and it draws in to the joint. So does this: the turn whole, and as much of the drawing in as
+ * keeps the side of his jacket covered (a third of it), all of it as the arm goes up past level.
+ */
+function lie(e, q, t) {
+  const w = Math.min(1, Math.abs(q.w)), n = Math.sqrt(1 - w * w);
+  if (n < 1e-3) return;
+  const g = (q.w < 0 ? -1 : 1) / n, x = q.x * g, y = q.y * g, z = q.z * g, turn = 2 * Math.acos(w);
+  const c = 1 - t + t * Math.cos(turn), s = t * Math.sin(turn), l = Math.hypot(c, s), u = Math.min(1, Math.max(0, (turn - 1.9) / 0.9));
+  const r = (1 + (l - 1) * (0.35 + 0.65 * u * u * (3 - 2 * u))) / l, C = r * c, S = r * s, D = 1 - C;
+  e[0] = C + D * x * x;
+  e[1] = D * x * y + S * z;
+  e[2] = D * x * z - S * y;
+  e[4] = D * x * y - S * z;
+  e[5] = C + D * y * y;
+  e[6] = D * y * z + S * x;
+  e[8] = D * x * z + S * y;
+  e[9] = D * y * z - S * x;
+  e[10] = C + D * z * z;
 }
 
 /** The rig joint named `j` ('pelvis', 'upperR', 'shinL' ...) on skeleton `k`. */
@@ -123,13 +155,17 @@ export function buildTripoSlot(ctx) {
     tw.set(j, o);
     return o;
   };
+  const made = new Map();
   for (const key of Object.keys(T.TRIPO_PARTS)) {
     const [j, mat] = key.split('.');
     const parent = at(j);
-    if (parent) ctx.mesh(parent, geo(key), ctx.M[mat] ?? ctx.M.coat);
+    if (parent) made.set(key, ctx.mesh(parent, geo(key), ctx.M[mat] ?? ctx.M.coat));
   }
-  return undefined;
+  return MEND ? mendRig(ctx, MEND, { made, at, decode, bytes }) : undefined;
 }
+
+/** The charm that hung on the tail the mended model has not (`joint`: the lower half of the one in its place): its meshes. */
+export const tripoCharm = (ctx, joint) => (MEND ? mendCharm(ctx, MEND, joint, decode) : []);
 
 // ---------------------------------------------------------------- the clips
 const CLIPS = new Map();
@@ -164,7 +200,7 @@ const frameAt = (C, s, loop) => {
   return Math.min(C.n - 1, Math.max(0, x));
 };
 
-const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _x = new THREE.Vector3(1, 0, 0), _y = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _h = new THREE.Vector3(), _h0 = new THREE.Vector3(), _h2 = new THREE.Vector3();
 const _rx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2); // forearm -Y → the fist's +Z
 const smooth = (a, b, x) => {
@@ -188,9 +224,39 @@ function sampleHip(C, x, loop, out) {
 /** How long a move's clip takes to go when the move is cut short (s; TripoMotion._leave). */
 const GONE = 0.16;
 
+/** THE CLIPS OF THE BODY HE IS DRAWN WITH (`?anatomy=poses`; ADR-boss-anatomy): the same clips on the same contacts, on a clock of
+ *  their own between them, by clip. `runs`: keys [beat, u, clip s, + s] as a move's (`+ s`: that much later); `from` [beat, u, + s] cuts
+ *  over to the next run, `over` s long. `fade`: how long the clip comes in (s). The fight's keys after a contact stand on its lit frames,
+ *  0.06 s for a third of a second of film: arm, leg and trunk fell in on him as the blow landed.
+ *  box1: its man is on the tips of his toes from end to end, and his ankles stand as low as on a flat foot: `feet` (rad, right and left)
+ *  brings the toes up again. The front heel was a hand over the floor with the jab in your face.
+ *  box2: he throws a right at nobody between the hook and the cross (clip 1.6 .. 1.95). It is passed by: he is wound up the same
+ *  way before it and after. round: the knee is up and folded before the shin goes, and the shin goes in 0.13 s. */
+const OWN_CLOCK = {
+  box1: { fade: 0.2, feet: [0.35, 0.37], runs: [{ sink: 0.03, keys: [[0, 0, 0.0], [0, 0.7, 0.34], [0, 1, 0.58], [0, 1, 0.73, 0.15], [0, 1, 0.94, 0.27], ['rec', 1, 1.75]] }] },
+  box2: {
+    fade: 0.3,
+    runs: [
+      { keys: [[0, 0, 0.4], [0, 0.72, 1.2], [0, 1, 1.5], [0, 1, 1.57, 0.08], [0, 1, 1.6, 0.2]] },
+      { from: [0, 1, 0.09], over: 0.13, sink: 0.03, keys: [[0, 1, 1.94, 0.09], [1, 0.62, 2.07], [1, 1, 2.27], [1, 1, 2.42, 0.2], ['rec', 1, 2.79]] },
+    ],
+  },
+  round: { fade: 0.2, runs: [{ keys: [[0, 0, 0.95], [0, 0.4, 1.22], [0, 0.7, 1.44], [0, 0.86, 1.51], [0, 1, 1.67], [0, 1, 1.77, 0.1], [0, 1, 1.92, 0.25], [0, 1, 2.12, 0.44], ['rec', 1, 2.35]] }] },
+  kick2: { fade: 0.18, runs: [{ keys: [[0, 0, 0.0], [0, 0.56, 0.42], [0, 1, 0.86], [0, 1, 1.08, 0.23], ['rec', 0.9, 1.36], ['rec', 1, 1.38]] }] },
+};
+
 /** The walk below WALK_RUN[0] m/s, the run above [1]; how fast the clip comes in and goes; the share of the gait shown by
  *  how straight forward (or back) he moves (a strafe stays the animator's: the clips only walk ahead). */
 export const TRIPO_MOTION = Object.freeze({ walkRun: [1.7, 3.4], fade: 0.15, mixFade: 0.25, minSpeed: 0.35, straight: [0.55, 0.85], attackFade: [0.12, 0.3] });
+
+const BENT = 0.17; // rad: what an elbow of the clips keeps on the drawn body (one of them flings an arm out dead straight)
+function bent(fore) {
+  _v.set(0, -1, 0).applyQuaternion(fore.quaternion);
+  const at = Math.acos(Math.min(1, Math.max(-1, -_v.y)));
+  if (at < 1e-3 || at >= BENT) return;
+  _v.set(-_v.z, 0, _v.x).normalize();
+  fore.quaternion.premultiply(_qb.setFromAxisAngle(_v, BENT - at));
+}
 
 /**
  * The model's clips over the animator's pose, on one rig (his or a paper self's). `host` (his duelist, or null for a
@@ -204,6 +270,7 @@ export class TripoMotion {
     this.joints = T ? T.TRIPO_CLIP_JOINTS.map((j) => jointOf(rig, j)) : [];
     this.walk = clipOf('walk');
     this.run = clipOf('run');
+    this.marks = null; // where its feet land (duelist/clipGait.js; the drawn body's)
     this.u = 0; // the gait's phase, 0..1
     this.wLoco = 0;
     this.dir = 1; // +1 forward, -1 back
@@ -211,6 +278,8 @@ export class TripoMotion {
     this.wMove = 0;
     this.k = 0; // the walk / run mix, eased (a stop from a run must not swap the clip in one frame)
     this.left = { C: null, t: 0, t0: 0, w: 0, yaw: 0, k: 0 }; // a move's clip that was broken off, on its way out
+    this.went = -1; // s (0 and up) his strike goes on in the frame it is turned in: the body he is drawn with (duelist/drawnClock.js cut)
+    this.pace = this.was = this.at = 0; // … the clip's s to one of the move's, and where both were
   }
 
   /** A move cut short (the next one starts, he is staggered) takes its clip with it: with `?bossBody=joins` the pose it
@@ -220,10 +289,18 @@ export class TripoMotion {
     if (dt > 0) { // (0: a pose looked at, not a frame)
       this.last = mv;
       if (was && was !== mv && was.w > 0.05) {
-        const R = this.host.brain?.react?.kind;
-        L.k = bodyPieces().joins && (!R || R === 'stagger') ? 1 : 0; // (a guard, a clash: his pose is on your blade at once)
+        const R = this.host.brain?.react?.kind, turned = this.went >= 0;
+        L.k = bodyPieces().joins && (!R || R === 'stagger' || turned) ? 1 : 0; // (a guard, a clash: his pose is on your blade at once)
         if (L.k > 0) Object.assign(L, was);
+        if (turned) L.t += this.went * this.pace;
       } else L.k = Math.max(0, L.k - dt / GONE);
+      this.went = -1;
+      if (mv) {
+        const by = this.pilot.animT - this.at;
+        if (was === mv && by > 1e-4) this.pace = Math.max(0, mv.t - this.was) / by;
+        this.was = mv.t;
+        this.at = this.pilot.animT;
+      }
     }
     return L.k > 0 ? L.w * smooth(0, 1, L.k) : 0;
   }
@@ -239,10 +316,15 @@ export class TripoMotion {
     const yaw = Number.isFinite(pl?.yaw) ? pl.yaw : r.root.rotation.y;
     const fwd = sp > 1e-3 ? ((g.x || 0) * Math.sin(yaw) + (g.z || 0) * Math.cos(yaw)) / sp : 0;
     const M = TRIPO_MOTION;
-    const loco = !mv && anim.key === 'loco' && sp > M.minSpeed ? smooth(M.straight[0], M.straight[1], Math.abs(fwd)) : 0;
-    if (dt > 0) this.wLoco += (loco - this.wLoco) * Math.min(1, dt / M.fade);
-    if (loco > 0.01) this.dir = fwd < 0 ? -1 : 1;
+    // (turning about, forward to back: the clip goes out first and comes in again the other way round. Run backward at once it threw a leg; and
+    // forward, for a way that is behind him by then, it swung his hips right round over the foot he stood on)
+    const dir = clipDir(anim, fwd < 0), over = !!anim.pieces?.walk && ((dir !== this.dir && this.wLoco > 0.05) || dir * fwd < 0);
+    const loco = !over && !mv && anim.key === 'loco' && sp > M.minSpeed ? smooth(M.straight[0], M.straight[1], Math.abs(fwd)) : 0;
+    if (dt > 0) this.wLoco += (loco - this.wLoco) * Math.min(1, dt / (over ? 0.04 : M.fade));
+    if (loco > 0.01) this.dir = dir;
     const wm = mv ? mv.w : 0;
+    anim.clipGoes = this.wLoco;
+    anim.clipMove = Math.max(wm, gone * (1 - wm));
     if (this.wLoco < 0.003 && wm < 0.003 && gone < 0.003) {
       this.wLoco = Math.max(0, this.wLoco);
       return;
@@ -251,6 +333,12 @@ export class TripoMotion {
     const kT = smooth(M.walkRun[0], M.walkRun[1], sp);
     if (dt > 0) this.k += (kT - this.k) * Math.min(1, dt / M.mixFade);
     const k = this.k;
+    // (the body he is drawn with, `?anatomy=walk`: the clip on that animator's own stride, going the way he goes)
+    const own = !!anim.pieces?.walk && !!W && !!Rn;
+    if (own) {
+      this.marks ??= [W, Rn].map((C) => gaitMarks(anim, (j, u, q) => sampleQ(C, frameAt(C, u * C.dur, true), T.TRIPO_CLIP_JOINTS.indexOf(j), true, q), (u) => sampleHip(C, frameAt(C, u * C.dur, true), true, _h).y));
+      mixStep(anim.clipStep, this.marks[0], this.marks[1], k);
+    }
     if (W && Rn && dt > 0 && loco > 0) {
       const stride = (1 - k) * W.speed * W.dur + k * Rn.speed * Rn.dur;
       if (stride > 0.05) this.u = (((this.u + (this.dir * dt * Math.max(sp, 0.4)) / stride) % 1) + 1) % 1;
@@ -258,7 +346,8 @@ export class TripoMotion {
     // ---- the joints: the gait over the pose, then the move's clip over that
     const wl = this.wLoco * (1 - wm);
     if (wl > 0.003 && W && Rn) {
-      const xw = frameAt(W, this.u * W.dur, true), xr = frameAt(Rn, this.u * Rn.dur, true);
+      const uw = own ? clipPhase(this.marks[0], anim, this.dir) : this.u, ur = own ? clipPhase(this.marks[1], anim, this.dir) : this.u;
+      const xw = frameAt(W, uw * W.dur, true), xr = frameAt(Rn, ur * Rn.dur, true);
       for (let j = 0; j < this.joints.length; j++) {
         const J = this.joints[j];
         if (!J) continue;
@@ -273,11 +362,20 @@ export class TripoMotion {
       r.body.rotation.z *= 1 - wl;
       r.body.position.y += (DIM.pivot + _h.y - r.body.position.y) * wl;
       r.body.position.x += (_h.x - r.body.position.x) * wl;
+      if (own) {
+        r.body.position.y += (clipLift(this.marks[0], uw) * (1 - k) + clipLift(this.marks[1], ur) * k) * wl;
+        clipWay(r, anim, wl, this.dir);
+      }
     }
     if (gone > 0.003) this._lay(this.left, gone * (1 - wm));
-    if (wm > 0.003) this._lay(mv, wm);
+    if (wm > 0.003) {
+      if (mv.was) this._lay(mv.was, wm);
+      this._lay(mv, mv.was ? wm * mv.k : wm);
+      if (anim.pieces?.arms) bent(r.arms.R.fore), bent(r.arms.L.fore);
+    }
     // ---- the right fist's joint at the right forearm's end, along it (the hits and cues read it: fox.js _limbSeg)
     const w = Math.max(wl, wm, gone);
+    anim.clipLegs = w;
     r.body.updateMatrixWorld(true);
     const fore = r.arms.R.fore;
     _m.copy(r.body.matrixWorld).invert().multiply(fore.matrixWorld);
@@ -294,7 +392,10 @@ export class TripoMotion {
     const r = this.rig, C = mv.C, x = frameAt(C, mv.t, false);
     for (let j = 0; j < this.joints.length; j++) {
       const J = this.joints[j];
-      if (J) J.quaternion.slerp(sampleQ(C, x, j, false, _q1), w);
+      if (!J) continue;
+      sampleQ(C, x, j, false, _q1);
+      if (mv.feet && (J === r.legs.R.foot || J === r.legs.L.foot)) _q1.multiply(_qb.setFromAxisAngle(_x, -mv.feet[J === r.legs.R.foot ? 0 : 1]));
+      J.quaternion.slerp(_q1, w);
     }
     // the body: the clip's hips (from where they stood at its first key), turned by its heading; the animator's lean
     // and heading faded out under it
@@ -308,7 +409,7 @@ export class TripoMotion {
     r.body.quaternion.slerp(_qy, w);
     r.body.position.x += (hx - r.body.position.x) * w;
     r.body.position.z += (hz - r.body.position.z) * w;
-    r.body.position.y += (DIM.pivot + _h.y - r.body.position.y) * w;
+    r.body.position.y += (DIM.pivot + _h.y - (mv.sink ?? 0) - r.body.position.y) * w; // (sink: the drawn body's, on to a foot the clip left in the air)
   }
 }
 
@@ -326,43 +427,86 @@ export function moveNow(d, anim) {
   if (m === undefined) m = a._tripo = mapOf(a);
   if (!m) return null;
   const t = Number.isFinite(d.pilot?.animT) ? d.pilot.animT : a.t;
-  const K = m.keys, S = m.slope;
-  let s;
-  if (t <= K[0][0]) s = K[0][1];
-  else if (t >= K[K.length - 1][0]) s = K[K.length - 1][1];
-  else {
-    // (a monotone cubic through the keys: the clip's pace eases from one span to the next instead of jumping at a key)
-    let i = 1;
-    while (i < K.length - 1 && K[i][0] < t) i++;
-    const [ta, sa] = K[i - 1], [tb, sb] = K[i], h = Math.max(1e-6, tb - ta), u = (t - ta) / h, u2 = u * u, u3 = u2 * u;
-    s = (2 * u3 - 3 * u2 + 1) * sa + (u3 - 2 * u2 + u) * h * S[i - 1] + (-2 * u3 + 3 * u2) * sb + (u3 - u2) * h * S[i];
+  if (anim?.pieces?.poses) {
+    const own = (a._tripoOwn ??= { of: ownOf(a, m) }).of;
+    if (own) return ownNow(own, t);
   }
+  const s = clipAt(m, t);
+  const K = m.keys;
   const F = TRIPO_MOTION.attackFade;
   const tEnd = K[K.length - 1][0];
   // (in over the move's first frames, out by its last key: past the act the duelist is no longer acting)
   const w = Math.min(smooth(0, F[0], t), 1 - smooth(tEnd - F[1], tEnd, t));
   if (w <= 0) return null;
-  const st = (m.st ??= { C: m.C, t: 0, t0: K[0][1], w: 0, yaw: 0 });
+  const st = (m.st ??= { C: m.C, t: 0, t0: K[0][1], w: 0, yaw: 0, feet: null });
   st.t = s;
   st.w = w;
   st.yaw = m.yaw * smooth(K[0][0], K[1][0], t); // (turned onto you through the windup, not at its first frame)
   return st;
 }
 
+/** The clip's second at `t` s into the move. */
+function clipAt(m, t) {
+  const K = m.keys, S = m.slope;
+  if (t <= K[0][0]) return K[0][1];
+  if (t >= K[K.length - 1][0]) return K[K.length - 1][1];
+  // (a monotone cubic through the keys: the clip's pace eases from one span to the next instead of jumping at a key)
+  let i = 1;
+  while (i < K.length - 1 && K[i][0] < t) i++;
+  const [ta, sa] = K[i - 1], [tb, sb] = K[i], h = Math.max(1e-6, tb - ta), u = (t - ta) / h, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * sa + (u3 - 2 * u2 + u) * h * S[i - 1] + (-2 * u3 + 3 * u2) * sb + (u3 - u2) * h * S[i];
+}
+
+/** The time in the move of a key [beat | 'rec', u, , + s]; null: this phase plays no such beat. */
+function timeOf(a, bi, u, more = 0) {
+  if (bi === 'rec') return a.recoveryStart + u * Math.max(0, a.end - a.recoveryStart) + more;
+  const b = a.beats.find((x) => x.index === bi);
+  return b ? b.at(u) + more : null;
+}
+
+/** A realised move's clip map on the drawn body's own clock (OWN_CLOCK), beside the fight's `m`. */
+function ownOf(a, m) {
+  const O = OWN_CLOCK[a.def.tripo.clip];
+  if (!O || !m) return null;
+  const runs = [];
+  for (const R of O.runs) {
+    const from = R.from ? timeOf(a, ...R.from) : -Infinity, q = mapOf(a, R.keys);
+    if (from !== null && q) runs.push({ ...q, from, over: R.over ?? 0.1, sink: R.sink ?? 0 });
+  }
+  if (!runs.length) return null;
+  const st = () => ({ C: m.C, t: 0, t0: runs[0].keys[0][1], w: 0, yaw: 0, was: null, k: 1, sink: 0, feet: O.feet ?? null });
+  return { runs, fade: O.fade, end: runs[runs.length - 1].keys.at(-1)[0], yaw: m.yaw, turn: [m.keys[0][0], m.keys[1][0]], st: st(), was: st() };
+}
+/** … and where it stands at `t` (moveNow's state; `was`: the run it cuts from, `k` how far over it is). */
+function ownNow(o, t) {
+  const w = Math.min(smooth(0, o.fade, t), 1 - smooth(o.end - TRIPO_MOTION.attackFade[1], o.end, t));
+  if (w <= 0) return null;
+  let i = o.runs.length - 1;
+  while (i > 0 && t < o.runs[i].from) i--;
+  const { st, was } = o, R = o.runs[i], k = i > 0 ? smooth(0, R.over, t - R.from) : 1;
+  st.t = clipAt(R, t);
+  st.w = w;
+  st.k = k;
+  st.yaw = o.yaw * smooth(o.turn[0], o.turn[1], t);
+  st.sink = R.sink;
+  st.was = null;
+  if (k < 1) {
+    was.t = clipAt(o.runs[i - 1], t);
+    was.yaw = st.yaw;
+    was.sink = o.runs[i - 1].sink;
+    st.was = was;
+  }
+  return st;
+}
+
 /** A realised move's clip map: its keys in act time. */
-function mapOf(a) {
+function mapOf(a, own = null) {
   const D = a.def.tripo, C = clipOf(D.clip);
   if (!C) return null;
   const keys = [];
-  for (const [bi, u, cs] of D.keys) {
-    let t;
-    if (bi === 'rec') t = a.recoveryStart + u * Math.max(0, a.end - a.recoveryStart);
-    else {
-      const b = a.beats.find((x) => x.index === bi);
-      if (!b) continue;
-      t = b.at(u);
-    }
-    keys.push([t, cs]);
+  for (const [bi, u, cs, more] of own ?? D.keys) {
+    const t = timeOf(a, bi, u, more);
+    if (t !== null) keys.push([t, cs]);
   }
   if (keys.length < 2) return null;
   keys.sort((x, y) => x[0] - y[0]);
@@ -390,5 +534,15 @@ export function installTripo(anim, rig, pilot, host = null) {
     return r;
   };
   anim._tripo = motion;
+  motion.chestRest = chestRest;
   return motion;
+}
+
+const OWN = new Set(['rig', 'pilot', 'host', 'chestRest']);
+/** The same clips over the animator he is drawn with (duelist/drawnBody.js `D`), from where `d`'s own are. */
+export function overTripo(D, d) {
+  const from = d.anim._tripo;
+  if (!from) return;
+  if (from.chestRest) d.rig.chest.quaternion.copy(from.chestRest);
+  copyState(installTripo(D.B, d.rig, D.pilot, D.view), from, OWN);
 }

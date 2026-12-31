@@ -28,14 +28,17 @@ export const { duelStance, compileClip, completeBeat, evalClip, duelClip } = K;
 /** The arms folded across the chest (phase 1's footwork, the wait). */
 export const FOLDED = Object.freeze({ rH: [0.2, -0.12, 0.17], rP: [-0.9, -0.3, -0.4], lH: [-0.2, -0.08, 0.19], lP: [0.9, -0.3, -0.4] });
 
+/** What his footwork is posed round; the body that is drawn has its own (drawnKeys.js). */
+const HIS = { K, GUARD, FOLDED };
+
 /**
  * The hover (his footwork): the duelist's footwork pose for the body, then the legs hung under him (one
  * knee drawn up), a lean into the glide (A.player.groundVel in his own axes) and the arms folded by
  * A.player.armsK (1 phase 1, 0 later).
  */
-export function hoverLoco(p, A) {
-  if (A.player?.touch) return touchLoco(p, A, A.player.touch); // (`?halTouch=a|b`)
-  K.duelLoco(p, A);
+export function hoverLoco(p, A, G = HIS) {
+  if (A.player?.touch) return touchLoco(p, A, A.player.touch, G); // (`?halTouch=a|b`)
+  G.K.duelLoco(p, A);
   const pl = A.player ?? {};
   const t = A.time ?? 0;
   // the legs: the right knee drawn up, the left hanging straight, the toes pointed
@@ -65,12 +68,7 @@ export function hoverLoco(p, A) {
   }
   // the arms folded (phase 1), or down and open
   const f = Math.max(0, Math.min(1, pl.armsK ?? 1));
-  if (f > 0) {
-    to3(p, P.rH, ...FOLDED.rH, f);
-    to3(p, P.rP, ...FOLDED.rP, f);
-    to3(p, P.lH, ...FOLDED.lH, f);
-    to3(p, P.lP, ...FOLDED.lP, f);
-  }
+  if (f > 0) folded(p, f, G);
   // a fast glide: the arms swept back along the body (the flier's line)
   const g = Math.max(0, Math.min(1, (Math.abs(fwd) - 6) / 6)) * (1 - f * 0.5);
   if (g > 0) {
@@ -150,16 +148,17 @@ const REACH = {
 const PLANT = { foot: [0.17, ANK, 0.2], other: [-0.18, ANK, -0.24], bY: -0.08 };
 const _aloft = new Float64Array(N);
 
-function folded(p, f) {
-  to3(p, P.rH, ...FOLDED.rH, f);
-  to3(p, P.rP, ...FOLDED.rP, f);
-  to3(p, P.lH, ...FOLDED.lH, f);
-  to3(p, P.lP, ...FOLDED.lP, f);
+function folded(p, f, G) {
+  const F = G.FOLDED;
+  to3(p, P.rH, F.rH[0], F.rH[1], F.rH[2], f);
+  to3(p, P.rP, F.rP[0], F.rP[1], F.rP[2], f);
+  to3(p, P.lH, F.lH[0], F.lH[1], F.lH[2], f);
+  to3(p, P.lP, F.lP[0], F.lP[1], F.lP[2], f);
 }
 
 /** His pose off the floor: hung under him, long behind him along a dash (as hoverLoco has them), or reaching to land. */
-function aloft(p, A, T, fold) {
-  const z = T.fly, r = T.reach, t = A.time ?? 0, s = T.first ? 1 : -1;
+function aloft(p, A, T, fold, G) {
+  const GUARD = G.GUARD, z = T.fly, r = T.reach, t = A.time ?? 0, s = T.first ? 1 : -1;
   for (const i of STILL) p[i] = 0;
   p[P.pitch] = GUARD.pitch + T.pitch;
   p[P.roll] = T.roll;
@@ -174,7 +173,7 @@ function aloft(p, A, T, fold) {
   to3(p, P.rP, ...GUARD.rP, 1);
   to3(p, P.lH, ...GUARD.lH, 1);
   to3(p, P.lP, ...GUARD.lP, 1);
-  folded(p, fold);
+  folded(p, fold, G);
   to3(p, P.rH, 0.1, 0.42, 0.42, z);
   to3(p, P.rP, -0.8, 0.2, -0.3, z);
   to3(p, P.lH, -0.02, -0.4, -0.2, z);
@@ -215,24 +214,25 @@ function hipSwing(A) {
 
 /** His footwork with his weight in it (touch.js): on his feet the duelists' stride, in the air the pose above, and what
  *  a landing does to him: his knees give, his trunk folds after them, his arms go out for balance. No allocation. */
-function touchLoco(p, A, T) {
+function touchLoco(p, A, T, G) {
   const fold = clamp01(A.player.armsK ?? 1), s = T.first ? 1 : -1;
-  K.duelLoco(p, A);
+  G.K.duelLoco(p, A);
   // (his arms folded at a walk, phase 1's; at a run they swing with the stride, one against the other)
   const run = clamp01((A.speedS - 3.6) / 2) * A.moveW, cs = Math.cos(2 * Math.PI * A.phase);
-  folded(p, fold * (1 - run));
+  folded(p, fold * (1 - run), G);
   to3(p, P.rH, -0.07, -0.33, 0.08 + 0.15 * cs, run);
   to3(p, P.rP, -0.6, -0.5, -0.7, run);
   to3(p, P.lH, 0.07, -0.33, 0.08 - 0.15 * cs, run);
   to3(p, P.lP, 0.6, -0.5, -0.7, run);
   // the stride swings his hips; the shoulders turn against them and the head stays on the hero, as in the hero's own walk
-  // (duelLoco takes its hips and leaves its shoulders: hips, chest and eyes went 20 degrees to and fro as one block)
-  const swing = hipSwing(A) * cs;
+  // (duelLoco takes its hips and leaves its shoulders: hips, chest and eyes went 20 degrees to and fro as one block; the
+  // walk he is drawn with, duelist/walk.js, has both, and turns his hips to the way he goes itself)
+  const own = !!A.pieces?.walk, swing = own ? 0 : hipSwing(A) * cs;
   p[P.spY] += AGAINST * swing;
   p[P.hdY] -= (AGAINST - 1) * swing;
   // his hips to the way he goes: what the stride already turns them (its pelvis), the rest his whole body; the chest half
   // way back, the eyes on the hero; each foot in its own lane beside the other
-  const T1 = T.turn;
+  const T1 = own ? 0 : T.turn;
   if (T1) {
     const more = T1 - A.strafeYaw * A.moveW, c = Math.cos(T1), sn = Math.sin(T1);
     p[P.yaw] += more;
@@ -256,7 +256,7 @@ function touchLoco(p, A, T) {
   }
   if (T.air > 0) {
     for (let i = 0; i < N; i++) _aloft[i] = p[i];
-    aloft(_aloft, A, T, fold);
+    aloft(_aloft, A, T, fold, G);
     const a = T.air;
     for (let i = 0; i < N; i++) p[i] += (_aloft[i] - p[i]) * a;
   }
@@ -284,8 +284,8 @@ function touchLoco(p, A, T) {
 }
 
 /** The duel key: his clips, and between them (footwork in a fight: no clip) the stance, flown at speed. */
-function halDuel(p, A) {
-  K.POSES.duel(p, A);
+export function halDuel(p, A, G = HIS) {
+  G.K.POSES.duel(p, A);
   // (ADR-289, `?halRefMove=a`) between his blows the sheets' hover (01 B7, B8): the right knee drawn up,
   // the left hanging, the toes pointed, not a stance planted on the air (A.player.halFoot, eased)
   const h = Math.max(0, Math.min(1, A.player?.halFoot ?? 0));

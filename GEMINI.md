@@ -46,7 +46,7 @@ is a draft. So:
 ## 3. Ask the owner first, because a revert does not undo these
 
 - Changing what the game stores in the browser (`localStorage` keys or shapes).
-- Releases: `version`, `GAME_VERSION`, tags.
+- Releases: `version`, `GAME_VERSION`, tags, `release.json` (Deploy live makes them; ADR-auto-version).
 - `.github/`, `vercel.json`, repository / branch protection / Vercel settings, environment variables,
   `vercel deploy`.
 - `package.json` dependencies or `package-lock.json`.

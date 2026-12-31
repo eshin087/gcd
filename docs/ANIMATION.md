@@ -200,6 +200,100 @@ snaps. Check your reading against their eye early, with a film of what you think
   side and rate-limits it. Under it, still open: in hit 4 (`straightThrustB`) the hand asks for half a turn no forearm
   makes, the glove 70 - 93° off the forearm: the pose's blade flat against an elbow that must hang. Measure a twist as the
   solver's own pick, not read back off a bone another layer turned too (`_restHand` adds its own).
+- *The hero's joins, his locked run, his thrusts and his cloak* (2026-12-26, ADR-hero-refine; 270 pairs of moves at two
+  moments each, every tick as drawn). What came out of it, for the next pose that has to join another:
+  - **Two layers draw him, and every hand-over between them shows the lower one.** The hits are read from the old clips, the
+    picture is the fitted takes. "The old heavy came back" was four hand-overs, not a wrong clip. Draw every pair
+    of moves and look for a frame the takes do not own (`cleanJoin.mjs`), before looking for a wrong state.
+  - **One held button is one motion, whatever the fight calls it.** A held heavy was a wind-up and then a charge, each right by itself, and he stopped three
+    times between them. Plot how far each part goes in a frame over the seam and count the stops; and start a join at the speed he has, since a fade from
+    a pose that stands still is itself a stop (`carry.js`).
+  - **Never mix two nearly opposite directions, not a tenth of one.** The mix goes through him and flips. Choose a way round, by
+    what is clear of his body and what the eye sees, and keep to its side though the goal moves (`way.js`).
+  - **A hand goes round the ribs, not through them.** The joints each on their own shortest turn take a hand that finished low
+    across him through his hips. Give the wrist a path at arm's length and a top speed, and solve the arm to it.
+    And ask what the path wants of the wrist before a limit corrects it: one that wanted 175 degrees had its limit swing the blade
+    once round in front of him.
+  - **A thrust that climbs is a trunk that dives.** Thrown 50 - 60 degrees over the front knee it puts the shoulder under the line, and
+    the arm and the blade point up out of it: 12 - 22 degrees on three thrusts. Stand the trunk up; the wrist was never the fault.
+  - **A run needs the hips on the way he goes.** With the hips and the chest on the foe only the legs can run. Hips 0.96 of the way
+    round, chest 0.68, the head on the foe and level, and past 128 degrees the same run backward with the hips turned the other way.
+  - **Watch the height of the hips through every start, turnabout and stop.** The walk's clip and the run's passing step stand
+    him 7 - 12 cm up out of a low stance, so he hopped at each change of direction. He sinks into it now. And a spring that
+    turns him sets off at full speed in one tick: limit how fast the turn gathers way, or it throws the head.
+  - **A joint no clip resets keeps what the last layer left in it.** The run's lean stayed in his chest, up to 12 degrees, through
+    the stance and into the next cut, which then landed a tick early. A layer that lets go gives the joint back.
+  - **A stance is also which foot the next cut steps off.** The new one stands left foot ahead, the chain stepped the other way,
+    and its fifth light met the foe's leg instead of the body: 59 for 66. Check the blows of a new hold, not only its pose.
+  - **Level in the ribs' axes is not level to the eye** once a run leans the ribs. And every drawn figure is sheared away
+    from the camera: read directions through the inverse of his root, or a level blade measures 10 degrees off.
+  - **Cloth hangs from gravity and answers his acceleration.** Boards on springs turned about a sculpted shape can only
+    stand off him: the hem flew 55 - 66 cm behind his hips in a run. A net of 11 x 11 points costs 0.3 ms.
+    **[owner, 2026-12-27: the cloak]** in motion they prefer the boards, off his legs, to a cloth that lies on them; only the cape
+    that stood out behind him at rest was wrong. So `?cloak=b` lets the net have it only while he stands.
+  - **A freeze shows its first frame longest.** The parry's arms stood at the contact at once, up to 88 cm from where they had
+    just been drawn. Bring them there in two or three even frames of the freeze, from the drawn pose; the sound and the spark stay on
+    the first. The crossing of the blades is found on the pose he arrives in.
+  - **Read "ahead" off his facing, never off his chest.** A guard that turns the chest 32 degrees made a blow down the middle
+    look like one from the side, and the parry answered the wrong one with its elbow at his ear.
+  - **Measure where his hips are, not only which way they face.** Every scan of the joins read angles, and missed that a blade a
+    few frames late in a roll went under the floor, which lifted the whole of him off it, half a metre for one frame. Vary the wait
+    before the second move too: two rolls in a row only jumped when the second was pressed as he landed.
+  - **A step read from his speed goes wrong when a blow moves him.** Hit from behind as he backed off, the foot jumped 56 cm.
+    Hold what the legs were doing until they carry him again.
+  - **Measure how far a blade turns about its own length, and a sleeve about its own.** Neither shows as a speed of any joint or of
+    the point. Take the frame's swing out (`setFromUnitVectors` of the two directions) and read what is left of the flat. A level
+    thrust still wound the sleeve 280 degrees after the cut; a stop flipped the blade 40 in a frame; a run after a heavy sent it
+    once all the way round.
+  - **Mix two holds as they are seen, not as they lie in the hand.** A grip that turns the sword a quarter round in the hand for
+    one of them and not for the other puts the two half a turn apart, and the mix goes either way round.
+  - **A fist does not follow a forearm that lies along the sword.** "The palm on the side the forearm comes from" is no side at all
+    then, and the smallest change of the arm spins it. Carry the hand along with the blade and turn it by what is left at the end
+    (`Way.ride`). And add up what the eye sees, the fist's turn and the sword's inside it, before choosing which way round.
+  - **Measure the cloth, not only the joint under it.** A sleeve or a cap that one layer turns by its own arm, on an arm another layer
+    draws, rolls by itself: 109 degrees round a thrust that stood still, 146 of them in one frame. The joints measured clean for
+    four rounds while the owner went on seeing the arm twist. Read the matrix of the piece that is drawn (`sleeveTurn.js`).
+  - **"Straight" is the arm and the blade in one line.** A level blade behind which the arm climbs still reads as a thrust held too
+    high: the rolling light's shoulder was 10 cm lower than the charge's, and its hand only 4. Set the hand's height from the
+    shoulder, and compare the slope of the sleeve in the pictures of an approved thrust, not only the bones.
+  - **On the run a blade is read by its point.** Let the arm swing and the blade rock little: 26 degrees of it in a stride took the
+    point down across his knee and read as a loose arm, 16 as a carry.
+  - **Try a stop at every phase of the stride, and watch it to the end.** One stop in five was wrong; the first ten looked fine. The
+    left hand came home half a second late, after the frames anyone had looked at.
+  - **Turn an arm in the shoulder.** A thrust reached by the wrist's roll winds the sleeve up. Give the elbow a side at each key
+    (`level.js` `arm`), and let the fist have only what is left.
+  - **[owner, 2026-12-28: how he holds the sword]** "Straight" is a word for the blade's roll. The thin edge faces him and the
+    foe, the flat shows from his left and right, in the stance and the thrusts (the guard keeps its flat to the foe). Print that
+    angle beside the blade's direction (`thrust.mjs` `edge`): a blade dead on the foe and 40 degrees over on its side still
+    reads as held at an angle.
+  - **An arm that looks broken: look at how the sword sits in the fist.** The rolling light's was level and on the foe, but the
+    hilt sat more than a quarter turn off where it sits at rest. The elbow went up level with the shoulder and the hand was wrung
+    120 degrees on the forearm to make up for it. Seat the hilt as it sits at rest, then place the elbow under the line.
+  - **With the thumb up, a level blade needs a level or a falling forearm.** The glove bends some 31 degrees toward the thumb and
+    no further. So while the arm is still bent the fist is low, and it rises as the arm straightens.
+  - **Choose which joint pays for a correction: the prop in the hand first, the wrist second, the arm last.** The thrusts were held level
+    by a lower fist bent down on the forearm, and the hand was what the owner saw. The sword slanted in a hand that stays as it was
+    (17 degrees, 22 at most, `motion/cant.js`) gives the same line. What a grip cannot give is left to the end of the move, not to the wrist.
+  - **A sword that turns over in the hand needs an arc to do it on.** Straight from one hold to the other, the wrist pays for the half
+    turn: 95 degrees for two frames on the way up into a guard whose two ends bend it 26 and 40. The same way with the blade lifted a
+    little in the middle bends it 67. Measure the wrist over a whole blend, not at its ends; and scale the arc with the turn that is
+    left to make, or a move cut short and begun again hops.
+  - **Ribs that come up out of a lunge take the hand up with them.** A blend that is smooth in his chest is not smooth to the eye while
+    the chest itself moves: out of a level thrust into a run the hand went 46 cm up, to his ear, on a way that had it going down. Watch the
+    hand's height off the floor over every way out of a low pose, and lead that (`steady`, `motion/way.js`).
+  - **Measure an angle the player complains of on the player's screen.** The camera looks 58 degrees down from behind him: ahead is up
+    there too. A guard's blade 32 degrees up in the world rose 38 on the screen; for 15 there it is held 10 up.
+  - **An arm pointing at whoever looks at him is a stump.** A forearm seen end on has no length: as he stopped backing off, half a second of it
+    read as a broken hand from the front. Bring a hand across him low, the elbow behind it.
+  - **His boots point 20 degrees further out than the foot joint says.** The model's boots do, whatever the channel `toes` reads:
+    keyed 43 and 17 degrees out, the stance's boots stood 60 and 38 out, and looked splayed. Read the sole (`tripoFeet.soles`).
+  - **Two hand-overs at once add up.** The run let go of the sword over 8 ticks while `way.js` took it to the guard: in the middle
+    the point went 0.59 m in a frame, and then stopped dead. One layer lets go in the first tick, the other one brings it.
+  - **[owner, 2026-12-28] "The original, but ..." is one change.** Guard and thrusts were rebuilt to put one thing right (the edge
+    to the foe, a level blade), and came back for being rebuilt. Lay the correction over the original's own body, and prove the rest
+    is the original's, joint by joint (`thrust.mjs` `body`). A level blade does not need another trunk: the fist goes 8 - 12 cm lower.
+  - **A cape that hangs from the chest leans when the chest does.** Look at it again whenever the trunk of a run changes: the sheet
+    was right as long as he leaned back to back off, and stood out at 40 degrees the day he leaned in.
 - *Stiffness on many bosses at once* (2026-11-29, ADR-302, measured on all nine duelists, every move): **it is
   shared, in the duelist engine.**
   - **Everything starts and stops together.** `duelist/poses.js` `evalClip` reads every channel at the same clip
@@ -277,6 +371,68 @@ snaps. Check your reading against their eye early, with a film of what you think
   - **How to measure it.** Read the joints at the drawn size: with `d.lean.on = false` the body is read at size 1 and a foot that
     stands still seems to creep. Compare the feet with where the move itself puts them, not only with today's frame: in the
     leaps today's feet were the ones 20 - 35 cm off. With the hero in reach the contact hold hides the follow-through: put him out of reach.
+- *The bosses drawn on a body of their own* (2026-12-24, ADR-boss-anatomy; all eleven, 449 moves filmed from five sides and measured; `?anatomy=a`, the owner's
+  pick, 2026-12-25): what a small layer on the shipped pose could not mend, and why.
+  - **The fight reads the pose, so a better pose is another fight.** Hurt spheres are joints, shots leave hands, a thrown blade flies home to one, a black
+    blow's crater lies under one. Pose him twice: the old way for the fight, the new way for the eye (`duelist/drawnBody.js`). To find what reads
+    the wrong one, draw him a metre beside himself and play the same fight (`parity.mjs --aside=1`): a few centimetres hide it for minutes.
+  - **A blow met the hero before the fight told it,** 0.05 - 0.1 s, was taken back and struck again. Let the drawn clock fall behind while he is cocked,
+    where nothing moves, by just what the blade would be early.
+  - **The overlap, in the form that was missing:** hips lead 0.075 s, chest 0.04, the striking hand on its own path in his ROOT's frame and not in the
+    chest's, all of them on the clip's moment 0.055 s before the contact (`trunk.js`).
+  - **A knee points where its foot points.** Measured against the foot, not the hip: over 35 degrees off it reads broken, however small he is on
+    screen. It was the most common fault of all (20 % of the time a foot stood).
+  - **A leg that does not reach: bring the hips down, then after the foot.** Never cut the leg short of the floor and never slide the foot to him.
+  - **A kneecap looks forward out of the hip, whatever the foot does.** Solved from the hip to the ankle alone, a thigh lifted near the level turned its knee
+    to the back, and a shin stood straight up out of it. Give the knee a side to be on (his front), and turn the foot to it.
+  - **The foot he leans on stays down.** A step planned by the clock lifted the front foot out of a low lunge, with all of him over it. First the weight goes, then
+    the foot; and a foot left behind in a rush trails on its toes, it does not fold up onto its own shin.
+  - **A leg that struck comes back no faster than a leg does** (about 11 m/s of his own size), folded at the knee first: read off the next key it was on the
+    floor in one frame, 113 times in 168 kicks.
+  - **A blow lands with the arm out.** The pose held in the freeze is the one the player sees, and at nearly every contact the elbow was bent to 105 - 125 degrees, because the
+    clock stopped the blow where it first touched him. Stand the shoulders back by what the arm lacks, let it open to where an arm is out (about 145 - 155 degrees),
+    and count as the blow's own way only its last fast stretch: a whip in the wind-up is not yet the strike.
+  - **An upper arm goes no further back than a shoulder lets it:** about 45 degrees behind the chest at shoulder height, 60 hanging. Past that he turns his chest, or the arm hangs.
+  - **A free hand lies on a thigh, not in it.** The rule that keeps it out of his ribs and face holds for his legs too, once he kneels.
+  - **Two clocks in one body show at the landing.** His root came down by the fight's clock and his legs by the drawn one: he stood through the freeze 3 - 6 cm over the floor.
+  - **Wind up on the side the cut comes from.** A tell held on the other side made the blade cross him in two frames. The pose a player has learned as a
+    warning stays; the way into the cut goes round, not through.
+  - **A kick is a standing leg first:** weight over it, knee up (the chamber), then the shin. A leg swung from the hip reads as a gate.
+  - **A leap crouches, pushes and gives;** a spin steps or goes round on the ball of one foot; a held pose lives over the leg that carries it.
+  - **A whole turn is one number,** 0 to a full circle, taken off when it is over. Two moments of a clip compared as plain numbers turned a back flip
+    round half way (`nearestTurn`).
+  - **A fall is one curve in the world.** Root and hips together, from the last moment in the air to the bottom of the crouch. Keyed on their own, the
+    hips rose under a root that still fell (they hung for a picture and dropped), or a way home began in the air. Land on a leg as bent as the pose
+    in the air was low, let the legs give at the pace of the fall, stay down a tenth of a second, then get up slower than he came down.
+  - **In the air nothing pushes a body from one frame to the next.** What a contact needs of it (the shoulders back by what the arm lacks) comes over the
+    frames that are left to it; taken in one, he stopped in mid-air and went on.
+  - **A dash is one step of each foot, however long it is.** What tells it from a blink is its own clock, not how far he goes in a frame.
+  - **A foot comes down when the hips are near enough to stand on it.** Set down before that it drags the body down to it, or goes up again after him.
+  - **A knee stays on one side of its leg through a kick.** One key with the knee turned the other way at the hit made it flip to and fro every frame.
+  - **Between two blows the hips go one way.** The key that sets a kicking foot down and the first key of the next blow lay 0.03 s apart, one leaning out, one
+    back: look at the hips in the world over the join, not at either blow alone.
+  - **A leg that swings fast needs keys close together** (every 10 degrees or so): halfway between two far ones a straight leg goes over, not round, and its
+    knee gives for a frame.
+  - **A heel or fist that rings the floor is on the floor at that moment,** also when it comes out of a leap; a kick's knee is out when it lands.
+  - **A layer that lets go of something lets go at a pace of its own** (a knee off the floor, a hand off the hilt): handed over in one frame, it is a jump.
+  - **Ease off the gap, not the way.** Blended from its spot to a leg that is already swinging, a foot has both ways to go: it went 1.2 m in a frame where the
+    kick itself has half of that. Take how far it is off as it lets go, let that die out (turning with his hips), and add it to where the leg is.
+  - **A leg that has struck folds all the way down.** Held out for three frames and folded by the landing, it was gone in two.
+  - **A whirl that carries him on is two steps.** He turns on the foot in front, the free one is down beyond it once most of the turn is done, where the next
+    blow has it, and then the other steps through (`footwork.js` `spin.walks`). Swung round until the blow, it hung beside him while the foot he stood
+    on was drawn along after him, 5 m in one string. And two whirls in a row are two turns: read as one, the foot went round twice.
+  - **The free leg of a whirl is drawn in as it comes round,** and trails a little behind the hips until it is in (`footwork.js` `spin.trails`). Kept level with
+    them at the length of a lunge, it went 60 cm in a frame. A sweep needs a key every 15 degrees or so: between four of them the foot cut the corners.
+  - **Time lost in a freeze is made up slowly.** Run at nearly twice the pace after every hit, the follow-through, where a blow's weight is, was over in half
+    its time: 1.45 at the most now, and a strike that is in time is not hurried past 1.4 (`drawnClock.js` `home`, `quick`).
+  - **The owner's model clips are not replaced, they are put on the floor:** their feet under the root's real travel, their soles on the stones.
+  - **Read the sole that is drawn,** its lowest corner, not the ankle: soles stood up to 24 cm in the floor with every ankle in its place. And when a number
+    says what the picture does not, look first at which point it reads.
+  - **Cloth answers his acceleration, not his speed:** turned by speed it stands out level for a whole run (`drawnCloth.js`).
+  - **Judge a mend by the whole roster in its own order,** all phases, all moves: one move measured alone is not the one that follows another, and
+    a mend in a shared file is eleven mends.
+  - **And from more than one start.** Where his feet were when the move began decides whether a leg reaches: the same kick had its standing boot flat on
+    the street in one staging and 5 cm over it in the next (the hips go over to the foot, `halcyon/clipGround.js`).
 - *Halcyon: the approach ("bad, stiff") and the Backhand ("stiff, hard to read, broken anatomy")* (the owner, 2026-11-30; traced
   2026-12-22, ADR-hal-touch, ADR-hal-backhand; the owner's picks the same day, `?halTouch=b`, `?halBackhand=b`):
   - **A pose read off a velocity jumps when the velocity steps.** His root went from 22 to 7 m/s, turned by 66 degrees, in one

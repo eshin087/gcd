@@ -2,6 +2,7 @@
 // batches share the cut, but Three bones or new drawables would change
 // the scene graph and consume the simulation's random stream.
 import { Matrix4, Vector3 } from 'three';
+import { put, take } from '../points.js';
 import { ease } from './phrases.js';
 import { tips } from './relax.js';
 
@@ -24,6 +25,13 @@ const a = v(),
   next = v();
 const local = new Matrix4(),
   rotation = new Matrix4();
+
+// A fist shut on nothing (`fist`) bends at the main knuckles too. The cut has
+// no joint there, it was made round a hilt: one hinge for the four fingers,
+// 3 cm behind their first joints. In the cut's own plane the hand points
+// along -(cos, sin); `from`..`to` is the stretch of the back that bends,
+// `at` the hinge [ahead, to the palm], `palm` where the palm begins (m).
+const FIST = { cos: 0.808, sin: 0.589, from: -0.0206, to: 0.0074, at: [-0.0066, -0.0267], palm: -0.0027, turn: 1.5, bend: [0.3, 0.1] };
 
 // The centre of a section is the length-weighted mean of its contour.
 // Precompute its barycentric coordinates once, so UV splits, long facets
@@ -104,7 +112,43 @@ export function digitLayout(mesh) {
     layout[n].rings = stations[n].map((t) => ring(points, ids, group, n, param, t));
     if (layout[n].rings.some((r) => !r)) return null;
   }
+  layout.hinge = hinge(points, group);
   return layout;
+}
+
+// What turns at the knuckles and how far with them, and the hinge as weights on
+// the skin behind it: a mirrored or a turned copy of the cut has it in its place.
+// That skin is what no copy bends: the loose glove is open from y 0.049 on
+// (relax.js), and the wrist moves what lies 5 cm behind the first joints.
+function hinge(points, group) {
+  const F = FIST,
+    skin = [],
+    near = [];
+  const mean = v();
+  for (let i = 0; i < group.length; i++) {
+    const k = 3 * i,
+      ahead = -F.cos * points[k] - F.sin * points[k + 1],
+      palm = F.sin * points[k] - F.cos * points[k + 1];
+    if (!group[i]) continue; // (the thumb)
+    const w = ease((ahead - F.from) / (F.to - F.from)) * (group[i] > 0 ? 1 : ease((F.palm - palm) / 0.012));
+    if (w > 0) skin.push({ k, w });
+    if (group[i] < 0 && points[k + 1] > 0.049 && ahead > -0.031) {
+      near.push(k);
+      mean.add(a.fromArray(points, k));
+    }
+  }
+  mean.divideScalar(near.length);
+  const s = [0, 0, 0, 0, 0, 0]; // (how the near skin is spread: xx, xy, xz, yy, yz, zz)
+  for (const k of near) {
+    a.fromArray(points, k).sub(mean);
+    [a.x * a.x, a.x * a.y, a.x * a.z, a.y * a.y, a.y * a.z, a.z * a.z].forEach((q, j) => (s[j] += q));
+  }
+  local.set(s[0], s[1], s[2], 0, s[1], s[3], s[4], 0, s[2], s[4], s[5], 0, 0, 0, 0, 1).invert();
+  const [ahead, palm] = F.at;
+  b.set(-F.cos * ahead + F.sin * palm, -F.sin * ahead - F.cos * palm, mean.z)
+    .sub(mean)
+    .applyMatrix4(local);
+  return { skin, ring: near.map((k) => ({ offset: k, w: 1 / near.length + a.fromArray(points, k).sub(mean).dot(b) })) };
 }
 
 class Joint {
@@ -117,8 +161,12 @@ class Joint {
     this.ring = ring;
   }
   measure(points) {
-    this.bind.set(0, 0, 0);
-    for (const { offset, w } of this.ring) this.bind.addScaledVector(a.fromArray(points, offset), w);
+    const bind = this.bind.set(0, 0, 0);
+    for (const { offset, w } of this.ring) {
+      bind.x += points[offset] * w;
+      bind.y += points[offset + 1] * w;
+      bind.z += points[offset + 2] * w;
+    }
   }
   solve(angle) {
     // Local translation from the parent, then rotation at this pivot.
@@ -133,6 +181,19 @@ class Joint {
   }
 }
 
+// Between the two joints of a skin entry (`current`, `next`) by its blend,
+// then `a` that way by its mask. The entry goes over whole, so that neither
+// number becomes an object on the way (points.js).
+function settle(s) {
+  const { blend, mask } = s;
+  current.x += (next.x - current.x) * blend;
+  current.y += (next.y - current.y) * blend;
+  current.z += (next.z - current.z) * blend;
+  a.x += (current.x - a.x) * mask;
+  a.y += (current.y - a.y) * mask;
+  a.z += (current.z - a.z) * mask;
+}
+
 // Additive bends in radians in the local rest frame of the three parented
 // links. The contact morph is upstream of this palette. This lets the same
 // rig work over the narrow and flared shapes without flattening the pads.
@@ -140,6 +201,9 @@ export class Digits {
   constructor(layout, hand) {
     this.points = hand.points.slice();
     this.normals = hand.normals.slice();
+    this.fist = 0;
+    this.hinge = new Joint(null, layout.hinge.ring);
+    this.back = layout.hinge.skin;
     this.chains = layout.map(({ name, skin, rings }) => {
       const joints = [];
       for (const ring of rings) joints.push(new Joint(joints.at(-1), ring));
@@ -161,6 +225,14 @@ export class Digits {
     this.set('middle', -0.12 * open - 0.005 * load, -0.13 * open - 0.005 * load, -0.084 * open - 0.003 * load);
     this.set('ring', -0.093 * open - 0.003 * load, -0.1 * open - 0.005 * load, -0.065 * open - 0.004 * load);
     this.set('little', -0.07 * open - 0.003 * load, -0.09 * open - 0.003 * load, -0.052 * open - 0.005 * load);
+    // (`fist`, 0..1: the fingers close a little further, and all four turn at the knuckles: solve)
+    const k = this.fist;
+    if (!k) return;
+    for (const { name, bend } of this.chains) {
+      if (name === 'thumb') continue;
+      bend[0] += FIST.bend[0] * k;
+      bend[1] += FIST.bend[1] * k;
+    }
   }
   solve(points, normals) {
     const chains = this.chains;
@@ -181,22 +253,40 @@ export class Digits {
         this.normals.set(normals);
         active = true;
       }
-      for (const { k, j, blend, mask } of c.skin) {
-        const bone = joints[j],
+      for (const s of c.skin) {
+        const bone = joints[s.j],
           parent = bone.parent;
-        a.fromArray(points, k);
+        take(a, points, s.k);
         current.copy(a);
         if (parent) current.applyMatrix4(parent.skin);
-        current.lerp(next.copy(a).applyMatrix4(bone.skin), blend);
-        a.lerp(current, mask).toArray(this.points, k);
-        a.fromArray(normals, k);
+        next.copy(a).applyMatrix4(bone.skin);
+        settle(s);
+        put(a, this.points, s.k);
+        take(a, normals, s.k);
         current.copy(a);
         if (parent) current.transformDirection(parent.skin);
-        current.lerp(next.copy(a).transformDirection(bone.skin), blend);
-        a.lerp(current, mask).normalize().toArray(this.normals, k);
+        next.copy(a).transformDirection(bone.skin);
+        settle(s);
+        put(a.normalize(), this.normals, s.k);
       }
     }
+    if (this.fist && active) this.turn(points);
     return active;
+  }
+  // The four fingers over the knuckles, as they are bent already.
+  turn(points) {
+    const { hinge } = this;
+    hinge.measure(points);
+    hinge.solve(FIST.turn * this.fist);
+    for (const { k, w } of this.back) {
+      take(a, this.points, k);
+      current.copy(a).applyMatrix4(hinge.skin);
+      put(a.lerp(current, w), this.points, k);
+      take(a, this.normals, k);
+      current.copy(a).transformDirection(hinge.skin);
+      put(a.lerp(current, w).normalize(), this.normals, k);
+    }
+    for (let n = 1; n < this.chains.length; n++) for (const j of this.chains[n].joints) j.position.applyMatrix4(hinge.skin);
   }
 }
 

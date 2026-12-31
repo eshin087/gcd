@@ -14,7 +14,9 @@ import { GroveFan, airPulseOn } from './fan.js';
 import { MOTION_FIX } from '../duelist/heldTells.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { formOn } from './form.js';
-import { wsTripo, wsPrint, tintTripo, buildTripoOffSheath, installTripo } from './tripo.js';
+import { wsTripo, wsPrint, tintTripo, buildTripoOffSheath, installTripo, overTripo } from './tripo.js';
+import { anatomy } from '../duelist/anatomy.js';
+import { DrawnSheath } from './drawnSheath.js';
 
 // Lu Wusheng, the Sheathed (ADR-144, ADR-145; COMBAT.md → "The Sheathed"): a wandering swordsman whose
 // blade stays in the scabbard until one blink-fast draw cut the hero must parry or roll (ADR-316: his
@@ -204,16 +206,9 @@ export class Sheathed extends Duelist {
   /** Show the sheath as `s` ('carry' | 'settled' | 'drawn'); 'dragon:sheath' { state } on a change
    *  ('settle' as the hand takes the hilt, 'draw', 'click' as the blade goes home, 'carry'). */
   _setSheath(s, quiet = false) {
-    const P = this.sheathParts;
-    if (!P || s === this.sheath) return;
-    const was = this.sheath;
-    this.sheath = s;
-    const carry = s === 'carry', drawn = s === 'drawn';
-    for (const m of P.carry) m.visible = carry;
-    for (const m of P.drawn) m.visible = drawn;
-    for (const m of P.blade) m.visible = drawn;
-    P.off.visible = !carry;
-    for (const m of P.offHilt) m.visible = s === 'settled';
+    if (!this.sheathParts || s === this.sheath) return;
+    const was = this.sheath, drawn = s === 'drawn';
+    this.sheath = this._looks = s;
     const span = drawn ? BLADE_SPAN.drawn : BLADE_SPAN.carry;
     BLADE.guard = span.guard;
     BLADE.tip = span.tip;
@@ -232,6 +227,23 @@ export class Sheathed extends Duelist {
       this._onClick();
     }
     this.emit('dragon:sheath', { state });
+  }
+
+  /** Which of its pieces are seen, as a state above: the body he is drawn with has its own (drawnSheath.js; drawnBody.js
+   *  swaps the two as it goes on and off). */
+  get _looks() {
+    return this._look;
+  }
+
+  set _looks(s) {
+    if (s === this._look) return;
+    this._look = s;
+    const P = this.sheathParts, carry = s === 'carry', drawn = s === 'drawn';
+    for (const m of P.carry) m.visible = carry;
+    for (const m of P.drawn) m.visible = drawn;
+    for (const m of P.blade) m.visible = drawn;
+    P.off.visible = !carry;
+    for (const m of P.offHilt) m.visible = s === 'settled';
   }
 
   /** What the sheath should show this frame (the beat and the recovery drive it). */
@@ -347,6 +359,31 @@ export class Sheathed extends Duelist {
     super._gameplayPoints();
   }
 
+  /** The body he is drawn with (duelist/drawnBody.js): its own scabbard, its own clips, its own hands on the sword. */
+  _poseParts(dt) {
+    const H = this._inHand;
+    if (H) H.on = this.anim === H.D.B && anatomy().poses;
+    if (H?.on) H.dt = dt;
+    else {
+      if (H) this._looks = this.sheath;
+      this._poseOff(dt);
+    }
+  }
+
+  _poseUndo() {
+    const H = this._inHand;
+    if (H && this.anim === H.D.B && anatomy().poses) H.before();
+  }
+
+  _drawnKit(D) {
+    overTripo(D, this);
+    this._inHand = new DrawnSheath(this, D);
+    D.undo.push(() => {
+      this._inHand = null;
+    });
+    return { _offDir: this._offDir.clone(), _looks: this.sheath };
+  }
+
   _animate(dt) {
     this._dt = dt;
     super._animate(dt);
@@ -354,6 +391,8 @@ export class Sheathed extends Duelist {
 
   /** Drawn points: the engine's blade (the live span) and the scabbard's mouth (the draw's cue sits there). */
   _drawnPoints() {
+    const H = this._inHand;
+    if (H?.on && this.anim === H.D.B) H.pose(H.dt);
     super._drawnPoints();
     const off = this.sheathParts?.off;
     if (!off) return;
@@ -362,6 +401,13 @@ export class Sheathed extends Duelist {
     // (the hilt points out of the mouth, back along the scabbard's -Z)
     this._hiltDir.set(0, 0, -1).transformDirection(off.matrixWorld);
     if (!Number.isFinite(this._mouth.x + this._mouth.y + this._mouth.z)) this._mouth.set(this.position.x, 1.0, this.position.z);
+  }
+
+  /** Where the hero's steel meets his blade: a draw, on the body he is drawn with, on its way out before him (drawnSheath.js `meet`). */
+  parryContact(chest, last, blade) {
+    const B = super.parryContact(chest, last, blade), H = this._inHand;
+    if (B && H && anatomy().poses) H.meet(chest, B);
+    return B;
   }
 
   /** Where a beat's glint pops: a draw's flare through the scabbard's mouth (`part: 'hilt'`). */

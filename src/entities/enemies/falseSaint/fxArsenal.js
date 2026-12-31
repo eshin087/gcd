@@ -77,6 +77,7 @@ class FsFlight {
     this.vx = this.vy = this.vz = 0;
     this.dx = this.dy = this.dz = 0; // (a bolt's direction, for fx.bolt)
     this.x0 = this.y0 = this.z0 = 0;
+    this.sx = this.sy = this.sz = 0; // (from x0 y0 z0 to where it is seen to start, fly's `from`)
     this.tx = this.ty = this.tz = 0;
     this.t = 0;
     this.T = 1;
@@ -429,7 +430,7 @@ export function cannonCharge(F, S, part, k) {
   k = clamp01(k);
   // (the shotgun's bores while it is out: look.js drawPoint, ADR-320)
   const pn = part === 'core' ? 'core' : part === 'palmL' ? 'palmL' : 'palmR';
-  const P = d.drawPoint ? d.drawPoint(pn, F._partV) : d.partPoint(pn, F._partV);
+  const P0 = d.drawPoint ? d.drawPoint(pn, F._partV) : d.partPoint(pn, F._partV), P = P0 && (d.seenAt?.(pn, P0) ?? P0);
   if (!P || !Number.isFinite(P.x + P.y + P.z)) return;
   const x = P.x, y = P.y, z = P.z, big = part === 'core' ? 1.6 : 1;
   const dt = Math.max(0, fin(F.game.fxDt, F.game.dt ?? 0.016)), t = now(F);
@@ -1089,6 +1090,8 @@ export function ringShock(F, S, x, z, r, k = 1) {
  *   onLand(rec): called once as it lands (the caller deals the damage and breaks the world there)
  *   burst     default true: the landing is drawn here (missile: blast, shell: shellBurst, bolt: boltHit)
  *   power     the landing's drawn size (1) · back: a bolt sent home by a perfect parry · data: anything
+ *   from      { x, y, z } where it is SEEN to leave him, when that is not where the fight has it start (his drawn body's muzzle,
+ *             saint.js seenAt): it is drawn on its way from there, the two ways one by the time it lands
  */
 export function fly(F, S, o = {}) {
   const f = S.flights.find((x) => !x.alive);
@@ -1142,10 +1145,44 @@ export function fly(F, S, o = {}) {
       console.error('[saint] fx flight expect', err);
     }
   }
+  f.sx = fin(o.from?.x, f.x0) - f.x0;
+  f.sy = fin(o.from?.y, f.y0) - f.y0;
+  f.sz = fin(o.from?.z, f.z0) - f.z0;
   f.alive = true;
   place(F, f, 0);
+  const off = seenFrom(f, 0);
   if (f.kind !== 'missile') F.game.fx?.astra?.pass(f.attack)?.saintFlight?.(f, false);
+  if (off) goBack(f);
   return f;
+}
+
+/** Its record put where it is drawn at `u` of its way (fly's `from`; false: that is where the fight has it) ... */
+const _at = { x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0 };
+function seenFrom(f, u) {
+  if (!(f.sx || f.sy || f.sz)) return false;
+  _at.x = f.x;
+  _at.y = f.y;
+  _at.z = f.z;
+  _at.x0 = f.x0;
+  _at.y0 = f.y0;
+  _at.z0 = f.z0;
+  const v = f.hold > 0 ? clamp01((u - f.hold) / Math.max(1e-3, 1 - f.hold)) : u, k = (1 - v) * (1 - v); // (a missile that waits: of its way in the air)
+  f.x += f.sx * k;
+  f.y += f.sy * k;
+  f.z += f.sz * k;
+  f.x0 += f.sx;
+  f.y0 += f.sy;
+  f.z0 += f.sz;
+  return true;
+}
+/** ... and back. */
+function goBack(f) {
+  f.x = _at.x;
+  f.y = _at.y;
+  f.z = _at.z;
+  f.x0 = _at.x0;
+  f.y0 = _at.y0;
+  f.z0 = _at.z0;
 }
 
 /** Its position at its age (and the velocity it flies with, for the trail). */
@@ -1254,6 +1291,7 @@ export function update(F, S, dt, d) {
       continue;
     }
     // the drawing
+    const off = seenFrom(f, u);
     if (f.kind === 'missile') {
       if (u >= f.hold) {
         // (out of the launcher: a spit of flame and smoke at the mouth, once)
@@ -1269,6 +1307,7 @@ export function update(F, S, dt, d) {
       if (f.mark && f.T - f.t <= f.markLead) F.shellMark(f.tx, f.tz, f.r, u);
       if(f.attack!=='crucible'||!F.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-crucible'))shellFly(F, S, f, u);else if(u>.55&&fresh(F,S,'shellFall',f.tx,f.tz,1.2))F._say('fsWhistle',f.tx,f.tz,Math.max(.2,(1-u)*1.5));
     } else if(!((f.attack==='crucible'||f.attack==='verdict')&&F.game.fx?.astra?.pass('@boss')?.ink?.uses('foundry-'+f.attack)))F.bolt(f);
+    if (off) goBack(f);
   }
   S.live = live;
 }

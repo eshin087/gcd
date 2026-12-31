@@ -2,6 +2,7 @@
 // Fit the hand in its own coordinates so that a camera change or a mirrored
 // actor cannot change the result. Keep the original grip centres and slide.
 import { Matrix4, Quaternion, Vector3 } from 'three';
+import { put, take } from '../points.js';
 import { ease } from './phrases.js';
 
 const v = () => new Vector3();
@@ -180,16 +181,18 @@ export class Palm {
         w = this.weights[i];
       if (!w) continue;
       flat.copy(identity).slerp(this.flex, w);
-      localPoint.fromArray(points, k).applyQuaternion(flat).addScaledVector(this.shift, w);
-      const radius = Math.hypot(localPoint.x, localPoint.y);
+      take(localPoint, points, k).applyQuaternion(flat).addScaledVector(this.shift, w);
+      // (Math.hypot makes an object at every call: only near the bound.)
+      const near = localPoint.x * localPoint.x + localPoint.y * localPoint.y < 0.0019;
+      const radius = near ? Math.hypot(localPoint.x, localPoint.y) : 1;
       if (radius < 0.043) {
         const floor = Math.min(0.043, Math.hypot(points[k], points[k + 1]));
         const t = Math.max(1, floor / Math.max(0.0001, radius));
         localPoint.x *= t;
         localPoint.y *= t;
       }
-      localPoint.toArray(this.points, k);
-      norm.fromArray(normals, k).applyQuaternion(flat).toArray(this.normals, k);
+      put(localPoint, this.points, k);
+      put(take(norm, normals, k).applyQuaternion(flat), this.normals, k);
     }
   }
 }

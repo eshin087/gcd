@@ -563,6 +563,13 @@ for (key, mat), faces in sorted(groups.items()):
         'i': b64(struct.pack(f'<{len(I)}H', *I)), 'tris': len(I) // 3,
     }
 
+# ------------------------------------------------------------------ --mend: his hands and what hangs on the wrong joint
+# (tripo_fox_mend.py writes tripoMend.js from here and the run ends: tripoParts.js stays as it is)
+if '--mend' in argv:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tripo_fox_mend.py'), encoding='utf-8') as fh:
+        exec(compile(fh.read(), 'tripo_fox_mend.py', 'exec'))
+    raise SystemExit(0)
+
 # ------------------------------------------------------------------ 6. the clips on the rig
 CLIP_J = ['pelvis', 'spine', 'chest', 'head', 'upperR', 'foreR', 'upperL', 'foreL', 'thighR', 'shinR', 'footR',
           'thighL', 'shinL', 'footL']

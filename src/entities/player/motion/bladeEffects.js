@@ -113,7 +113,7 @@ class Flame {
     stats.beforeCoreCells = old.coreCells;
     stats.beforeCoreMarks = old.coreMarks;
     const stow = clamp(p.anim.stow || 0);
-    if (stow < 0.97) f._flame(draw.elements, tier, 1 - stow);
+    if (stow < 0.97) f._flame(draw.elements, tier, 1 - stow, !!p.anim.tripoClip?.sw?.carry);
     stats.marks = out.n;
     stats.maxCells = extent(out, out.n, f.game, draw, m.front < 0 ? stats : null, alpha + 1e-6);
 
@@ -335,10 +335,15 @@ class Path {
     const src = segments(s, s.lines > h.oldLines ? s.last : null);
     const dst = segments(h, h.first);
     for (let i = 0; i < Math.min(src.length, dst.length); i++) {
-      const from = v().fromArray(src[i]),
-        to = v().fromArray(dst[i]);
-      const axis = v().fromArray(src[i], 3).sub(from),
-        next = v().fromArray(dst[i], 3).sub(to);
+      // Read these plain rows by hand. Vector3.fromArray also reads matrix
+      // columns, and once V8 has seen it take a plain array it re-types the
+      // matrices too: every matrix product in the game then makes garbage.
+      const row = src[i],
+        moved = dst[i];
+      const from = new Vector3(row[0], row[1], row[2]),
+        to = new Vector3(moved[0], moved[1], moved[2]);
+      const axis = new Vector3(row[3], row[4], row[5]).sub(from),
+        next = new Vector3(moved[3], moved[4], moved[5]).sub(to);
       if (!(axis.lengthSq() > 1e-6 && next.lengthSq() > 1e-6)) continue;
       if (arc) paintedArc(h, to, next);
       if (s.kind === 2) hoodRoom(h, to, next);
@@ -732,9 +737,11 @@ export class BladeEffects {
   flame = new Flame();
   strokes = new Strokes();
   stats = {};
-  reset() {
-    this.flame.offsets.clear();
-    this.flame.time = NaN;
+  reset(keepFlame = false) {
+    if (!keepFlame) {
+      this.flame.offsets.clear();
+      this.flame.time = NaN;
+    }
     this.strokes.path.history = null;
     this.strokes.path.lines.length = 0;
     this.strokes.attached.clear();
@@ -765,7 +772,7 @@ export class BladeEffects {
       }
     }
   }
-  show(game, p) {
+  show(game, p, flameOnly = false) {
     const s = this.stats;
     s.marks = s.sparks = s.beforeMarks = s.beforeCells = s.maxCells = 0;
     s.glints = s.strokes = s.coreCells = s.coreMarks = s.tongues = 0;
@@ -776,8 +783,9 @@ export class BladeEffects {
     a.set(0, 0, DIM.drawnTip).applyMatrix4(this.source);
     b.set(0, 0, DIM.drawnTip).applyMatrix4(blade(p));
     s.tipShift = a.distanceTo(b);
-    this.flame.show(game, p, this.source, s);
-    this.strokes.show(p, this.source, s, game.heroAction);
+    const emitter = flameOnly && p.mystic?.emitter ? p.mystic.emitter : this.source;
+    this.flame.show(game, p, emitter, s);
+    if (!flameOnly) this.strokes.show(p, this.source, s, game.heroAction);
     return s;
   }
   restore() {

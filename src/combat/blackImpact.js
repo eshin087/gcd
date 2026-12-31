@@ -129,6 +129,7 @@ export class BlackImpact {
   _point(d) {
     const p = this.p, w = !d.kit && d.rig?.pt?.mouth;
     if (w && Number.isFinite(w.x + w.z)) p.copy(w);
+    else if (typeof d.fightPoint === 'function') d.fightPoint(this.beat?.def?.part, p);
     else if (typeof d.tellPoint === 'function') d.tellPoint(this.beat?.def?.part, p);
     else p.copy(d.position);
     const fx = Math.sin(fin(d.yaw)), fz = Math.cos(fin(d.yaw));

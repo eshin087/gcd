@@ -94,6 +94,7 @@ body:not(.clean) #stage.interface.split .half strong{letter-spacing:0}
 /* Keep playback within reach even with five questions and hand cameras.
    Preserve the full instructions in the scrollable list and review dialog. */
 .tourBar{border-top:1px solid var(--rule);border-bottom:0}
+@media(min-width:831px){#brief #reviewPrompts{max-height:clamp(200px,34dvh,400px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}}
 @media(max-width:830px){
   #brief #reviewPrompts{max-height:clamp(116px,18dvh,176px);overflow:auto;overscroll-behavior:contain}
   .watchBar #quickCam{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
@@ -103,6 +104,17 @@ body:not(.clean) #stage.interface.split .half strong{letter-spacing:0}
   .monitor .transport{padding:6px 10px}
   .heading{margin-block:7px}
 }
+
+/* A change can take several lines: what was wrong, why, what to look at. With several
+   changes in one take the text scrolls, so the questions and the film stay beside it. */
+.changeSummary p{white-space:pre-line;max-height:clamp(180px,26dvh,300px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:6px}
+@media(max-width:830px){.changeSummary p{max-height:clamp(132px,24dvh,200px)}}
+/* The scene itself, in the running game. The same row as in the master. */
+#playLinks{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;align-items:center}
+#playLinks a{color:var(--mint);font-size:12px;border:1px solid #2e5660;padding:5px 9px;border-radius:5px;text-decoration:none}
+#playLinks .tiny{font-size:11px}
+#playLinks[hidden],#playLinks a[hidden],body.clean #playLinks{display:none!important}
+@media(max-width:650px){#playLinks{margin-bottom:8px}#playLinks a{padding:8px 12px}}
 
 /* The same field of view on both sides of a draggable wipe. */
 #wipeStage{position:absolute;inset:0;--cut:50%;isolation:isolate;user-select:none}

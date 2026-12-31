@@ -13,6 +13,7 @@ import * as GEAR from './gear.js';
 import * as LOOK from './look.js';
 import { AscFx } from './fx.js';
 import { formPoses } from './poses.js';
+import { drawnPoses } from './drawnKeys.js';
 import { lookOf } from '../duelist/lookSwitch.js';
 import { MOVES, MOVE_NAMES, CLIP, CLIPS_BY_FORM, TRANSITIONS, COUNTERS, COUNTER_LISTS, STREAKS, realise } from './moves.js';
 import { TUNING } from './tuning.js';
@@ -59,28 +60,30 @@ import { ascModelOn, TRIPO_LOADOUT, AscTripo } from './tripo.js';
 // =======================================================================
 
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
-const POSES = Object.freeze({
+const posesOf = (sets) => Object.freeze({
   loco: (p, A) => {
-    formPoses(A.player?.form ?? 1).duelLoco(p, A);
+    sets(A.player?.form ?? 1).duelLoco(p, A);
     // the dash (AscBrain): low and pitched into it, the arms swept back, the head down on the hero
-    const k = A.player?.dashK ?? 0;
+    const k = A.dashSeen ?? A.player?.dashK ?? 0; // (the body he is drawn with goes down into it: tripo.js GOES)
     if (k > 0.01) {
       p[P.pitch] += 0.42 * k;
       p[P.bodyY] -= 0.2 * k;
       p[P.spX] += 0.12 * k;
       p[P.hdX] -= 0.3 * k;
-      to3(p, P.rH, -0.14, -0.3, -0.34, k);
-      to3(p, P.lH, 0.14, -0.3, -0.34, k);
-      to3(p, P.rP, -0.6, 0.2, -0.8, k);
-      to3(p, P.lP, 0.6, 0.2, -0.8, k);
+      const a = A.dashArms ?? k;
+      to3(p, P.rH, -0.14, -0.3, -0.34, a);
+      to3(p, P.lH, 0.14, -0.3, -0.34, a);
+      to3(p, P.rP, -0.6, 0.2, -0.8, a);
+      to3(p, P.lP, 0.6, 0.2, -0.8, a);
     }
   },
   duel: (p, A) => {
-    formPoses(A.player?.form ?? 1).duelClip(p, A);
+    sets(A.player?.form ?? 1).duelClip(p, A);
     // (his feet stay planted while a move carries him: the planner's offsets, duelist/feetPlan.js)
     feetPose(p, A);
   },
 });
+const POSES = posesOf(formPoses);
 /** The beat a move is in at its time t (its windup or its active frames), or null. */
 const beatNow = (a) => (a ? a.beats.find((b) => a.t < b.end + 1e-6) ?? null : null);
 
@@ -100,6 +103,7 @@ export const ASC_KIT = Object.freeze({
   // (`?ascModel=tripo`: the Tripo model, skinned onto the rig: tripo.js, ADR-tripo-tian-lei)
   loadout: ascModelOn() ? TRIPO_LOADOUT : GEAR.ASC_LOADOUT ?? {},
   poses: POSES,
+  drawnPoses: posesOf(drawnPoses),
   // (the engine's blade before his own limbs take over: the fist on the weapon joint, gear.js FIST)
   blade: Object.freeze({ guard: GEAR.FIST?.guard ?? -0.05, tip: GEAR.FIST?.tip ?? 0.1 }),
   scale: TUNING.scale,
@@ -112,6 +116,7 @@ export const ASC_KIT = Object.freeze({
 });
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _lp = new THREE.Vector3();
+const SIDES = ['R', 'L'];
 
 /** His mind: the duelist's, with each form's reaction clips, the dash and the closing blink. */
 class AscBrain extends DuelBrain {
@@ -213,7 +218,8 @@ export class Ascendant extends Duelist {
     this._ptsOk = false;
     this._hug = 0; // s the hero has stayed on him (Aura Burst is favoured past TUNING... 4 s)
     this._q = new THREE.Vector3();
-    this._hand = new THREE.Vector3(); // the right palm as drawn (a disc homes to it: fx.js)
+    this._hand = new THREE.Vector3(); // the right palm as drawn
+    this._homeHand = new THREE.Vector3(); // ... and as the fight has it (a disc homes to it: fx.js)
     // the form his body SHOWS (hair, light, aura): a transformation enters the new form at its start
     // (brain.startAct → enterPhase), but he only shows it as the nova goes out (onImpact)
     this.dressPhase = 1;
@@ -464,6 +470,33 @@ export class Ascendant extends Duelist {
     this._limbSeg('fistR', _a, this._hand);
     this._tipOk = ok;
     this._ptsOk = ok;
+    if (this.drawn?.on) this._litHands();
+    else this._homeHand.copy(this._hand);
+  }
+
+  /** The hands of the body he is drawn with, across and ahead of his root (his moves draw their light before he is posed). */
+  _litHands() {
+    const H = (this._lit ??= { R: new THREE.Vector3(), L: new THREE.Vector3() }), p = this.position, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    for (const side of SIDES) {
+      this._limbSeg(side === 'R' ? 'fistR' : 'fistL', _a, _b);
+      const x = _b.x - p.x, z = _b.z - p.z;
+      H[side].set(x * c - z * s, _b.y, x * s + z * c);
+    }
+  }
+
+  /** Where light gathers in a hand (`fistR`, `fistL`, `palms`): in the hand that is SEEN. A shot leaves from tellPoint, the fight's. */
+  lightPoint(part, out) {
+    const H = this.drawn && this._lit;
+    if (!H) return this.tellPoint(part, out);
+    const { R, L } = H, p = this.position, c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    const k = part === 'fistL' ? 0 : part === 'palms' ? 0.5 : 1, x = L.x + (R.x - L.x) * k, z = L.z + (R.z - L.z) * k;
+    return out.set(p.x + x * c + z * s, L.y + (R.y - L.y) * k, p.z - x * s + z * c);
+  }
+
+  /** The body he is drawn with (duelist/drawnBody.js) wears the model's clips too. */
+  _drawnKit(D) {
+    this.tripo?.over(D.view);
+    return null;
   }
 
   /** Posed at clip time t now (parryContact steps the pose back along the strike): the striking limb. */
@@ -672,7 +705,7 @@ export class Ascendant extends Duelist {
     if (K && !b._blinked && u >= (K.sign ? fin(K.signAt, 0.5) : 0.1) && s) {
       b._blinked = true;
       if (K.sign) {
-        const h = this.tellPoint('fistR', this._q);
+        const h = this.lightPoint('fistR', this._q);
         this.fx.signSnap?.(h.x, h.y, h.z, this.phase);
       }
       const pl = this.game.player;

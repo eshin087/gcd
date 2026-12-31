@@ -1123,8 +1123,8 @@ export class HaulerBoss {
       h.alt += def.climb * dt;
       // its exhaust: a column of fire and smoke under it
       for (let i = 0; F && i < 4; i++) {
-        F.spawn({ x: h.x + (this._rnd() - 0.5) * 0.5, y: Math.max(0.2, h.alt), z: h.z + (this._rnd() - 0.5) * 0.5, vx: 0, vy: -6, vz: 0, life: 0.25, size: 0.5, sizeEnd: 1.0, heat: 1, heatEnd: 0.2, kind: 'fire', drag: 3 });
-        if (i % 2 === 0) F.spawn({ x: h.x, y: Math.max(0.5, h.alt - 0.5), z: h.z, vx: (this._rnd() - 0.5), vy: 0.3, vz: (this._rnd() - 0.5), life: 1.4, size: 0.6, sizeEnd: 1.8, heat: 0.35, heatEnd: 0, kind: 'smoke', drag: 1.2 });
+        F.spawn({ x: h.x + (this._rnd() - 0.5) * 0.5, y: Math.max(0.2, h.alt + h.tail), z: h.z + (this._rnd() - 0.5) * 0.5, vx: 0, vy: -6, vz: 0, life: 0.25, size: 0.5, sizeEnd: 1.0, heat: 1, heatEnd: 0.2, kind: 'fire', drag: 3 });
+        if (i % 2 === 0) F.spawn({ x: h.x, y: Math.max(0.5, h.alt + h.tail - 0.5), z: h.z, vx: (this._rnd() - 0.5), vy: 0.3, vz: (this._rnd() - 0.5), life: 1.4, size: 0.6, sizeEnd: 1.8, heat: 0.35, heatEnd: 0, kind: 'smoke', drag: 1.2 });
       }
       if (h.alt >= def.top * 0.4) this.under = true; // (out of the hero's reach: no hurt spheres up there)
       if (h.alt >= def.top) this._stage(m, 'hang');
@@ -1149,7 +1149,7 @@ export class HaulerBoss {
       m.y -= def.fall * dt;
       // (turned over, its body hangs below its root: the root rides its length above the tip)
       h.alt = Math.max(0, m.y) + def.len;
-      for (let i = 0; F && i < 3; i++) F.spawn({ x: h.x, y: h.alt + 0.3, z: h.z, vx: 0, vy: 4, vz: 0, life: 0.3, size: 0.45, sizeEnd: 0.9, heat: 1, heatEnd: 0.2, kind: 'fire', drag: 3 });
+      for (let i = 0; F && i < 3; i++) F.spawn({ x: h.x, y: h.alt + h.tail + 0.3, z: h.z, vx: 0, vy: 4, vz: 0, life: 0.3, size: 0.45, sizeEnd: 0.9, heat: 1, heatEnd: 0.2, kind: 'fire', drag: 3 });
       if (!m.flashed[0] && m.y / def.fall <= FLASH) {
         m.flashed[0] = true;
         this._flash(m.name, { tell: TELL.RED, part: 'point' }, { x: m.spot.x, y: 0.4, z: m.spot.z });

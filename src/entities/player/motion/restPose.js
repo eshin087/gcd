@@ -5,6 +5,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 
 import { carrySole, fitKnee } from './footing.js';
 import { seatWrist, clearProp } from './handClearance.js';
+import { refined } from '../refine.js';
 const v = (...x) => new Vector3(...x),
   q = () => new Quaternion(),
   m = () => new Matrix4();
@@ -56,6 +57,9 @@ function wrist(h, left, orientation, toward, amount) {
     for (const k of ['nB', 'uB', 'vB']) palm.lining[k].copy(fill[k]).applyQuaternion(palm.flex);
   }
 }
+
+/** The glove on the hilt bent to where the cuff is (`toward`: from the palm to it), for a way drawn over the pose (way.js). */
+export const seatPalm = (h, hand, toward) => wrist(h, false, hand, toward, 1);
 
 // The glove's raw orientation and the forearm are on separate branches.
 // Bring both along the same short arc. The scanned cuff, not the grip
@@ -567,12 +571,22 @@ export function fitRest(h, p, dt) {
     !h.graph.wrist
   )
     return;
+  const { lockRun } = p.anim;
+  // (`?lockRun=b`: the sword is where the run with no foe has it, so it is kept off him as there, in his chest's own turn)
+  h.across = (!lockRun?.T.carry && lockRun?.share(p.anim)) || 0;
+  h.turned = lockRun?.turn(p.anim) || 0;
   armed(h, null, dt, 1);
+  h.across = h.turned = 0;
   h.grip.left.authored = 1;
 }
-export function blendDeparture(h, p, dt, c, prior) {
+// `owned`: a way draws the sword arm (way.js, `?cleanJoin=a`). It has its own pace, and a second limit on that would
+// leave the arm short of where the way ends.
+export function blendDeparture(h, p, dt, c, prior, owned = false) {
   if (p.anim.stow > 0.05 || !h.right.glove || !h.graph.wrist || h.pair.hand?.node.visible) return;
   const relax = (!c || c.stage === 'run') && ['idle', 'run', 'sprint'].includes(p.state);
+  // (m/s, the sword hand's cuff. A run swings it at under 4: what is faster is `clearProp` changing its mind about
+  // which side of the leg the hand goes, 10 to 25 cm in one frame. `?cleanJoin=a` gives that a few.)
+  const pace = refined('cleanJoin') === '0' ? 12 : 5;
   const next = {};
   for (const [key, a] of [
     ['right', h.right],
@@ -589,7 +603,7 @@ export function blendDeparture(h, p, dt, c, prior) {
     const pin = left ? null : rightEdge.clone().applyMatrix4(a.lower.solved);
     const dir = left ? null : at(mount.solved.clone().multiply(loc)).sub(pin).normalize();
     const twist = left ? null : rot(loc);
-    if (relax && last) {
+    if (relax && last && !(owned && !left)) {
       const start = at(a.upper.solved);
       // After a sprint stop the stock gait clock can rephase twice
       // as forward movement restarts. Keep both arms in the last
@@ -606,7 +620,7 @@ export function blendDeparture(h, p, dt, c, prior) {
             hand.angleTo(last.hand) / 25,
             left ? 0 : twist.angleTo(last.twist) / 23,
             left ? 0 : dir.angleTo(last.dir) / 28,
-            left ? 0 : pin.distanceTo(last.pin) / 12,
+            left ? 0 : pin.distanceTo(last.pin) / pace,
             0.00001
           )
       );

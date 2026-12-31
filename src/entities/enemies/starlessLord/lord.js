@@ -10,6 +10,8 @@ import { freeWristMode } from '../duelist/freeWrist.js';
 import { LORD_LOADOUT, SABER, buildOffSaber } from './gear.js';
 import { formPoses, glidePose } from './poses.js';
 import { MOVES, MOVE_NAMES, CLIP, CLIPS_BY_FORM, clipsOf, TRANSITIONS, COUNTERS, STREAKS, realise, formOn } from './moves.js';
+import { DRAWN_POSES } from './drawnKeys.js';
+import { drawnHands, poleAcross } from './drawnHands.js';
 import { TUNING } from './tuning.js';
 import { LordFx } from './fx.js';
 import { LordTerrain } from './terrain.js';
@@ -99,6 +101,7 @@ export const LORD_KIT = Object.freeze({
   maxPhase: TUNING.forms,
   loadout: LORD_LOADOUT,
   poses: POSES,
+  drawnPoses: DRAWN_POSES, // (the body he is drawn with, `?anatomy=`: drawnKeys.js)
   blade: Object.freeze({ guard: SABER.guard, tip: SABER.tip }),
   scale: TUNING.scale,
   dress: dressLord,
@@ -267,6 +270,7 @@ export class StarlessLord extends Duelist {
     if (this.blades) {
       this._showForm();
       this._animate(0);
+      this.drawn?.live();
     }
   }
 
@@ -503,6 +507,16 @@ export class StarlessLord extends Duelist {
     super._gameplayPoints();
   }
 
+  /** The body he is drawn with (duelist/drawnBody.js) has its own off-hand blade. */
+  _poseParts(dt) {
+    this._poseOff(dt);
+  }
+
+  _drawnKit(drawn) {
+    poleAcross(this, drawn);
+    return { _offDir: this._offDir.clone() };
+  }
+
   _animate(dt) {
     this.pilot.form = this.phase;
     this._dt = dt;
@@ -522,7 +536,8 @@ export class StarlessLord extends Duelist {
       }
       const p = this.game.player?.position;
       if (this.phase === 3 && p) {
-        // (the staff: the main blade or the one out of the pommel, whichever end is nearer him)
+        // (the staff: the main blade or the one out of the pommel, whichever end is nearer him; the drawn body's clock,
+        //  duelist/drawnClock.js, asks for one of them all through a strike: `_sgEnd` 1 the main one, -1 the other)
         a.set(0, 0, S.guard).applyMatrix4(s.matrixWorld);
         e.set(0, 0, S.tip).applyMatrix4(s.matrixWorld);
         const T = (this._sgBack ??= [new THREE.Vector3(), new THREE.Vector3()]);
@@ -530,7 +545,9 @@ export class StarlessLord extends Duelist {
         T[1].set(0, 0, -S.tipB).applyMatrix4(s.matrixWorld);
         const dm = Math.min(Math.hypot(e.x - p.x, e.z - p.z), Math.hypot((a.x + e.x) / 2 - p.x, (a.z + e.z) / 2 - p.z));
         const db = Math.min(Math.hypot(T[1].x - p.x, T[1].z - p.z), Math.hypot((T[0].x + T[1].x) / 2 - p.x, (T[0].z + T[1].z) / 2 - p.z));
-        if (db < dm) {
+        const rear = this._sgEnd ? this._sgEnd < 0 : db < dm;
+        this._sgHas = rear ? -1 : 1;
+        if (rear) {
           a.copy(T[0]);
           e.copy(T[1]);
         }
@@ -542,6 +559,7 @@ export class StarlessLord extends Duelist {
 
   /** Drawn points for FX: every lit blade's ends and the casting hand (leaned, HERO_SCALE). */
   _drawnPoints() {
+    drawnHands(this); // (?anatomy=poses: what his left hand does, once his arms are where they are drawn)
     const s = this.rig.sword, S = SABER, f = this.phase;
     this._tipPrev.copy(this._tip);
     this._hiltPrev.copy(this._hilt);

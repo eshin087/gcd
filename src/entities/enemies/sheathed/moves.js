@@ -10,6 +10,8 @@ import { lookOf } from '../duelist/lookSwitch.js';
 import { formOn, makeFormKeys, sweepFeet } from './form.js';
 import { heldKeys } from '../duelist/heldTells.js';
 import { paceOn, buildPace, paceCue } from './pace.js';
+import { hangTwins } from '../duelist/twin.js';
+import { DRAWN, twinOf } from './drawnKeys.js';
 
 // Lu Wusheng's moves and reaction clips, as data (COMBAT.md → "The Sheathed"; the format is the Ash
 // Disciple's: ashDisciple/moves.js header). His weapon in the engine's sense is the SHEATHED sword in his
@@ -500,6 +502,7 @@ export const CLIPS = {
 /** Compiled reaction clips (build time). */
 export const CLIP = Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, compileClip(c.keys.map(([t, pose]) => ({ t, ...pose })), c.dur, { hold: !!c.hold })]));
 for (const [k, c] of Object.entries(CLIP)) c.name = k;
+hangTwins(CLIP, twinOf);
 
 // ---------------------------------------------------------------- the form (ADR-252, `?sheathForm=a`; form.js)
 // The form's fragments: only the fields that were wrong (form.js header: what the audit measured).
@@ -564,6 +567,7 @@ function keysOf(b) {
 const realise0 = makeRealise({
   TUNING, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf,
   recoveryKeysOf: (def) => (formOn() ? (def.formRecovery ?? null) : null),
+  drawn: DRAWN,
 });
 export function realise(name, phase = 1, rnd = Math.random, opts = null) {
   paceAt = Math.max(0, Math.min(2, (phase | 0) - 1));

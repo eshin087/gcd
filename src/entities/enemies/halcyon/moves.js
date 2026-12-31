@@ -2,6 +2,7 @@ import { TELL } from '../../../combat/rules.js';
 import { compileClip, completeBeat, GUARD, FOLDED } from './poses.js';
 import { TUNING } from './tuning.js';
 import { makeRealise } from '../duelist/realise.js';
+import { hangTwins } from '../duelist/twin.js';
 import { registerReach } from '../../../combat/reach.js';
 import { X as ASC, CLIPS as ASC_CLIPS } from '../ascendant/moves.js';
 import { halKeys, halRefMoveOn, HOVER_REACT, flyReactKeys } from './motion.js';
@@ -9,6 +10,8 @@ import { buildPace, paceCue, paceOn } from './pace.js';
 import { SNAP_KEYS } from '../ascendant/motion.js';
 import { halClipsOn } from './tripo.js';
 import { backhandKeys } from './backhand.js';
+import { DRAWN, CLIP_END } from './drawnKeys.js';
+import { groundClip } from './clipGround.js';
 
 // Halcyon's moves and reaction clips, as data (ADR-160; COMBAT.md → "Halcyon"). Every name is his own
 // (the line on the homage). He fights BARE-HANDED: his blows are Tian Lei's exported strike builders
@@ -378,6 +381,8 @@ for (const [k, c] of Object.entries(CLIP_BASE)) c.name = k;
 /** (ADR-289, `?halRefMove=a`: motion.js) the reactions he takes in the air, flown: the same times. */
 const CLIP_FLOWN = Object.fromEntries(HOVER_REACT.filter((k) => CLIPS[k]).map((k) => [k, compileReact(CLIPS[k], flyReactKeys(CLIPS[k].keys))]));
 for (const [k, c] of Object.entries(CLIP_FLOWN)) c.name = k;
+// (the body he is drawn with has clips of its own: drawnClips.js)
+for (const set of [CLIP_BASE, CLIP_FLOWN]) hangTwins(set, (k) => DRAWN.clip(k, CLIPS[k]));
 /** The kit's clips: a flown reaction behind the live switch (read as a reaction starts). */
 export const CLIP = {};
 for (const k of Object.keys(CLIP_BASE)) {
@@ -407,10 +412,11 @@ const keysOf = (b) => {
   return h > 0 ? { keys: k, hold: h } : k;
 };
 const recoveryKeysOf = (m) => (halRefMoveOn() ? REF_RECOVERY.get(m) ?? null : null);
-const base = makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf, recoveryKeysOf });
+const base = makeRealise({ TUNING, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf, recoveryKeysOf, drawn: DRAWN });
 export function realise(name, phase = 1, rnd = Math.random, opts = null) {
   PH = phase;
   const A = base(name, phase, rnd, opts);
+  if (A?.clip.drawn && HAL_CLIP_MOVES[name]) groundClip(A, CLIP_END[name]); // (the body he is drawn with: his clips on his own ground)
   return A && paceOn() ? paceCue(A, TUNING) : A;
 }
 

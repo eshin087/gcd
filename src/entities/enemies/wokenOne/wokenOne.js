@@ -7,9 +7,12 @@ import { DuelBrain } from '../duelist/brain.js';
 import { GUARD_KINDS } from '../duelist/guard.js';
 import { planFeet, feetPose } from '../duelist/feetPlan.js';
 import { ONE_LOADOUT, ONE_FIST } from './gear.js';
-import { tintOne, dressOne, oneLettersOn, oneLetterBias, oneMovesNow, oneRefInkNow, REF_INK } from './look.js';
+import { tintOne, dressOne, oneLettersOn, oneLetterBias, oneMovesNow, oneRefMoveNow, oneRefInkNow, REF_INK } from './look.js';
 import { WokenFx } from './fx.js';
 import { posesOf } from './poses.js';
+import { drawnSet, offTheFloor } from './drawnKeys.js';
+import { leapTo } from './drawnMoves.js';
+import { drawnSkin } from './drawnSkin.js';
 import { MOVES, MOVE_NAMES, CLIP, CLIPS_BY_PHASE, clipsOf, TRANSITIONS, COUNTERS, STREAKS, REPLAY, INTRO_BECKON, realise } from './moves.js';
 import { TUNING, GEARED } from './tuning.js';
 import { LINKS } from './links.js';
@@ -54,6 +57,14 @@ const POSES = Object.freeze({
     feetPose(p, A);
   },
 });
+// (the body he is drawn with has its own guards and walk, drawnKeys.js; `?oneRefMove=0`: the shipped ones)
+const DRAWN_POSES = Object.freeze({
+  loco: (p, A) => (oneRefMoveNow() ? drawnSet : posesOf)(A.player?.pset ?? A.player?.form ?? 1).duelLoco(p, A),
+  duel: (p, A) => {
+    (oneRefMoveNow() ? drawnSet : posesOf)(A.player?.pset ?? A.player?.form ?? 1).duelClip(p, A);
+    feetPose(p, A);
+  },
+});
 /** The beat a move is in at its time t (its windup or its active frames), or null. */
 const beatNow = (a) => (a ? a.beats.find((b) => a.t < b.end + 1e-6) ?? null : null);
 
@@ -67,6 +78,7 @@ export const WOKEN_KIT = Object.freeze({
   maxPhase: 3,
   loadout: ONE_LOADOUT,
   poses: POSES,
+  drawnPoses: DRAWN_POSES,
   blade: Object.freeze({ guard: ONE_FIST?.guard ?? -0.06, tip: ONE_FIST?.tip ?? 0.075 }),
   scale: TUNING.scale,
   dress: (d, dt) => dressOne(d, dt),
@@ -162,6 +174,7 @@ export class WokenOne extends Duelist {
       this.anim.armSoft = TUNING.armSoft;
       this.anim.legSoft = TUNING.legSoft;
     }
+    drawnSkin(this);
     this._changing = false; // the fall and the rising until its ring: nothing lands on him
     this._part = 'fistR';
     this._partPrev = '';
@@ -585,6 +598,8 @@ export class WokenOne extends Duelist {
     this.source?.begin(A);
     // Borrowed Wall: the upright he will run up (the nearest by his path), if one is in reach
     if (A.beats.some((b) => b.def.wall)) this._wallPick(A);
+    // Iron in the Air: the side he will go round the hero on, for the leap he is drawn with
+    if (A.name === 'ironLeap' && this.iron) leapTo(A, this.iron.side());
     return true;
   }
 
@@ -637,6 +652,7 @@ export class WokenOne extends Duelist {
       }
       best = { b: null, x, z };
     }
+    if (!best.b) offTheFloor(A);
     A.wall = { ...best, sx: me.x, sz: me.z, kicked: false, tx: p.x, tz: p.z, dx: 0, dz: 1, y0: 0, yHit: 0, slow: false };
   }
 
@@ -936,7 +952,31 @@ export class WokenOne extends Duelist {
     this._limbSeg(this._part, this._hilt, this._tip);
   }
 
+  /** First thing in a step: the skin he wears with the body he is drawn with (drawnSkin.js). */
+  stepBegin() {
+    super.stepBegin();
+    drawnSkin(this);
+  }
+
+  /** The body he is drawn with (duelist/drawnBody.js): its guns on their line, kicked by the same shots. */
+  _poseUndo() {
+    this.gunAim?.restore();
+  }
+  _poseLate(dt) {
+    this.gunAim?.apply(dt);
+  }
+  _drawnNodes(add) {
+    for (const g of this.rig?.root?.userData?.dress?.guns ?? []) add(g);
+  }
+  _drawnKit(D) {
+    const A = this.gunAim;
+    if (!A) return null;
+    D.undo.push(() => (A.twin = null));
+    return { gunAim: A.over(this) };
+  }
+
   _animate(dt) {
+    this.drawn?.off();
     // (the rebuild's limbs, ?oneMoves=a: straight kicks and long punches; read live, three numbers)
     if (this.anim) {
       const reb = oneMovesNow() !== '0';

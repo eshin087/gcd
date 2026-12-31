@@ -171,6 +171,8 @@ export const PICKED = Object.freeze({
   limbs: 'a', // no arm or leg crosses half a metre in one frame: a pose only tried out is forgotten (ADR-limb-memory)
   straight: 'a', // Tian Lei's Snap Jab and Wen Yao's straight blows on one line (ADR-straight-punch)
   freeWrist: 'b', // Shen Hui's and Varr Nihil's empty hand on a wrist, cocked toward the hero when it is raised (ADR-311; a without that)
+  // all eleven bosses (the owner's pick, 2026-12-25, from the review: "i accept all the changes"; ADR-boss-anatomy; 0 the bosses before)
+  anatomy: 'a', // drawn on a body that stands, bends and carries; the fight stays on the old pose
 });
 
 /** Switches the owner has not picked yet (their rendered options wait for the owner): in the Lab's LOOKS

@@ -34,7 +34,7 @@ const LOOK = {
 // ---------------------------------------------------------------- head: the douli hat
 /** The hat's shell, brim to peak (head space): a shallow cone, steeper toward the crown. */
 const BRIM_Y = 0.196;
-const HAT_RINGS = (({ r, h }) => [
+export const HAT_RINGS = (({ r, h }) => [
   { y: BRIM_Y, rx: r, rz: r },
   { y: BRIM_Y + 0.008, rx: r * 0.92, rz: r * 0.92 },
   { y: BRIM_Y + 0.3 * h, rx: r * 0.66, rz: r * 0.66 },

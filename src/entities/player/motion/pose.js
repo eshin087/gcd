@@ -7,6 +7,7 @@ import { ActorHeading } from './heading.js';
 import { SwordPerformance } from './performance.js';
 import { nativeSprint } from './clock.js';
 import { sprintStep } from './gait.js';
+import { RunCarry } from './runCarry.js';
 import { Graph } from './graph.js';
 import { Entry, canEase } from './entry.js';
 import { Phrase, ease, bell } from './phrases.js';
@@ -21,7 +22,10 @@ import { Grip } from './grip.js';
 import { Release } from './release.js';
 import { foldRoll, rollWrist, rollShoulder } from './roll.js';
 import { Drape } from './drape.js';
+import { cloakOption } from './cloak.js';
 import { Pair, sleeveRoom, fadeGrip, easeMount } from './pair.js';
+import { Handover } from './way.js';
+import { refined } from '../refine.js';
 
 // P.twoHand in the production animator's pose array.
 const twoHand = 45;
@@ -58,6 +62,7 @@ export class HeroPose {
   heading = new ActorHeading();
   airPose = new AirPose();
   release = new Release();
+  handover = new Handover();
   phrase = new Phrase();
   transform = new Matrix4();
   position = new Vector3();
@@ -75,9 +80,12 @@ export class HeroPose {
     this.performance = new SwordPerformance(game);
     const r = (this.rig = game.player.rig);
     const graph = (this.graph = new Graph(r));
+    graph.cant = this.performance.cant;
+    graph.sleeve = this.performance.sleeve;
     this.body = graph.add(r.body);
     this.entry = new Entry(graph, r);
     this.grip = new Grip(r);
+    this.grip.cant = this.performance.cant;
     this.pelvis = graph.add(r.pelvis);
     this.spine = graph.add(r.spine);
     this.chest = graph.add(r.chest);
@@ -97,6 +105,32 @@ export class HeroPose {
     this.actionPose?.reset?.();
     this.performance.reset();
   }
+  // The joints alone, for a crossing to be solved on. `arriving`: where an
+  // unfinished return is going to, rather than how far it has come, until his
+  // sword is there.
+  stage(arriving) {
+    const { tail } = this.performance,
+      to = arriving && !(tail?.way?.share >= 1) && tail?.to;
+    if (!to) return this.graph.pose();
+    const { cant } = this.graph;
+    for (const [frame, local] of to) {
+      this.local ??= new Matrix4();
+      this.local.copy(frame.local);
+      frame.local.copy(local);
+      local.copy(this.local);
+    }
+    this.graph.cant = null; // (his sword is back on the line of his fist by then)
+    try {
+      return this.graph.pose();
+    } finally {
+      this.graph.cant = cant;
+      for (const [frame, local] of to) {
+        this.local.copy(frame.local);
+        frame.local.copy(local);
+        local.copy(this.local);
+      }
+    }
+  }
   restore() {
     this.heading.restore();
     try {
@@ -105,6 +139,7 @@ export class HeroPose {
       try {
         this.graph.restore();
       } finally {
+        this.carry?.restore();
         this.actionPose?.restore?.();
       }
     }
@@ -127,16 +162,37 @@ export class HeroPose {
     // Six simulation substeps at the display limit can sum to slightly
     // more than 0.1 s. Keep the current action through that slow draw.
     const restart = !(dt >= 0 && dt <= 0.1 + 1e-6) || (leap && !continuing) || (dt === 0 && oldGather);
+    if (!(dt >= 0 && dt <= 0.1 + 1e-6)) graph.cloth.fresh = true;
+    else graph.cloth.dt += Math.max(dt, approach);
+    graph.cloth.blow(p);
     this.heading.present(p, rig.root, dt, restart);
-    // Let an outgoing attack or roll finish its normal return first. Once
-    // free, the animator already has the complete sprint, including the
-    // fitted hands, sword and skin. Do not re-pose it on a draw or substep.
+    if (p.anim.tripoClip?.sw?.carry) this.carry ??= new RunCarry();
+    const carried = this.carry?.apply(p, dt, restart);
+    // Let an outgoing attack or roll finish its return. Only refresh the
+    // normally complete sprint skin for a foot correction or a new carry.
     if (nativeSprint(p) && right.glove && (restart || this.sprinting || (dt > 0 && !this.performance.last))) {
+      if (restart) this.handover.reset();
       if (restart || !this.sprinting) this.reset();
       if (!this.sprinting || dt > 0) {
         graph.read();
         this.bridged = sprintStep(this, p, this.sprinting ? dt : 0);
+        if (carried) {
+          if (!this.bridged) for (const f of graph.frames) f.local.copy(f.node.matrix);
+          this.drape.follow(p, dt, restart || !this.sprinting);
+          this.bridged = true;
+        }
+        // (`?cleanJoin=a`: into the run from wherever the last move left his arms)
+        if (refined('cleanJoin') !== '0') {
+          if (!this.bridged) for (const f of graph.frames) f.local.copy(f.node.matrix);
+          if (this.handover.apply(this, 'sprint', false, dt)) this.bridged = true;
+          this.handover.note(this);
+        }
         this.performance.rememberSprint(this, this.bridged);
+        // (the cloth hangs on the drawn figure alone: draw it here too)
+        if (!this.bridged && cloakOption()) {
+          for (const f of graph.frames) f.local.copy(f.node.matrix);
+          this.bridged = true;
+        }
       }
       this.sprinting = true;
       this.entry.changed = false;
@@ -165,6 +221,7 @@ export class HeroPose {
       meta.applied = deferred || graph.show();
       return;
     }
+    if (restart) this.handover.reset();
     if (fresh) this.reset();
     const delta = fresh ? 1 / 60 : Math.max(dt, approach);
     this.arrival = arrive;
@@ -203,6 +260,13 @@ export class HeroPose {
     // change of basis rather than sweeping it across the chest.
     const aerial = p.state === 'flurry' && p.flurry.air;
     const cut = p.state === 'flurry' && (!engaged || aerial) && Math.cos(p.yaw - this.facing) < 0;
+    // (`?cleanJoin=a`: his arms are given where they are going at once, and the free one is taken there round him, its
+    // elbow with it: freeArm.js. Coming back out of a cut it still has that cut's own return, until he is bound for
+    // somewhere else)
+    const { tail } = this.performance,
+      bound = p.anim.armsIn && (!tail || !!tail.free || (!!tail.way && tail.key !== p.anim.key && this.handover.known)),
+      off = bound && this.key !== p.anim.key;
+    this.key = p.anim.key;
     this.torso(p, drive, engaged, delta, fresh);
     // The first free hand after a deflection opens while the chest
     // turns into the drawing cut. Keep the cuff on its original side
@@ -219,6 +283,7 @@ export class HeroPose {
       !engaged &&
       !fresh &&
       !cut &&
+      !bound &&
       p.anim.cur[twoHand] < 0.3 &&
       p.state !== 'heal' &&
       p.state !== 'knockdown' &&
@@ -391,8 +456,8 @@ export class HeroPose {
     this.pair.solve(this, delta, fresh, engaged, closed, right.short);
     const gathering = right.slam && !right.short;
     this.coupled = closed && engaged;
-    left.solve(this.chest, delta, fresh || cut, null, 0, false, gathering ? below : folded?.left || null);
-    left.finish(delta, fresh || cut, p.state === 'heal');
+    left.solve(this.chest, delta, fresh || cut || off, null, 0, false, gathering ? below : folded?.left || null);
+    left.finish(delta, fresh || cut || off, p.state === 'heal');
     if (folded) rollWrist(left, folded.align);
     const flick =
       p.state === 'idle' &&
@@ -429,6 +494,10 @@ export class HeroPose {
     }
     this.performance.apply(this, p, delta, fresh, fingers, fromSprint);
     if (fingers) this.performance.fold(this, p, delta);
+    if (fingers && this.carry) this.actionPose.catchCarry(this, p, delta);
+    if (refined('cleanJoin') !== '0') this.handover.note(this);
+    this.performance.cant.step(delta);
+    this.performance.sleeve.step(delta);
     this.drape.follow(p, delta, fresh);
     this.report(meta, delta);
     meta.applied = deferred || graph.show();
@@ -437,6 +506,7 @@ export class HeroPose {
     this.state = p.state;
     position.copy(p.position);
     if (!meta.applied) {
+      this.handover.reset();
       this.reset();
       meta.reason = 'invalid pose';
     }
@@ -523,6 +593,11 @@ export class HeroPose {
       (!engaged || left.start.distanceTo(left.goal) < left.span + 0.015)
     );
   }
+  /** How much of a parry's crossing holds the two blades together now. */
+  met(p) {
+    const C = refined('cleanJoin') !== '0' && p.game?.duelContact;
+    return C && C.active && C.kind === 'parry' ? (C.release < 0 ? 1 : C.weight) : 0;
+  }
   torso(p, drive, engaged, dt, fresh) {
     const { left, right, pelvis, spine, chest, head, transform } = this;
     pivot.copy(spine.position);
@@ -549,8 +624,10 @@ export class HeroPose {
       // space for the forearm in front of the vest with the grip fixed.
       shoulder.copy(right.goal).applyMatrix4(rotate.copy(chest.solved).invert());
       const across = ease((shoulder.x + 0.095) / 0.255) * ease((0.32 - shoulder.z) / 0.23);
-      if (across > 0) {
-        rotate.makeRotationY(across * 0.69);
+      // (`?cleanJoin=a`: while the blades are on each other their crossing turns it, contactPose.js; the room is made as they part)
+      const room = across * (1 - this.met(p));
+      if (room > 0) {
+        rotate.makeRotationY(room * 0.69);
         deltaTurn.multiplyMatrices(chest.solved, rotate).multiply(rotate.copy(chest.solved).invert());
         if (
           shoulder.copy(right.start).applyMatrix4(deltaTurn).distanceTo(right.goal) < right.span + 0.015 &&

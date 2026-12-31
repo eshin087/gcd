@@ -8,6 +8,8 @@ import { oneMovesNow, oneRefMoveNow } from './look.js';
 import { refKeysOf, refClipKey } from './refMoves.js';
 import * as SK from './strikes.js';
 import { limbsB, sweepOn } from './limbs.js';
+import { drawnFor, drawnClip } from './drawnKeys.js';
+import { hangTwins } from '../duelist/twin.js';
 import { DIM } from '../../player/model.js';
 
 // Xin Yi's moves and reaction clips, as data (ADR-156; COMBAT.md → "The Keeper of the Page"). He fights
@@ -697,12 +699,12 @@ export const CLIPS_BY_PHASE = PHASE_POSES.map((P) => {
 export const CLIP = CLIPS_BY_PHASE[0];
 /** ... in the reference's poses (ADR-296, `?oneRefMove=a`: refMoves.js refClipKey; phase 1's with the left
  *  hand behind his back through every clip). */
-const compileRefClips = (P, oneHand) => {
+const compileRefClips = (P, oneHand, set) => {
   const out = Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, P.compileClip(c.keys.map(([t, pose]) => ({ t, ...refClipKey(k, pose, oneHand) })), c.dur, { hold: !!c.hold })]));
   for (const [k, c] of Object.entries(out)) c.name = k;
-  return out;
+  return hangTwins(out, (k) => drawnClip(set, k, CLIPS[k], (pose) => refClipKey(k, pose, oneHand))); // (`?anatomy=poses`: drawnKeys.js)
 };
-export const CLIPS_BY_PHASE_REF = PHASE_POSES_REF.map((P, i) => compileRefClips(P, i === 0));
+export const CLIPS_BY_PHASE_REF = PHASE_POSES_REF.map((P, i) => compileRefClips(P, i === 0, i));
 /** Gear 2's reaction clips (phase 1, both hands: GEAR2_POSES' guard). */
 export const CLIPS_GEAR2 = (() => {
   const out = Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, GEAR2_POSES.compileClip(c.keys.map(([t, pose]) => ({ t, ...pose })), c.dur, { hold: !!c.hold })]));
@@ -711,7 +713,7 @@ export const CLIPS_GEAR2 = (() => {
 })();
 
 /** Gear 2's reaction clips in the reference's poses. */
-export const CLIPS_GEAR2_REF = compileRefClips(GEAR2_POSES_REF, false);
+export const CLIPS_GEAR2_REF = compileRefClips(GEAR2_POSES_REF, false, 3);
 /** The reaction clips he reacts with: phase `ph`'s (gear 2's in phase 1 at gear 2), the reference's while
  *  `?oneRefMove` is on (wokenOne.js WokenBrain.C). */
 export function clipsOf(ph, gear = 1) {
@@ -734,13 +736,14 @@ const REALISE_G2_B = makeRealise({ TUNING, pace: TUNING.pace, MOVES: MOVES_B, co
 /** ... and each of them in the reference's poses (ADR-296, `?oneRefMove=a`): the same MOVES tables, compiled
  *  round the reference's guards, every beat's keys through refMoves.js (the same key times: the timing
  *  is the shipped switches'). */
-const refRealise = (P, MV, oneHand) => makeRealise({
+const refRealise = (P, MV, oneHand, set) => makeRealise({
   TUNING, pace: TUNING.pace, MOVES: MV, compileClip: (keys, dur) => P.compileClip(keys, dur), completeBeat: P.completeBeat,
   keysOf: (b) => refKeysOf(b, b.keys, { oneHand }),
+  drawn: drawnFor(set, oneHand), // (`?anatomy=poses`: what the body he is drawn with plays instead, drawnKeys.js)
 });
 const REF_SETS = { '0': [MOVES_P1, MOVES], a: [MOVES_P1_A, MOVES_A], b: [MOVES_P1_B, MOVES_B] };
-const REALISERS_REF = Object.fromEntries(Object.entries(REF_SETS).map(([k, [M1, M]]) => [k, PHASE_POSES_REF.map((P, i) => refRealise(P, i === 0 ? M1 : M, i === 0))]));
-const REALISE_G2_REF = Object.fromEntries(Object.entries(REF_SETS).map(([k, [, M]]) => [k, refRealise(GEAR2_POSES_REF, M, false)]));
+const REALISERS_REF = Object.fromEntries(Object.entries(REF_SETS).map(([k, [M1, M]]) => [k, PHASE_POSES_REF.map((P, i) => refRealise(P, i === 0 ? M1 : M, i === 0, i))]));
+const REALISE_G2_REF = Object.fromEntries(Object.entries(REF_SETS).map(([k, [, M]]) => [k, refRealise(GEAR2_POSES_REF, M, false, 3)]));
 
 /**
  * A move as it will play this time (duelist/realise.js), round the guard of the phase it is used in; a

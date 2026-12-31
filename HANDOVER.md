@@ -35,6 +35,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   before calling it done: "make it subtle" shipped an invisible grass cut once; "make it seen" overshot into
   big bright strokes the next.
 
+- **[owner, 2026-12-30] The version number is automatic** (ADR-auto-version). No one types it: each change file says
+  `bump: patch | minor | major`, Deploy live tags the release. `package.json` and `GAME_VERSION` read `0.0.0-dev`
+  on purpose; do not "fix" them. 1.0 (`bump: major`) is the owner's word. Guarded by `tests/versioncheck.mjs`.
+
 ## Combat and fairness
 
 - **[owner, 2026-12-13] All boss rewards are paused** (ADR-rewards-paused). Keep One Breath and The Long Second unavailable to the hero, including in practice. Preserve existing saves and the bosses’ own moves. Wait for the owner to reopen the system.
@@ -163,7 +167,36 @@ not stack history here (that is the devlog's job). Keep each section short.
 
 ## The hero
 
-- **[owner, 2026-12-06] The coiled guard while locked on** (ADR-tripo-hero, `?stance=lock` + hold E, the defaults):
+- **[owner, 2026-12-27/29] A redrawn stance, guard, locked run, cloak, thrusts and joins** (ADR-hero-refine; defaults since 2026-12-29):
+  five switches, `?heroStance=j`, `?lockRun=e`, `?cloak=c`, `?thrust=g`, `?cleanJoin=c`; `?refine=0` is the motion before, `?<switch>=0` one of them off.
+  Only the hero the game ships with has them: the other outfits (`?heroLook=`) and `?heroMotion=0` keep the motion they were fitted to
+  (on the block figure the stance's sword stands 69° off the forearm; on him the wrist bends 34° at the most, 49° before).
+  With a foe locked on, this replaces the lines below on hold E, the arms on the move and the Tripo guard.
+  Picked over nine rounds: the clean joins (no old heavy between two
+  moves, cuts into his guard, out of cuts into a charge, a roll or the run), the way into a charge (one motion from the press on, no stop
+  where the heavy becomes a charge; out of a second heavy he coils on the side he stands on), the cloak (`?cloak=c`: the cape before in motion, hanging as cloth once he stands and as he backs off), the locked run
+  ahead and sideways (`?lockRun=b`), the straight running light (`?thrust=b`), the stance (`?heroStance=c`: the original pose, the blade rolled upright, the feet less splayed),
+  the guard's feet (from `?heroStance=e`: they stay where he stands, nothing steps as it goes up), the guard's sword at 34° on the
+  player's screen (`?heroStance=i`, picked over 30°), the locked run backward (`?lockRun=e`), the first heavy, the standing and the running
+  charge (`?thrust=f`: the running charge's arm is their measure for a thrust: level, one line with the sword, nothing turning), the
+  rolling light (`?thrust=g`), and the heavy after it, which is Piercing Gale now (54, was 50 with more stagger).
+  The guard with NO foe locked on stays the one that ships (`?heroStance=j`: the 34° guard is for a foe he is locked on to).
+  How he holds the sword in the stance and the thrusts: straight, the thin edge toward him and his foe, the flat to his left and
+  right. The guard is the exception: they had it so in round 3 and went back to the original, flat to the foe.
+  Turned down, don't bring back. Round 1 (`?refine=a`): a side-on stance with the blade drawn out behind his hip and a guard
+  held level; a cloth cloak that lies on his legs as he moves; a locked run that trails the sword behind him; a sword arm that
+  winds up in the thrusts. Round 2 (`?refine=b`): the stance with both forearms raised and the guard with its sword arm lowered
+  (they want the original two poses, the sword straight and the feet less splayed); the left arm held folded as he backs off;
+  a rolling light with the elbow out at the shoulder. Round 3 (`?refine=c`): the guard with the edge to the foe and the right elbow
+  raised; the four thrusts rebuilt from the trunk up. Both are to be the original with one thing changed: the guard's right arm a
+  little lower; the thrusts level and without a twist. And the cape's lower half as he backs off, fanned out behind him.
+  Round 4 (`?refine=d`): the guard's sword as steep as the original's from the player's view, and its right arm; a sword hand
+  moved or bent to hold the thrusts level (it is to be the original's, only the sword straight in it); the left forearm pointing
+  at the foe as he stops backing off. Round 5 (`?refine=e`): the guard's sword at 15° on the player's screen (far too low) and at 24°
+  (a little too low; the original's 38° was too high); the left hand bent off the forearm as he stops backing off; a sword arm that
+  turns about its own length during a thrust, its sleeve included. Round 6 (`?refine=f`): a rolling light whose arm climbs to the hand.
+  Round 7 (`?refine=g`): the 34° guard with no foe locked on; the sword swung once round in front of him between a second heavy and its charge.
+- **[owner, 2026-12-06; its arms, sword and feet redrawn 2026-12-29, above] The coiled guard while locked on** (ADR-tripo-hero, `?stance=lock` + hold E; as it was: `?refine=0`):
   locked onto a target he takes hold E, the coiled guard, and keeps it through the run and the stop; unlocked he
   stands at ease. Picked of three filmed holds (K the middle guard, E, the blade upright) over staying at ease; it
   narrows 2026-12-01's no fight stance (ADR-no-fight-stance, `?stance=ease`) to the unlocked game. `?stance=fight`
@@ -236,7 +269,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   Tripo hero": every other look keeps `today`'s deep crouch; `a` / `c` the others filmed). The guard sinks the hips 9 cm, the knees 58 deg and pointing ahead
   (before: 26 cm, 92 deg, pushed out: a frog squat once the feet stayed planted). Picked of three filmed crouches
   (A 74 deg, B 58, C 45) on the Tripo hero: "the leg movement and bent shape is still looking bad and unnatural".
-- **[owner, 2026-12-07] The Tripo hero's guard B and his run sword A** (ADR-tripo-guard-run, `?tripoGuard=b`,
+- **[owner, 2026-12-07; the guard with a foe locked on redrawn 2026-12-29, above] The Tripo hero's guard B and his run sword A** (ADR-tripo-guard-run, `?tripoGuard=b`,
   `?tripoRunSword=a`; `=0` the motion before; picked on a decision page over `a` and today's): in the guard he stands
   upright (chest 12°, not 24°) with the sword elbow hanging, and his feet settle into a fighting base (right foot back
   and turned out, left at the foe), which bends ADR-308's `?guardFeet=a` on the Tripo hero only; in the run the blade is
@@ -291,14 +324,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   Out of the guard into the heavy, the sword rolls the short way and a held press rises into the charge from the guard
   ("the sword gets all messed up" was a 90° flat flip plus the guard's half turn unwinding, and a dip to Piercing Gale's
   gather). Both are held by `tripohands`. No walk key: the owner turned one down ("I don't want to press a walk key").
-- **[owner, 2026-12-08] The Tripo hero's run sword arm: B** (ADR-run-swing `?runSwing=b`; `=a` the pendulum, `=0` the
-  swing before; picked on a decision page, round 2). Running, the sword arm plays the free arm's own clip motion,
-  mirrored, at 0.7, and the blade pitches front and back with the forearm, its heading held ("the sword moves left and
-  right ... should be moving front and back based on the arm motions"). Round 1's `a` (the arm a stiff pendulum by his
-  side) was picked first, then: "the right hand arm and forearm ... stiff and looks unnatural ... get the right arm to
-  move like [the left]". The owner accepted that the sword hand comes in across him as the arm swings forward, as the
-  free hand does. 0.7, not the full swing: at 1 the wrist cannot hold the blade (the glove 52° off its forearm). Held by
-  `tripohands`.
+- **[owner, 2026-12-26] Run 03 for the Tripo hero** (ADR-run-carry, `?runSwing=d`). Keep the original
+  stride, carry the sword with less pitch and plant into a low charge without an overhead swing first.
+  Draw the green flame on the visible blade. Use `=c` for the carry with the earlier heavy entry, `=b`
+  for the mirrored arm (ADR-run-swing), `=a` for the pendulum and `=0` for the original swing. The
+  simulation still uses B for C and D. Covered by `runcarry`, `sprintpose` and `tripohands`.
 - **[owner, 2026-12-02] Smoother joins and gripping feet are ON** (ADR-hero-joins `?joins=c`, ADR-hero-feet-plant
   `?feetPlant=a`; `=0` gives the old motion). Picked on film: a move's way out no longer stops a limb dead, and in his
   cuts a planted foot holds its spot and re-steps instead of sliding. Joins `a` and `b` (inertialization) were worse
@@ -330,6 +360,10 @@ not stack history here (that is the devlog's job). Keep each section short.
   the films, "go with b"): he turns onto the hero with weight, steps into a blow, drives from the hips, steps back when he is
   knocked back. `a` is the same with about half the lean, `0` the motion before. Drawn only: a blow's moment, place and
   damage are the move's. Nobody is bigger in `b` (the page said "a bigger body", which misled the owner: say "leans further").
+- **[owner, 2026-12-25] All eleven bosses are drawn on a body of their own for the eye: `a`** (ADR-boss-anatomy, `?anatomy=a`, the default; after the
+  review of every move beside the game before: "i accept all the changes"; `0` the bosses before it). The fight is played on the old pose on purpose, so a hurt sphere or a shot may sit a few centimetres beside what is drawn: never
+  let the fight read the drawn body (`anatomy.mjs . fight`, `parity.mjs --aside=1`). Kept on purpose in it: the held tells (blue cut high, blue thrust
+  aimed, red coiled; the full turns of Shen Hui and Varr Nihil follow them round, so they whirl to the other side than on the old body), Lu Wusheng's draws told in one frame, Varr Nihil's glide, Bai Wuji's stillness, the owner's model clips, every pick below.
 - **[owner, 2026-12-05] The wyrm is the owner's own GLB model in its own texture** (ADR-wyrm-glb, `?wyrmModel=0`
   the drake, `tripo` the model in the wyrm's letters, which they liked less). The drake's rig still drives it: keep
   the GLB's points on the rig's (mouth, finger tips, feet, tail). Before it, **[owner, 2026-11-20] build C** of the
@@ -558,3 +592,4 @@ measurement and say so in the PR.
 | Wyrm bite contact | `biteEarly` 0.06 s | `dragon/tuning.js` | the motion fixes moved bites 100-133 ms early; `integ timing` holds ±85 ms |
 | Fight length | ≤ 180 s | `bench.mjs` (every suite's `bench`) | owner: 3-minute fights; why the Saint has 5400 HP and Halcyon 7000 |
 | Cost per level | +3 % max | `tests/cost-baseline.json` | 60 fps on every device (ADR-206) |
+| Garbage a frame leaves (one Ashfall fight, no picture) | 690 KB (841 with the body Shen Hui is drawn with, counted since 2026-12-25, the baseline not moved) and 471 of the hero's objects, fails over +45 % / +25 % | `tests/garbage-baseline.json`, `ROOM` in `garbage.mjs` | wide on purpose: ordinary changes pass, the one line that brings back a megabyte does not (ADR-206) |

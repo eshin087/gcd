@@ -179,23 +179,25 @@ export function skeleton(p,m,preview) {
   }
   return out;
 }
-export function overlay(frame,actor,key,{actual,solved,pointer}) {
-  const pose=frame[actor], matrix=frame.view;
+export function overlay(frame,actor,key,{actual,solved,pointer,names}) {
+  const pose=frame[actor], matrix=frame.view, other=frame.comparedView??matrix;
   const preview=solved && pose.ik.supported;
   let out='<g opacity=".95">';
   if (actual) out+=skeleton(pose.points,matrix,false);
-  if (preview) out+=skeleton(pose.ik.points,matrix,true);
+  if (preview) out+=skeleton(pose.ik.points,other,true);
   out+='</g>';
   if (!pointer) return out;
   const source=key==='contact';
   const name=source ? pose.contact.label : markers[key]??'Landmark';
   const a=project(landmark(pose,key),matrix);
-  const b=preview && !source ? project(landmark(pose.ik,key),matrix) : null;
+  const b=preview && !source ? project(landmark(pose.ik,key),other) : null;
   if (!a || a[0]<0 || a[0]>960 || a[1]<0 || a[1]>540) {
     return out + label(20,510,!a ? 'Point unavailable' : 'Outside camera',orange);
   }
   const [x,y]=a, dir=x>380 ? -1 : 1;
-  const h=b ? 74 : 43, w=Math.max(183,Math.min(300,30+name.length*10));
+  const words=[names?.[0]??'Game',names?.[1]??(pose.ik?.metrics?'New':pose.ik?.guide?'Rig':'IK')];
+  const second=Math.max(103,46+words[0].length*9.4); // The other version starts after the first one's name.
+  const h=b ? 74 : 43, w=Math.max(183,b?second+22+words[1].length*9.4:0,Math.min(300,30+name.length*10));
   const left=x+(dir>0 ? 112 : -112-w), top=Math.max(60,Math.min(520-h,y+(y>250?-122:52)));
   const tail=left+(dir>0?0:w), mid=top+h/2;
   const route=[[x,y],[x+dir*68,mid],[tail,mid]];
@@ -204,10 +206,10 @@ export function overlay(frame,actor,key,{actual,solved,pointer}) {
   out+=label(left+14,top+27,name,'#f4f9ff')+circle(a,14,'#07121b','none',6)+circle(a,14,orange)+circle(a,4,'#111',orange,1);
   if (b) {
     out+=circle(b,8,'#06131b','none',5)+circle(b,8,cyan,'none',2.8);
-    out+=circle([left+19,top+51],5,orange,orange)+label(left+33,top+57,'Game',orange);
-    out+=circle([left+103,top+51],5,cyan)+label(left+117,top+57,pose.ik.metrics?'New':pose.ik.guide?'Rig':'IK',cyan);
+    out+=circle([left+19,top+51],5,orange,orange)+label(left+33,top+57,words[0],orange);
+    out+=circle([left+second,top+51],5,cyan)+label(left+second+14,top+57,words[1],cyan);
     if(pose.ik.guide && key==='palmL' && pose.ik.points.offGrip) {
-      const target=project(pose.ik.points.offGrip,matrix);
+      const target=project(pose.ik.points.offGrip,other);
       if(target) out+=path([b,target],'#fff',2,'4 3')+circle(target,4,cyan,'#060b12');
     }
   }
@@ -237,7 +239,7 @@ export function lens(frame,actor,key,solved) {
   const pose=frame[actor], source=key==='contact';
   const a=project(landmark(pose,key),frame.view);
   if(!a || a[0]<0 || a[0]>960 || a[1]<0 || a[1]>540) return null;
-  const b=solved && pose.ik.supported && !source ? project(landmark(pose.ik,key),frame.view) : null;
+  const b=solved && pose.ik.supported && !source ? project(landmark(pose.ik,key),frame.comparedView??frame.view) : null;
   const center=[120,85];
   let svg=circle(center,15,'#000','none',6)+circle(center,15,orange,'none',3)+circle(center,4,'#000',orange);
   if(b) {

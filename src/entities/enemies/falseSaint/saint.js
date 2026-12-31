@@ -7,6 +7,8 @@ import { TELL } from '../../../combat/rules.js';
 import { FS_LOADOUT, FS_FIST } from './gear.js';
 import { FS_POSES } from './poses.js';
 import { boostLoco } from './posesBoost.js';
+import { DRAWN_POSES, drawnOwn } from './drawnKeys.js';
+import { GUNS } from './drawnGuns.js';
 import { tripoLetterBold } from './tripo.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, REACT, OPEN, realise, HANDLERS, COUNTERS, STREAKS } from './moves.js';
 import { TUNING, perPhase } from './tuning.js';
@@ -104,6 +106,7 @@ export const SAINT_KIT = Object.freeze({
   streakMove: (phase) => STREAKS[Math.min(STREAKS.length, Math.max(1, phase | 0)) - 1],
   loadout: FS_LOADOUT,
   poses: SAINT_POSES,
+  drawnPoses: DRAWN_POSES, // (`?anatomy=poses`: drawnKeys.js)
   blade: FS_FIST,
   scale: TUNING.scale,
   REACT, OPEN,
@@ -222,6 +225,13 @@ export class FalseSaint extends Duelist {
   }
   _tint(M) {
     tintSaint(M);
+  }
+
+  /** A piece of the works he has hoisted rides between the hands of the body the fight is played on (terrain.js afterPose): how far the
+   *  drawn ones stay on it (0..1) as he turns about with it (duelist/trunk.js `turned`). */
+  get carries() {
+    const H = this.parts?.terrain?.held;
+    return H?.piece && H.mode === 'hoist' ? Math.min(1, H.t / 0.1) : 0;
   }
 
   /** Before his rig is batched: his shell, the move handlers, the Lab's API. */
@@ -439,6 +449,25 @@ export class FalseSaint extends Duelist {
   }
 
   /** After the pose: his sensors, the trail off the striking limb through a blow, the stars of a break. */
+  /** (drawn with a body of his own, `?anatomy=`: the handlers that take a blow's place off his pose, `reads`, do it here) */
+  _fromPose(dt, a) {
+    if (this.mode !== 'dead') this._each((h) => (h.reads ? h.afterPose?.(dt, a) : null));
+  }
+
+  _drawnKit(D) {
+    drawnOwn(D);
+    return {};
+  }
+  /** (the guns of his forearm, each body's own: drawnGuns.js turns their tops up) */
+  _drawnNodes(add) {
+    const by = this.rig?.root?.userData?.fsDress?.forms?.by;
+    for (const n of GUNS) add(by?.[n]?.base);
+  }
+  _poseLate(dt) {
+    this.anim.guns?.late(dt);
+    this.anim.handL?.late(dt);
+  }
+
   afterPose(dt, a) {
     const fx = this.fx;
     if (this.mode !== 'dead' && this.dressPhase >= 2) fx.sensor?.(this.mode === 'dying' ? 0 : 1);
@@ -451,7 +480,7 @@ export class FalseSaint extends Duelist {
       }
     }
     if (this.mode === 'broken') fx.stunStars(this._hs[0]);
-    this._each((h) => h.afterPose?.(dt, a));
+    this._each((h) => (this.drawn && h.reads ? null : h.afterPose?.(dt, a)));
   }
 
   // ---------------------------------------------------------------- the hero's blade on him
@@ -591,6 +620,12 @@ export class FalseSaint extends Duelist {
   /** Where an effect is drawn from: a weapon form's muzzle while it is out, else partPoint (look.js; ADR-320). */
   drawPoint(name, out) {
     return drawPoint(this, name, out);
+  }
+  /** Where a thing that is only SEEN leaves him (a beam's near end, a flash, the aiming light): the muzzle, palm, core or eye of the
+   *  body he is drawn with while he has one (`?anatomy=poses`, drawnGuns.js), else `p`, the fight's own. A point reused. */
+  seenAt(name, p) {
+    const v = (this._seenV ??= new THREE.Vector3());
+    return this.drawn?.B.guns?.from(name, v) ?? p;
   }
 
   // ---------------------------------------------------------------- his limbs (bare hands)

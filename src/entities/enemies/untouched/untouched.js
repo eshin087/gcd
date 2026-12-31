@@ -7,6 +7,9 @@ import { TELL, GUARD, RESULT } from '../../../combat/rules.js';
 import { wrapAngle } from '../../../core/math.js';
 import { WJ_LOADOUT, WJ_FIST } from './gear.js';
 import { WJ_POSES } from './poses.js';
+import { DRAWN, glide, toes, toesLate } from './drawnKeys.js';
+import { DrawnHands } from './drawnHands.js';
+import { DrawnSkin } from './drawnSkin.js';
 import { MOVES, MOVE_NAMES, CLIP, TRANSITIONS, REACT, OPEN, realise, HANDLERS, COUNTER, STREAK } from './moves.js';
 import { TUNING } from './tuning.js';
 import { LINKS } from './links.js';
@@ -65,6 +68,7 @@ export const UNTOUCHED_KIT = Object.freeze({
   streakMove: () => STREAK,
   loadout: WJ_LOADOUT,
   poses: WJ_POSES,
+  drawnPoses: DRAWN.POSES,
   blade: WJ_FIST,
   scale: TUNING.scale,
   REACT, OPEN,
@@ -102,6 +106,39 @@ export class Untouched extends Duelist {
   }
 
   // ---------------------------------------------------------------- the engine's hooks
+  /** The body he is drawn with: how the toes of a raised foot point (drawnKeys.js), and his hands (drawnHands.js). */
+  _poseParts(dt) {
+    const B = this.drawn?.B;
+    if (!B || this.anim !== B || !B.pieces?.poses || B.pieces.look) return;
+    toes(B, (this._toes ??= { r: 0, l: 0 }), this._glide, dt);
+    if (!this.hands) return;
+    const walks = B.key === 'loco', up = B.wjUp;
+    this.hands.pose(walks ? (up?.k > 0.3 ? up.own : null) : B.player?.atk?.def?.own, walks ? 0 : fin(B.player?.animT), dt);
+    if (B.wjIn) this.hands.means = B.wjIn;
+  }
+  _poseLate() {
+    const B = this.drawn?.B;
+    if (!B || this.anim !== B || !B.pieces?.poses) return;
+    if (this._toes) toesLate(B, this._toes);
+    if (!B.pieces.look) this.hands?.floor(this.position.y);
+  }
+  /** (what he threw strikes in the world's step, and the fight's body is posed for it: its hands are not seen) */
+  stepEnd() {
+    super.stepEnd();
+    if (this.drawn?.on) this.hands?.alone(this.rig.root.userData.dress);
+  }
+
+  /** … and its coat: his hand is no steel under it (the side of the coat stood off his hip over the hand in his pocket). */
+  _drawnKit(D) {
+    const B = D.B, pts = B._bladePts, feet = B._feet.bind(B);
+    this.hands ??= new DrawnHands(this);
+    this.skin ??= new DrawnSkin(this);
+    B._bladePts = () => (B.pieces?.cloth ? 0 : pts.call(B));
+    const S = (this._glide = [{ on: false, k: 0, to: 0 }, { on: false, k: 0, to: 0 }]);
+    B._feet = (dt) => (B.pieces?.poses && B.pieces.legs ? glide(B, S, feet, dt) : feet(dt));
+    return {};
+  }
+
   _makeFx() {
     return new WjFx(this);
   }

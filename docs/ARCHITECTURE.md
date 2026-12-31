@@ -27,7 +27,8 @@ This doc is different from the others: nearly everything in it is a contract, an
   - The destruction checklist for a new object ("Destruction" → "Making a new object destructible"; world
     test `bite`): listed in `breakables`, non-indexed triangles, what hits calls the world. NOT the list of
     objects that stay whole: that is an owner's pick (step 7).
-  - The performance budget per level (ADR-206; `tests/integration/cost.mjs`, `tests/cost-baseline.json`).
+  - The performance budget per level (ADR-206; `tests/integration/cost.mjs`, `tests/cost-baseline.json`) and the
+    garbage budget of a frame (`tests/integration/garbage.mjs`, `tests/garbage-baseline.json`).
   - Any rule a test in `tests/` holds as an invariant, where this doc names the suite.
 - **[owner, date: what it was about]**: narrow, each about one thing (nearly all the default of a look
   switch; also which objects stay whole, a feel the owner chose on a film). It binds that one thing as the default; a new idea shown
@@ -49,6 +50,19 @@ owner which rule it bends. When the owner turns something down, write down WHY i
 - Arena: clearing of radius 30 around the origin. Player clamp 31, dragon clamp 26.
   Bonfire (spawn) at (0, 25.5) south; stone circle r≈19.5; bone pile around (−3, −15.5);
   dragon sleeps at `CONFIG.world.dragonSleep` (3, −10).
+- **Garbage in code that runs every frame** (measured in Chrome 159, 2026-12-25). V8 makes an object of a number
+  with a fraction when it is handed to a function, or comes back from one, that was not built into its caller, and of
+  every `Math.hypot` result. In a loop over many points hand over vectors, lists and whole numbers, do the sums in
+  place and use `Math.sqrt` (`entities/player/points.js`). In such code never give `Vector3.fromArray` a plain list:
+  it also reads the matrices' columns, and once V8 has seen it take one that V8 keeps as a list of objects (anything but
+  a number in it is enough: `Path`'s rows in `bladeEffects.js` hold two yes / no values) it turns every matrix it reads
+  into one too, so each matrix product in the game makes garbage (1.6 MB a frame on the Ashfall Courtyard). A list that
+  V8 keeps as numbers does no harm, but the code does not show which it is, so read every row by hand:
+  `new Vector3(row[0], row[1], row[2])`. `Vector3.toArray` has the same trap: called without a list it stores another way
+  than into the hero's Float32Arrays, and a few thousand such calls while a level loads (Shen Hui's drawn keys made them)
+  left his sleeves and collar making an object of every number, 166 KB a frame. For any list but a Float32Array use `listOf`
+  and `layInto` (`core/math.js`). Make vectors and matrices once, outside the loop, and reuse them. `npm test` (`garbage`)
+  holds this over one fight ("Tests — the garbage budget").
 
 ## Frame order (src/main.js)
 ```
@@ -460,6 +474,46 @@ Render helpers for creature modules:
       built page on its loading screen, with no error (`pagecheck` 10). So the switch and its step numbers sit in `bodyPieces.js`.
     - Held by `tests/integration/bossBody.mjs` (run.mjs `bossbody`): a new duelist's level is walked with no change there; and by
       the joint bars of every boss (`bossmotion`), which run with it on.
+  - **The bosses' anatomy** (ADR-boss-anatomy; `duelist/anatomy.js` `anatomy()`, read live; `?anatomy=0|a|twin|<pieces>`, `a` the default, the
+    owner's pick, 2026-12-25; `0` the bosses before it): what is DRAWN of a duelist is a second animator on the same skeleton (`duelist/drawnBody.js`). A = `d.anim` with `bossBody` and
+    `hitReact`, exactly as before, and all the fight reads; B = `d.drawn.B` (`DrawnAnimator`), with a `bossBody` and a `hitReact` of its own. With every
+    piece off (`0`) no B is made; `twin` makes one that must be A to the last digit.
+    - *The step* (main.js): `dragon.stepBegin?.()` before the fighters (B off, A on), `dragon.stepEnd?.()` after the boss (B on, even in a step in which he did
+      not live). In `Duelist.update` A is posed, `_gameplayPoints()` and `_fromPose()` read it, then `drawn.put()` poses B and leaves it on: trails, blade
+      fire, his materials, his `fx.update`, the CONTACT pass, the world's step and the HUD find the drawn one. A headless suite never calls `stepBegin`: it plays
+      the fight's body alone, whatever the switch says; one that is about the drawn body calls both itself (`anatomy.mjs` `stage`) and names its look. It sees the older figures
+      of Tian Lei, Wen Yao, Lu Wusheng and Halcyon as well (their models are loaded in a page only): a fault of a model's skin, hand or cloth is found on film. Whoever poses him outside `update` (a flow shot, a death) calls `drawn.live()` after it.
+    - **[contract] What is read off him after his pose and strikes, breaks, cues or hurts must ask for the fight's body:** `d.fightPoint(part, out)` (the striking
+      part, a black blow's crater), `d.drawn?.at('_hilt') ?? d._hilt` (one of his points; a thrown blade on its way home). His drawn points are for what is only
+      seen. `node scripts/bosses/parity.mjs <level> --moves --aside=1` draws him a metre beside himself and tells whatever reads the wrong one.
+    - *A kit's parts of a pose* are hooks both bodies run: `_poseParts(dt)` (between the animator and the layers: a scabbard, an off-hand blade), `_poseLate(dt)` /
+      `_poseUndo()` (after his drawn points: guns on their line), `_poseLook(dt)` (what his look turns after the pose), `_fromPose(dt, act)` (what the fight takes off
+      A), `_drawnNodes(add)` (joints of his own that a pose writes), `_drawnKit(D)` (what B needs of its own), `eachAnim(fn)`. Only the joints in that list change hands:
+      a kit that writes one outside them is drawn wrong with the switch on.
+    - *Keys for the eye* (`duelist/twin.js`, `realise.js`): `makeRealise({ …, drawn: { set(phase), each, moves: { <move>: { beats: { <i>: keys | (old, beat, beats, phase) => keys },
+      recovery } } } })`, or `drawnKeys` on a beat, `drawnRecovery` on a move; `hangTwins(CLIP, (name, clip) => clip | null)` for guards and reactions. A twin is as long
+      as its clip (`hangTwins` throws otherwise) and strikes where and when the clip does. A key may carry two fields more than a pose has: `s` (seconds from the beat's
+      contact, instead of its share) and `up` (m his body is drawn over the floor). `kit.drawnPoses` is the drawn body's own pose set (guard, stance, walk).
+    - *The pieces*, a file each: `walk.js` (`walk`, `stand`), `soles.js` and `clipGait.js` (`feet`: what lies on the floor; the models' own walks), `footwork.js` and
+      `strides.js` (`legs`: his feet in a move), `joints.js` (`arms`, `legs`), `drawnClock.js` (`contact`: a blow meets him once, in the frame the fight tells it), `trunk.js`
+      (`trunk`), `drawnReact.js` and `reactPoses.js` (`react`), `drawnCloth.js` and `clothBody.js` (`cloth`), `thousandFox/clones.js` (`selves`); each boss's own keys and
+      hands in `<boss>/drawn*.js`. Asked of the brain: `brain.dashDone(b, t)` (0..1: how much of a beat's dash is behind him).
+    - *What the layers ask of one another* (all on B; a kit must not write these names on it). `d.carries` (0..1, a getter of the boss): how far what is in his
+      hands is the fight's (Anselm's bench): the trunk gives the hands back to it. `B.hovers` (0..1): nothing of him strides. `B.rides` (m): something of his own
+      carries his root that high over the street: his feet hang to the street, not to his root. A clip's `up`: its own height; every part of him is taken at
+      the height of its own moment. **The order:** the feet are placed (`_feet`), then the reach shift moves the body onto the hero (react.js), then the joints have the last
+      word. So the planner counts that shift for a foot only where it brings the hip nearer to it (`footwork._onto`), and react.js sets back only a foot
+      that came down with it. A dash is known by its own clock (`footwork` `runs`: one step of each foot however long it is), a blink by a root that goes
+      further than `S.jump` in a frame with no dash on: there the feet are put down where he is. Who comes out of a leap falls as one body until his feet are
+      down, stays in his legs `TRUNK.home.sit`, and only then goes home (`trunk._wayHome`).
+    - *Vaelgrim* (`wyrm`): `dragon/drawn/body.js` lays the owner's model anew after `glbModel.js` `sync` and takes it off again before the next (the hidden drake is the
+      fight's). *The Hauler* (`hauler`): `hauler/drawn.js`, a second set of joints his plates hang on, posed at the end of `Hauler.update`; `h.tail` is where his burners are drawn.
+    - `anatomy.js`, `realise.js`, `twin.js`, `soles.js`, `drawnParts.js`, `copyState.js` are read by files that load late: none of them may import the hero (as
+      `bodyPieces.js` above).
+    - *Tools:* `scripts/bosses/README.md` (films, meters, the same fight on two builds, the review's recorder); `/?bossPractice=1` (`src/dev/README.md`).
+    - Held by `tests/integration/anatomy.mjs` (run.mjs `anatomy`: `twin`, `snaps`, `fight`, `joints`, `legs`: every move's soles, standing legs, kicks at the hit,
+      hips on the way up, how fast a foot flies and how fast the clock makes up a freeze; `walks`: his feet after a hero who turns about; `options`: every move laid out under every option of every look switch), `wyrmDrawn.mjs`, `haulerMotion.mjs`: a new duelist's level is walked with no change there. `tests/namecheck.mjs`: no class and no object
+      literal gives a name twice (the second quietly replaced the first).
   - **The duelists' free wrist** (ADR-311; `duelist/freeWrist.js`, `?freeWrist=0|a|b`, `b` the default, the owner's
     pick, 2026-12-22): `HeroAnimator` `opts.freeWrist` (`() => '0' | 'a' | 'b'`, read live; ignored with `opts.freeHand`) turns
     `rig.arms.L.wrist` after the free arm's solve (`_bossWrist`): it writes the fingers' way into the pose's `lD`
@@ -906,10 +960,14 @@ Render helpers for creature modules:
     wing membranes), morph targets, a partial `drawRange`, a mesh with `onBeforeRender` /
     `onAfterRender`, `userData.noBatch = true`, and meshes added to an actor after its
     `batchRigid` call. A source's geometry and material must not be swapped or edited after the
-    build (rebuild the set instead); mirroring (a negative scale above a source) is baked into the
-    batch's winding at build time. Each batched source gets `userData.batchRun` `{ mesh, i0, ic, v0, n }`:
-    its run of its batch's index and of its vertices (the breakables move and fold single triangles
-    there: "Bites", below; nothing else may write there).
+    build: what is on the screen is the batch's copy, while everything that reads the meshes (the tests, the
+    Lab's plain views) shows the change, so nobody notices. Rebuild the set instead (Shen Hui's and Bai Wuji's
+    `drawnSkin.js`), or, for points moved in place and as many as before, call `recopyPoints(mesh)` (Anselm's
+    `drawnModel.js`); a shape that comes and goes in a fight is a mesh of its own in the batch, shown and hidden.
+    `node tests/integration/anatomy.mjs . skin` compares the two on every duelist. Mirroring (a negative scale above
+    a source) is baked into the batch's winding at build time. Each batched source gets `userData.batchRun`
+    `{ mesh, i0, ic, v0, n }`: its run of its batch's index and of its vertices (the breakables move and fold single
+    triangles there: "Bites", below).
   - `CONFIG.render.batch` (default `true`; `false` when the page URL has `?nobatch`, read once in
     `core/config.js`): with it off `batchRigid` returns an empty set and every mesh is drawn as
     before — an A/B switch for frame rate and image checks.
@@ -1027,7 +1085,8 @@ styles, updates on `visualStep` and clears its transient marks on retry.
 `advance()` carries the filters through intermediate sim ticks. The view
 passed to `duelContact.render` calls `present()` before the pipeline and
 `restore()` in a finally block. Guard and recoil crossings own the player
-until the first release pose has elapsed. The attack clock writes the current
+until the first release pose has elapsed (unless `heroMotion.crosses`, below).
+The attack clock writes the current
 motion to `game.heroAction` for the draw. Only presentation reads that record.
 
 `setCombo('a')` selects Quick on the default Tripo hero. A light with
@@ -1039,6 +1098,115 @@ without changing the pool's lifetime, damage events or the random stream.
 (combat/shotcut), and the next pose is drawn that much further along its lead-in.
 `arrive()`: the next pose is the clip's own, with no limit on how fast a joint may turn to it: the picture in
 which such a swing meets something. `entering` is true while a swing's lead-in still blends.
+
+Run 03 (ADR-run-carry) stages the sword arm before the pose graph reads the
+stride. The heavy button can start a low charge pose while the attack clock
+still owns a pending heavy. The flame follows the final visible blade, including
+frames owned by duel contact. A recording that changes the camera sets
+`heroMotion.deferBlade` and calls `projectBlade()` once the camera and actor lean
+are final. The normal game projects during `present()`.
+
+**The refinement pass (ADR-hero-refine).** Five switches in `entities/player/refine.js`: `heroStance`, `lockRun`, `cloak`,
+`thrust`, `cleanJoin`. The game opens with the ninth round (`REFINE_DEFAULT`, the owner's pick); `0` is the motion before, frame
+for frame. The default holds for the hero the game ships with: another `?heroLook=`, `?heroMotion=0` and a suite with no address
+stand at `0` unless told, and `?refine=0` turns all five off.
+There are nine rounds. `?refine=a|b|c|d|e|f|g|h|i` turns a whole one on (`REFINE_ROUND`: what was accepted of an earlier one stays in
+it) and one beside it wins (`?refine=i&cloak=0`). A switch has options of its own (`REFINE_IDS`: `cleanJoin` ends at `c`,
+`cloak` ends at `c`, `lockRun` at `e`; `heroStance` has an `e` beside `d`, the same guard on other feet, a `g` beside `f`, half as far down, an
+`i` beside `h`, a little steeper, and `j`: `i` with a foe locked on, the guard before without).
+Read one with
+`refined(name)`, set it live with `setRefined(name, id)`. None of them moves him or his hits
+(`tests/integration/refine.mjs`), except the heavy after a running or rolling light, below.
+Each round reads the same tables one row over, and the ones already shown stay what they were, bit for bit: a change made for
+a later one in a file they share sits behind the switch it belongs to (`since('heroStance', 'c')`: at `c` and at every option after it).
+
+- `heroStance.js` holds the redrawn hold and guard as rows of data. `write()` puts a row on the pose channels
+  and `asHold()` makes it a hold like the others, with its `row`. A hold whose feet stand the other way round
+  must not change which foot a cut steps off: `anim.js` `_stood()` keeps the step the first cut had. With it on,
+  `Grip.stepFree` shuts the free glove while he stands or runs locked on (`digits.fist`, 0..1 in 7 ticks) and
+  `Digits.turn` folds its four fingers at the knuckles, over a hinge measured from the skin no copy of the glove bends.
+  Round `b` has a hold (both hands on the hilt) and no guard of its own: `GUARD_ARM.b` lowers the sword arm of
+  `refStance.js` `refGuard()`. The guard's raise out of a stand and its way down keep `?tripoGuard=b`'s blend (`anim.js`
+  `standsGuard()`); only out of a drawn cut (`heroMotion.apart`) does the guard's arm take a way.
+  Round `c` is the hold and the guard before with the sword's edge turned to the foe: `COILED.c`, `GUARD_ARM.c` and, for the
+  feet under the guard, `GUARD_BASE.c` (one row for each foot ahead, so nothing steps). `GUARD_ARM.c.flat` is the blade's flat as
+  it is seen, so its `turn` is 0: `TripoGrip` adds none of the guard hand's half turn. Out of a run `RunCarry` lets go of the
+  arm at once and the `Handover` alone takes the sword to the guard, over `WAY.far` ticks for each radian it has to come round.
+  Rounds `d` and `e` keep `c`'s hold and have the original guard back, its half turn and its flat to the foe with it: `GUARD_ARM.d`
+  slides both fists down the blade's line (`low`, m) and says where the elbow goes. `d` has no row in `GUARD_BASE`, so the guard's
+  feet are the original's; `e` has `c`'s.
+  Its `f`, `g`, `h` and `i` (rounds `e` to `g`) name the grip and the blade outright (`hand`, `sw`), by what the player sees: up on his screen is up and ahead.
+  Out of a stand its arms go up over a `rise`, on the animator's own fade (`refStance.js` `riseGuard()`): nothing at either end of it,
+  and less of it the less of a turn the blade has to make.
+  `j` picks its row as the guard goes up: `guardRow(A)` gives `i` or, with no foe locked on, `own` (the guard before: no row in
+  `GUARD_BASE`, only the blade's direction for a crossing), and `A.guardLock` keeps that choice until it is down.
+- `lockRun.js` works inside `TripoClip.step` while a foe is locked on and he does not sprint (`share(A)`). It
+  turns the hips, the chest and the head, carries the sword arm (`back`), plants the soles and keeps the hips as low as
+  he stands (`plant`: `dip`, `walk`). Whatever it
+  leaves on a joint no clip resets, it gives back (`ribs`, the chest). While a blow moves him (`THROWN`) it holds his way
+  and his step: they are read from his speed, and a blow from behind turns that about.
+  Round `b` has a `carry`: `motion/runCarry.js` draws both arms as in the free run, by a share of their own (`armed()`, a spring
+  each way, `into`), and `TripoClip` mixes the sword from the stance's hold to the run's as the two are seen, `TripoGrip`'s quarter
+  turn in the hand taken in. Round `c` is `b` with `back.free`: how much of the clip's own swing the left arm has as he backs off.
+  Round `d` is `c` with `back.hangs`, where that arm is while the run's share of it comes and goes (a start, a stop), `slack`, how
+  much sooner the swing leaves it, and `past`, how far round to backing off he is for it. Round `f`'s `e` is `d` with `back.limp`: how much
+  of the hand's own direction is given up for the forearm's line on the way to the hilt. `clear()` (`heroMotion.freeRoom`, 1 .. 0) is how much
+  of `bodyClearance.js`'s rule for the free fingers is left as they come onto it.
+- `motion/level.js` corrects the takes Roll, H, C and RL once, into a copy, when `Takes` first reads one.
+  `heroMotion.level` is `thrust` or `cut` while such a take is drawn, and `ContactPose` then turns a warded
+  blade aside and never up. A row's `arm` (round `b`) also says where the elbow and the fist are turned on the way.
+  Round `c` lays `EDGE`'s rows over `LEVEL`'s: `flat` keys which way the blade's flat faces (square to his sides), and `over`,
+  `ahead`, `open` and `hand` say where the fist and the elbow are, in place of `arm`. `RL`, the running light, has no row there.
+  Round `d` reads `KEEP` in place of both: rows for the sword arm alone, over the take's own body, `whole` ones (they hold from
+  its first frame to its last). `Takes` is asked with the stage: the dodge roll plays the rolling light's take up to the light, and is
+  not lent its rows (`lent`).
+  Round `e` reads `OWN`, whose rows are `kept`: the arm, the wrist and the fist stay the take's. `up` and `foe` say where the blade is
+  to point, and `motion/cant.js` turns the sword to it inside the fist, on the joints as they are shown (`graph.show()`), 22 degrees at the
+  most. The fingers it then leans on give way (`Cant.give`, on the skin `Grip` has fitted), or the hilt comes out through the first one.
+  Everything before that (`Way`, `Handover`, the wrist's limits) goes on reading the sword on the line the glove holds it on.
+  Round `f` reads `STILL`: `OWN`'s rows and `hold`, `palm`, `still` and `arm`, which keep the hand on the forearm as the take has it at
+  full reach and the forearm behind the blade. Its `cloth` says how the sleeve of the upper arm lies: `Takes.cloth()` gives the turn at which
+  it stands still to the eye, and `motion/sleeveTurn.js` puts it there on the pieces as they are shown (`graph.show()` / `restore()`),
+  in place of the turn `TripoGrip._armTwist()` reads off the simulated arm.
+  Round `g` reads `EVEN` for the rolling light and `STILL` for the rest: `cuff` is how high the end of the forearm is over the
+  shoulder, at the distance the take has it.
+- `motion/way.js` (the sword arm) and `motion/freeArm.js` (the other) join two drawn poses nothing authored
+  joins: a hand goes round his ribs on one side and keeps to it. `Handover` starts one by itself wherever the
+  drawn pose jumps, and keeps an elbow under 9 cm a tick (`WAY.elbow`). Give a new join a `Way`, never a blend across
+  his body. The fist goes with the sword on it (`Way.ride`), and the sword turns inside the fist whichever way round adds up to the
+  least to the eye (`Way.slid`); beside round `a`'s stance it still goes by the forearm. With `cleanJoin=b` a way that
+  would bend the wrist past `WAY.wrist.most` (`strain()`) goes over his shoulder instead (`WAY.past`), the blade behind him, and the free arm
+  makes way for it (`FreeArm.aside()`, `performance.aside`), also when he is let go on the way (`hasten()`, `out`). The way to a parry is paced in the frames of
+  its freeze, not in ticks; `heroMotion.arrived` (0..1) is how far it has come, and `DuelContact` turns him by that much.
+  Out of a thrust held level (`e`), the way is `steady`: his ribs come up out of the lunge before the arm is home, so the cuff's height is
+  led as it is off the floor, not in his ribs. `Cant.ease()` lets the sword back into the fist meanwhile, and the room `seatWrist()`
+  gives a straight arm closes over the same way. A way to a guard is not `steady`.
+  A roll out of a move has one as well, and the fist turns with his trunk meanwhile: `RollContact.place()` keeps the
+  sword out of the floor too, so a blade that trails the roll lifts all of him. `AttackClock` starts a take anew for a roll
+  out of a roll (`track.rolled`).
+- `motion/clock.js` and `motion/carry.js` draw the way into a charge (`cleanJoin=c`). A held heavy is Piercing Gale's wind-up for 0.3 s
+  and a charge after that, two states of the fight; drawn, it is one motion. A press still down where the attack clock slows leans over
+  into the charge's own take (`lean()`: H into C, HH into CC, mixed over 9 ticks, `track.lean`), at the pace it has, and one law of the ticks the button has been
+  down (`pull()` / `pulled()`) takes it back to the bottom of the coil through both states. Let go early it leans back (`unlean()`).
+  A press that was down before he was free (`LEAN.late`), or a charge straight out of a blow, picks the coil by the side that blow left him on (`coil()`).
+  `track.carry` is the join for it: `Carry` plays the new take from its first frame and lets what he is drawn off it run out over 8 to 20
+  ticks, from the speed he is moving at. `performance.before` keeps the pose a tick back for that. Out of a running heavy the sword arm has to come round him,
+  so that one is a `Way`, eased in (`track.soft`), and `chargeWalk.js` plants the boots where the thrust left them.
+  A charge out of a run (`runGather`) keeps the entry it had.
+- The glove closed on the hilt is shown by the simulation as soon as ITS hand is there; `performance.bridge()` shows the
+  open one until the drawn arm is. Anything set by visibility like this is set again in `performance.repaint()`: a second
+  paint of the same tick (a pause, a second camera, a screen over 60 Hz) comes with `dt` 0 and takes that path.
+- `heroMotion.crosses` is true while the drawn figure can stay in its take through a contact of two blades.
+  `DuelContact` then stages him (`stage()` / `unstage()`), solves the crossing on the joints that will be
+  drawn, and shares the turn out by its own weight. With it false, the crossing owns the player as above.
+- `motion/cloak.js` replaces the model's three cape boards by a net of cloth hung from the drawn shoulders,
+  stepped at 120 Hz from `graph.show()`. It reads the figure's joints, the floor and `world.life.wind`, and
+  writes only the drawn surface. A cut in time (a teleport, a reset, a hidden tab) lays it out afresh.
+  In round `b` the model's own sheet leads it (`led`, 0..1): 1 is that sheet, point for point, and nothing is solved; 0 is the
+  net hung off his back. It is let go only while he stands (`Air.busy`, `led.speed`, `led.turn`).
+  `c` lets it go as he backs off from a foe too (`Air.locked`; `backing`, 0..1, by how much of his speed is backward from the way his
+  hips and chest face, not from his foe). The net is drawn to a hang of its own there (`hangs()`): the sculpted sheet turned about his
+  shoulders by a damped swing that feels his change of speed, and by the leg that reaches back, each side by its own.
 
 ## Module contracts
 
@@ -3197,9 +3365,9 @@ showTitle() / hideTitle();  showPause(bool);  toggleHelp()
 // the pause menu (ui/screens.js PauseMenu): RESUME · QUALITY · SOUND · CONTROLS · FULLSCREEN /
 // PAD POSITION / PAD SIZE (touch) · WHAT'S NEW · QUIT TO TITLE (pressed twice within 3 s → flow.quitToTitle())
 ```
-**WHAT'S NEW** (ADR-116): `ui/changelog.js` exports `GAME_VERSION` (= package.json `version`),
+**WHAT'S NEW** (ADR-116): `ui/changelog.js` exports `GAME_VERSION` (worked out, below),
 `RELEASES` (newest first: `{ version | null, label?, date?, summary, entries: [{ date, title, notes:
-[string] }] }`; `version: null` is the LATEST release, the work since the last version) and
+[string] }] }`; `version: null` is LATEST, the changes merged since the last release) and
 `entryId(entry)` (`date|title`). `ui/changelogPanel.js` `ChangelogPanel` (`hud.newsUi`): `open()`,
 `close()` (marks every entry read), `toggle()`, `on`, `unseenCount()`, `onChange(fn)` (after a read),
 `markAllSeen()`, `scroll(px)`. Read ids live in localStorage `gcd.whatsnew.seen`; with none, only the
@@ -3208,12 +3376,17 @@ while it is open `flow._title` does not start the game and the gamepad drives on
 D-pad scroll). Badges: the title button's `.ab-news-badge` ("N NEW") and the pause item's value
 ("N NEW ›"). New entries are not written in `changelog.js` (ADR-history-fragments): each is the
 `## What's new` list of a file in `changes/`, which `changelog.js` imports as `./whatsNew.gen.js` (a
-dynamic import, top-level await; none headless) and puts first in LATEST (made if a release left none).
+dynamic import, top-level await; none headless). It holds `VERSION` and `GROUPS` (newest first: `{ version |
+null, date?, entries }`), the changes by the release they came in; the entries written in `changelog.js` close
+the oldest group. **The version** (ADR-auto-version, `scripts/version.mjs` `versionInfo`): the newest release
+tag behind HEAD plus the biggest `bump:` of the change files after it, `0.6.0-dev.7` while changes wait,
+`0.5.0` on a release, `0.0.0-dev` headless or with no tags. On `live` it comes from `release.json`
+(`{ version, commit, releases: [{ version, date, files }] }`), which `scripts/release.mjs` adds there.
 That module is no file: `scripts/serve.mjs` answers `/src/ui/whatsNew.gen.js` from `scripts/history.mjs`
 `whatsNewModule()` on each request, and `scripts/build.mjs` bundles it through an esbuild plugin.
 `tests/changelogcheck.mjs` (in `npm test`) checks every CHANGELOG.md → [Unreleased] headline has a LATEST
-entry with the same title, the entries' form (the written ones and `changes/`), the version, and the
-history files (`scripts/history.mjs` `checkHistory`).
+entry with the same title, the entries' form (the written ones and `changes/`, its `bump:`), and the
+history files (`scripts/history.mjs` `checkHistory`); `tests/versioncheck.mjs` the version and a release.
 **Touch layout:** the touch controls add `.ab-touch` to the HUD root (`.ab-root`). Elements with
 `kb-only` are hidden then, `tp-only` ones only show then (title "PRESS ANY KEY" ↔ "TAP TO BEGIN",
 the keyboard ↔ touch control lists in the title and pause menu, the pause menu's FULLSCREEN item
@@ -3575,7 +3748,8 @@ ABILITIES `share` and the Training bar's `SHARE` copy such a link (on a dev host
 address, `LIVE_ORIGIN`). Not in the store build (no Lab there).
 **Review links** (ADR-review-links): `?show=dummy` (Training's DUMMY, `training.js` `DUMMY`, not in `SITUATIONS`) is
 free play on the boss loaded: AI off, his guard held down (`Training._guardDown`), health refilled under 30 %, set up
-again after a kill, the hero in god mode in sword reach with his own aim; it runs until stopped. `?show=approach`
+again after a kill, the hero in god mode in sword reach with his own aim; it runs until stopped. With `&lock=1` he starts
+locked on (his hold, guard and locked run show from the first frame; the lock key still lets go). `?show=approach`
 (`APPROACH`, duelists only, not in `SITUATIONS` either) shows his footwork: 9 m off, he comes in and goes round, no attack,
 looped (ADR-hal-touch). On a local page with
 `?show=` or `&review=<label>` the review bar (`dev/reviewBar.js`) posts `{ verdict: 'approve' | 'changes', note,
@@ -5477,6 +5651,24 @@ A level with no row fails (a new level adds one). The hero, the boss and the eff
 fixed fight in the page (`__game`, `__tick`) and returns draw calls / triangles by pass, GPU ms by pass and frame
 (`EXT_disjoint_timer_query_webgl2`) per size, and script ms by module; `.perf/baseline.json` (git-ignored) is the
 machine's own.
+
+### Tests — the garbage budget (ADR-206)
+*Kind: **[hard]**, held as the cost budget is: over the limit fails, and the limit moves only on purpose, with `update`, said in the PR.*
+
+`tests/integration/garbage.mjs` plays one seeded fight on the Ashfall Courtyard without the picture (the Tripo hero, a
+light chain, a held heavy, the guard, a run, a roll; Shen Hui in the body he is drawn with): 600 frames to warm up, then 600
+in which it counts what a frame leaves for the browser to clean up. It counts and never times, so a busy PC and CI read the same.
+- `KB`: how much the heap grows in a frame while the collector is held off, everything the frame makes included. The
+  limit is 1.45 times the baseline, wide enough for ordinary changes.
+- `heroObjects`: the three.js objects made inside `hero.update`, `HeroMotion.present` and `HeroMotion.restore`, an exact
+  count. The limit is 1.25 times the baseline.
+- No plain list handed to `Vector3.fromArray` in those frames ("Conventions"), with no baseline: the test names the file
+  and line that did it.
+
+`tests/garbage-baseline.json` holds the two baselines and `node tests/integration/garbage.mjs . update` rewrites them.
+Over the `KB` limit the test also samples the heap and lists where the garbage is made now: a hint, since node's figure
+for a single function swings from run to run, which is why no function has a limit of its own. The picture's own share
+(`render/pipeline.js`) and the other levels are not counted.
 
 ### Tests — the `life` suite (`tests/integration/life.mjs` + `tests/integration/life/<piece>.mjs`)
 `node tests/integration/life.mjs . <scenario>` (`all`, a file name, or `<file>.<name>`; in `npm test` as

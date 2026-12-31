@@ -540,6 +540,31 @@ function setup(h, model, gltf, mode, userScale, dragon) {
   const rootW = new THREE.Quaternion(), rootWInv = new THREE.Quaternion();
   const springsOn = new URLSearchParams(globalThis.location?.search ?? '').get('wyrmTail') !== '0';
   let swayT = 0;
+  const aimFingers = (ends) => {
+    for (const F of fingers) {
+      // each finger from the GLB's wrist to the drake's finger tip there (rig.pt.wings[k].tips[i], world), swung
+      // from its rest under the hand and stretched along itself to reach it: the membrane folds, spreads and
+      // beats with the drake's wing and lies on its hit volumes
+      const tips = ends?.[F.k] ?? dragon?.rig?.pt?.wings?.[F.k]?.tips;
+      if (!tips) continue;
+      relP(F.hand, P0);
+      relQ(F.hand, F.QH);
+      for (let i = 0; i < F.bones.length; i++) {
+        const t = tips[i], b = F.bones[i];
+        if (!t || !Number.isFinite(t.x + t.y + t.z)) continue;
+        keepSide(_d.copy(t).applyMatrix4(rootInv), F.side, 2).sub(P0);
+        const len = _d.length();
+        if (!(len > 1e-5)) continue;
+        _d.divideScalar(len);
+        F.Q.copy(F.QH).multiply(F.rest[i]);
+        _a.set(0, 1, 0).applyQuaternion(F.Q);
+        _q.setFromUnitVectors(_a, _d);
+        F.Q.premultiply(_q);
+        b.quaternion.copy(inv.copy(F.QH).invert().multiply(F.Q));
+        b.scale.set(1, Math.min(WING.maxStretch, Math.max(WING.minStretch, len / (F.lens[i] * g))), 1);
+      }
+    }
+  };
   h.sync = (dt = 1 / 60) => {
     root.updateMatrixWorld(true);
     rootQInv.copy(root.getWorldQuaternion(_q)).invert();
@@ -666,29 +691,7 @@ function setup(h, model, gltf, mode, userScale, dragon) {
       if (!neck) rootBone.updateMatrixWorld(true);
       footIK(dt);
     }
-    for (const F of fingers) {
-      // each finger from the GLB's wrist to the drake's finger tip there (rig.pt.wings[k].tips[i], world), swung
-      // from its rest under the hand and stretched along itself to reach it: the membrane folds, spreads and
-      // beats with the drake's wing and lies on its hit volumes
-      const tips = dragon?.rig?.pt?.wings?.[F.k]?.tips;
-      if (!tips) continue;
-      relP(F.hand, P0);
-      relQ(F.hand, F.QH);
-      for (let i = 0; i < F.bones.length; i++) {
-        const t = tips[i], b = F.bones[i];
-        if (!t || !Number.isFinite(t.x + t.y + t.z)) continue;
-        keepSide(_d.copy(t).applyMatrix4(rootInv), F.side, 2).sub(P0);
-        const len = _d.length();
-        if (!(len > 1e-5)) continue;
-        _d.divideScalar(len);
-        F.Q.copy(F.QH).multiply(F.rest[i]);
-        _a.set(0, 1, 0).applyQuaternion(F.Q);
-        _q.setFromUnitVectors(_a, _d);
-        F.Q.premultiply(_q);
-        b.quaternion.copy(inv.copy(F.QH).invert().multiply(F.Q));
-        b.scale.set(1, Math.min(WING.maxStretch, Math.max(WING.minStretch, len / (F.lens[i] * g))), 1);
-      }
-    }
+    aimFingers();
     if (eyes) {
       eyes.bone.updateWorldMatrix(true, false);
       for (let i = 0; i < eyes.local.length; i++) h.eyes[i].copy(eyes.local[i]).applyMatrix4(eyes.bone.matrixWorld);
@@ -697,6 +700,12 @@ function setup(h, model, gltf, mode, userScale, dragon) {
   h.ready = true;
   h.holder = holder;
   h.heatFingers=fingers;h.tune = { TAIL, WING, SWAY }; // (the Lab / a console can tune these live; the springs read TAIL each frame)
+  // (what the drawn body stands on, drawn/body.js; `sails`: the fingers aimed at the drake's again, once it has moved the wings, or at ends of its own;
+  // `face`: the eyes, once it has moved the skull. Where the fire leaves the jaws, jaw.shift, stays the retarget's: shots start there;
+  // `gape`: how far the jaw is open, rad)
+  h.parts = { mesh: src, g, sails: aimFingers, gape: () => (jaw ? (model.jaw.rotation.x || 0) * JAW.gain : 0), face() {
+    if (eyes) for (let i = 0; i < eyes.local.length; i++) h.eyes[i].copy(eyes.local[i]).applyMatrix4(eyes.bone.matrixWorld);
+  } };
   h.sync();
 }
 

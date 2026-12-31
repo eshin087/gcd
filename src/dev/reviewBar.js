@@ -22,7 +22,7 @@ const CSS = `
   background: rgba(8, 6, 4, 0.88); border: 1px solid rgba(255, 150, 60, 0.45);
   font: 600 11px 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; color: #e8d6c0; }
 .rv-root.rv-hidden { display: none; }
-.rv-what { flex: 0 1 auto; min-width: 0; color: #ffb070; letter-spacing: 0.12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26vw; }
+.rv-what { flex: none; min-width: 0; color: #ffb070; letter-spacing: 0.12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26vw; }
 .rv-note { flex: 1 1 180px; min-width: 90px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.18);
   color: #f2e6d8; font: inherit; padding: 4px 6px; outline: none; }
 .rv-note:focus { border-color: rgba(255, 170, 90, 0.8); }

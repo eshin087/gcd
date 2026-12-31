@@ -33,6 +33,19 @@ export function playlists(lib){
   });
 }
 
+// Both pages list the phases, then the playlists. A review whose playlists
+// are the way in puts them first with routesFirst.
+export const reviewLists=(lib,cards)=>lib.routesFirst?[...playlists(lib),...cards]:[...cards,...playlists(lib)];
+
+// The recorder may save WebP as well as JPEG. The first bytes tell them
+// apart, so exports and other browsers get the right label.
+export const pictureType=head=>String.fromCharCode(...head.slice(0,4),...head.slice(8,12))==='RIFFWEBP'?'image/webp':'image/jpeg';
+
+// Every take opens on the player's own view (ASCII · Player), whichever
+// camera the take before was watched from. A take filmed without that view
+// opens on the camera it names.
+export const openingCamera=t=>Object.hasOwn(t.angles,'ascii')?'ascii':t.angle??Object.keys(t.angles)[0];
+
 export function markedFrame(t,index=0,cam,phase=t.phase??'all'){
   const cue=t.review[index];
   const params=new URLSearchParams({reel:1,phase,take:t.name,f:cue.frame,
@@ -87,6 +100,11 @@ async function metadata(id,signal){
   return JSON.parse(json);
 }
 
+// A camera on both actors that this take has: the one asked for, else its
+// first. A review need not have filmed the close-up or the gameplay angles.
+export const sceneView=(angles,first='close')=>
+  Object.hasOwn(angles,first)?first:Object.keys(angles).find(a=>!isSurface(a))??first;
+
 // Read only the camera matrices and measurements until a view fits. In
 // particular, a long review take need not load its pictures a second time.
 export async function findView(entry,current,actor,signal,accept){
@@ -119,10 +137,11 @@ async function archived(id,signal,urls,update) {
   }))).blob();
   if(take.frames.length!==take.sizes.length || total!==blob.size)
     throw Error('Incomplete recording · '+id);
+  const type=pictureType(new Uint8Array(await blob.slice(0,12).arrayBuffer()));
   signal.throwIfAborted();
   let i=0;
   take.images=take.sizes.map(n=>{
-    const url=URL.createObjectURL(blob.slice(i,i+=n,'image/jpeg'));
+    const url=URL.createObjectURL(blob.slice(i,i+=n,type));
     urls.push(url);
     return url;
   });

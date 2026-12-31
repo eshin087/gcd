@@ -136,6 +136,9 @@ export function cameraFor(g,spec,shot,at=()=>0){
   if(height!=null&&(!Array.isArray(height)||height.length!==shot.frames||
     !Array.from(height).every(Number.isFinite)))throw Error('Invalid close view height track');
   const {player:p,dragon:d,THREE,U,camera:cam,pipeline}=g;
+  // The green letters occupy cells in this view. Wait until the camera
+  // and lean are final so each draw emits just one set of blade effects.
+  const hero=g.heroMotion,deferred=hero?.deferBlade;
   const target=new THREE.Vector3(),forward=target.clone(),v=target.clone();
   const focus=actor==='boss'?d:p;
   const radius=shot.radius??(shot.air?8.6:shot.art||shot.finisher?8:focus===d&&d.model?12:focus===d&&d.h?10:5.65);
@@ -146,7 +149,7 @@ export function cameraFor(g,spec,shot,at=()=>0){
   const saved=bodies.map(()=>({}));
   const uniforms=['uCamPos','uFocus','uCamRight','uCamUp','uBladeUp','uPlayerScreen','uBossScreen']
     .map(key=>[U[key].value,U[key].value.clone()]);
-  const render=pipeline.render;
+  const own=Object.hasOwn(pipeline,'render'),render=pipeline.render;
   const screen=(a,u,height)=>{
     v.copy(a.position);
     v.y+=height;
@@ -154,6 +157,7 @@ export function cameraFor(g,spec,shot,at=()=>0){
     v.project(cam);
     u.set(.5*v.x+.5,.5*v.y+.5,depth,height===0?1:0);
   };
+  if(hero?.projectBlade)hero.deferBlade=true;
   pipeline.render=function(...args){
     base.copy(cam.position);
     rotation.copy(cam.quaternion);
@@ -195,6 +199,7 @@ export function cameraFor(g,spec,shot,at=()=>0){
         a._updateLean();
         a.object3d.updateMatrixWorld(true);
       }
+      hero?.projectBlade?.();
       return render.apply(this,args);
     }finally{
       cam.position.copy(base);
@@ -206,6 +211,11 @@ export function cameraFor(g,spec,shot,at=()=>0){
         a.object3d.updateMatrixWorld(true);
       });
     }
+  };
+  return ()=>{
+    if(own)pipeline.render=render;
+    else delete pipeline.render;
+    if(hero?.projectBlade)hero.deferBlade=deferred;
   };
 }
 
@@ -313,9 +323,11 @@ export async function prepare(w,spec,shot,recipe={}){
     p.debug.god=false;
   }
   let frame=0;
-  cameraFor(g,spec,shot,()=>frame);
-  if(spec.angle!=='close'||!shot.closeHeight)return tick;
-  return dt=>{tick(dt);frame++};
+  const restoreCamera=cameraFor(g,spec,shot,()=>frame);
+  // Keep prepare() callable for standalone capture scripts.
+  const step=dt=>{tick(dt);frame++};
+  step.restoreCamera=restoreCamera;
+  return step;
 }
 
 function combat(g){
@@ -418,7 +430,8 @@ export async function session(w,spec,shot=shots[spec.name],recipe={}) {
       else delete pipeline.updateZoomArt;
       geometry?.dispose();
       observer.dispose();
-      const draws=finishDraws?.();
+      let draws;
+      try{draws=finishDraws?.()}finally{tick.restoreCamera?.()}
       if(draws&&draws.length!==frames.length)throw Error('Frame and render counts differ');
       return {spec,seed:633,fps,profiles,frames,images,surface:geometry?.surface,draws,
         referenceDraws:recipe.referenceDraws??undefined};

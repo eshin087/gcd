@@ -2,6 +2,7 @@
 // existing left cuff follows its inlet, fading to zero before the elbow.
 // No motion of a joint, the hand or the wrist pivot is needed.
 import { Matrix3, Matrix4, Vector3 } from 'three';
+import { put, take, vertexNormals } from '../points.js';
 import { ease } from './phrases.js';
 import { seatCuff } from './wrist.js';
 
@@ -119,7 +120,7 @@ export function makeBracer(rig, bind) {
         }
       }
       a.needsUpdate = true;
-      mesh.geometry.computeVertexNormals();
+      vertexNormals(mesh.geometry);
       return panel.shift(delta, true);
     }
     const weight = counter ? 1 : turn ? ease((p.atk.t - p.atk.def.windup) / 0.025) : 0;
@@ -289,8 +290,10 @@ function makePanel(rig, bind, fore, size, start, span) {
     into.copy(rig.sword.matrixWorld).invert().multiply(fore.matrixWorld).multiply(toArm);
     back.copy(into).invert();
     for (let j = 0; j < points.length; j += 3) {
-      v.fromArray(points, j).applyMatrix4(into);
+      take(v, points, j).applyMatrix4(into);
       if (v.z < -0.17 || v.z > -0.039) continue;
+      // (`min` is 0.041 at the most. Math.hypot makes an object at every call.)
+      if (v.x * v.x + v.y * v.y > 0.0017) continue;
       const w = ease((v.z + 0.17) / 0.037) * ease((-0.039 - v.z) / 0.037);
       const d = Math.hypot(v.x, v.y);
       const min = 0.032 + 0.009 * ease((-0.098 - v.z) / 0.026);
@@ -298,7 +301,7 @@ function makePanel(rig, bind, fore, size, start, span) {
       const k = 1 + (min / d - 1) * w;
       v.x *= k;
       v.y *= k;
-      v.applyMatrix4(back).toArray(points, j);
+      put(v.applyMatrix4(back), points, j);
     }
   };
   return panel;
@@ -345,11 +348,11 @@ function fitLining(fill, palm, panel) {
         .addScaledVector(across, radius * Math.cos(a))
         .addScaledVector(side, radius * Math.sin(a));
       if (w < 1) v.lerp(n.fromBufferAttribute(attr, k), 1 - w);
-      v.toArray(attr.array, k * 3);
+      put(v, attr.array, k * 3);
     }
   }
   attr.needsUpdate = true;
-  mesh.geometry.computeVertexNormals();
+  vertexNormals(mesh.geometry);
 }
 
 // The yellow upper sleeve contains a broad loose flap and several torn

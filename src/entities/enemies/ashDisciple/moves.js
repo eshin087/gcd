@@ -1,3 +1,6 @@
+import { twin, hangTwins } from '../duelist/twin.js';
+import { DRAWN, thrustDrawn } from './drawnKeys.js';
+import { DRAWN_CLIPS } from './drawnClips.js';
 import { TELL } from '../../../combat/rules.js';
 import { DIM } from '../../player/model.js';
 import { compileClip, completeBeat, GUARD } from './poses.js';
@@ -63,7 +66,7 @@ const W2B = (wAz, yaw) => wAz - yaw; // a world-relative blade azimuth → body 
 
 /** Thrust beat keys: the blade drawn back along the body at the cock, driven home at the impact
  *  on a long lunge, held through the active frames, then a beat of follow-through. */
-const thrustKeys = (k = 1, cock = 0.74) => withForm(thrustKeys0(k, cock), thrustKeys0(k, cock));
+const thrustKeys = (k = 1, cock = 0.74) => withForm(twin(thrustKeys0(k, cock), thrustDrawn(k, cock)), thrustKeys0(k, cock));
 const thrustKeys0 = (k = 1, cock = 0.74) => [
   [cock * 0.5, { gather: true, ...COIL, bY: -0.18 * k, rH: [-0.04, -0.18, 0.12] }],
   [cock, { ...COIL, rH: [-0.08 * k, -0.24, -0.02], bY: -0.24 * k }],
@@ -1358,6 +1361,7 @@ export const CLIPS = {
 /** Compiled reaction clips (build time). */
 export const CLIP = Object.fromEntries(Object.entries(CLIPS).map(([k, c]) => [k, compileClip(c.keys.map(([t, pose]) => ({ t, ...pose })), c.dur, { hold: !!c.hold })]));
 for (const [k, c] of Object.entries(CLIP)) c.name = k;
+hangTwins(CLIP, (k) => DRAWN.compileClip((DRAWN_CLIPS[k] ?? CLIPS[k].keys).map(([t, pose]) => ({ t, ...pose })), CLIPS[k].dur, { hold: !!CLIPS[k].hold })); // (drawnClips.js; his drawn guard: drawnKeys.js)
 
 // ---------------------------------------------------------------- realising a move
 /**
@@ -1374,6 +1378,7 @@ export const realise = makeRealise({
     return m ? (b.motionKeys ?? null) : null;
   },
   recoveryKeysOf: (def) => (formOn() ? (def.formRecovery ?? null) : null),
+  drawn: DRAWN,
 });
 
 /** The guard pose (for tools). */

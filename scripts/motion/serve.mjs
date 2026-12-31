@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import {pipeline} from 'node:stream';
 import {readCards} from './cards.mjs';
+import {pictureType} from './library.js';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const modules=['app','portable','review','reviewTools','inspector','clean','compare','pair','library','guide','record',
@@ -17,6 +18,13 @@ const styles=['motion','clean','tools','library','home'];
 const types={'.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.html':'text/html; charset=utf-8','.frames':'application/octet-stream','.jpg':'image/jpeg',
   '.json':'application/json; charset=utf-8','.gz':'application/json; charset=utf-8'};
+
+// (the first bytes of a picture inside a recording)
+function peek(file,at){
+  const head=Buffer.alloc(12),fd=fs.openSync(file);
+  try{fs.readSync(fd,head,0,12,at)}finally{fs.closeSync(fd)}
+  return head;
+}
 
 export function createReview(dir){
   checkTemplate(false);
@@ -67,7 +75,7 @@ export function createReview(dir){
       length??=st.size;
       const ext=poster?'.jpg':path.extname(src);
       const headers={
-        'Content-Type':types[ext],'Content-Length':length,
+        'Content-Type':poster?pictureType(peek(src,start)):types[ext],'Content-Length':length,
         'Cache-Control':ext==='.frames'?'private, max-age=0, must-revalidate':'no-store',
         'Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff',
         'Content-Security-Policy':"default-src 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; base-uri 'none'"

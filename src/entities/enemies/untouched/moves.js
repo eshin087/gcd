@@ -5,6 +5,8 @@ import { X as ASC } from '../ascendant/moves.js';
 import { compileClip, completeBeat, GUARD, FRAGS, CLIPS as POSE_CLIPS, REACT as POSE_REACT, OPEN as POSE_OPEN, TRANSITION_KEYS as TK } from './poses.js';
 import { TUNING, perPhase } from './tuning.js';
 import { wjPolishNow } from './motion.js';
+import { hangTwins } from '../duelist/twin.js';
+import { DRAWN, clipTwin } from './drawnKeys.js';
 import * as MELEE from './moves/melee.js';
 import * as SPELLS from './moves/spells.js';
 import * as TERRAIN from './moves/terrain.js';
@@ -124,12 +126,13 @@ export const STREAK = 'tooSlow';
 // ---------------------------------------------------------------- reaction clips (the pose router's)
 export const CLIP = Object.fromEntries(Object.entries(POSE_CLIPS).map(([k, c]) => [k, compileClip(c.keys.map(([t, pose]) => ({ t, ...pose })), c.dur, { hold: !!c.hold })]));
 for (const [k, c] of Object.entries(CLIP)) c.name = k;
+hangTwins(CLIP, (k) => clipTwin(k, POSE_CLIPS[k])); // (as he is drawn: drawnKeys.js)
 export const REACT = POSE_REACT;
 export const OPEN = POSE_OPEN;
 
 // ---------------------------------------------------------------- realising a move
 // (ADR-255: a beat's `wjKeysP`, its polished keys, plays under `?wjPolish=a`: the duelist realiser's keysOf)
-export const realise = makeRealise({ TUNING, pace: TUNING.pace, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf: (b) => (b.wjKeysP && wjPolishNow() === 'a' ? b.wjKeysP : null) });
+export const realise = makeRealise({ TUNING, pace: TUNING.pace, MOVES, compileClip: (keys, dur) => compileClip(keys, dur), completeBeat, keysOf: (b) => (b.wjKeysP && wjPolishNow() === 'a' ? b.wjKeysP : null), drawn: DRAWN });
 
 /** The guard pose (for tools). */
 export { GUARD };

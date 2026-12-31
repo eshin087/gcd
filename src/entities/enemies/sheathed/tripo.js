@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { DIM } from '../../player/model.js';
+import { P } from '../../player/anim.js';
 import { partGeometry, sub } from '../../player/heroGeo.js';
 import { limbGeometry } from '../../../render/glyphGeometry.js';
 import { lookOf } from '../duelist/lookSwitch.js';
+import { copyState } from '../duelist/copyState.js';
+import { gaitMarks, mixStep, clipPhase, clipLift, clipDir, clipWay } from '../duelist/clipGait.js';
 
 // LU WUSHENG ON HIS TRIPO MODEL (`?wsModel=tripo`; ADR-sheath-tripo). The owner, 2026-12-07: his body from a rigged Tripo AI
 // model and his sword from a second one (docs/art/tripo/Wusheng.glb, wushengsword.glb; neither committed). The owner picked
@@ -273,7 +276,7 @@ const frameAt = (C, s, loop) => {
 
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const _uq0 = new THREE.Quaternion(), _uq1 = new THREE.Quaternion(), _uqp = new THREE.Quaternion();
-const _h = new THREE.Vector3(), _h0 = new THREE.Vector3(), _h2 = new THREE.Vector3();
+const _h = new THREE.Vector3(), _h0 = new THREE.Vector3(), _h2 = new THREE.Vector3(), _e = new THREE.Euler();
 const _bi = new THREE.Matrix4(), _f0 = new THREE.Matrix4(), _f1 = new THREE.Matrix4(), _sm = new THREE.Matrix4(), _sv = new THREE.Vector3();
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -310,6 +313,7 @@ export const TRIPO_REACT = Object.freeze({
   // the sword arm's share of the clip, its upper arm held in the WORLD (the clips are unarmed: at full weight the arm
   // flew out with the sword in it, and the chest's twist alone still swung the sword out flat at his side)
   armR: 0.2,
+  in: 0.1, // s: ... and how long it takes to be all there on the body he is drawn with (there in one frame it threw his free hand 40 cm)
 });
 /** Which clip answers a blow (`R`: the duelist's _reactHit): high on him the head clip, a thrust the stomach clip, a cut
  *  across from his side the side clip, else the two body clips in turn (a heavy blow the bigger one). */
@@ -329,6 +333,9 @@ export function pickHit(d, R, n) {
 export const TRIPO_DEATH = Object.freeze({ from: 0, to: 4.4 });
 export const wsDeath = () => lookOf('wsDeath', '0') === 'a';
 
+// (his hips and legs among the clips' joints: `under`)
+const HIPS = T ? T.TRIPO_CLIP_JOINTS.indexOf('pelvis') : -1, UNDER = T ? T.TRIPO_CLIP_JOINTS.map((j) => /^(pelvis|thigh|shin|foot)/.test(j)) : [];
+
 /** The model's clips over the animator's pose, on his rig. */
 export class TripoMotion {
   constructor(rig, pilot, host) {
@@ -340,6 +347,7 @@ export class TripoMotion {
     this.hitW = T ? T.TRIPO_CLIP_JOINTS.map((j) => (j.endsWith('R') && /^(upper|fore|hand)/.test(j) ? TRIPO_REACT.armR : 1)) : [];
     this.walk = clipOf('walk');
     this.run = clipOf('run');
+    this.marks = null; // where its feet land (duelist/clipGait.js; the drawn body's)
     this.u = 0;
     this.wLoco = 0;
     this.dir = 1;
@@ -360,17 +368,39 @@ export class TripoMotion {
     if (!P) return null;
     if (this.react?.R !== R) {
       const name = pickHit(d, d._reactHit, this.nHit++);
-      this.react = { R, C: clipOf(name), peak: TRIPO_REACT.peak[name] ?? 0.4, st: { C: null, s: 0, s0: 0, w: 0 } };
+      this.react = { R, C: clipOf(name), peak: TRIPO_REACT.peak[name] ?? 0.4, st: { C: null, s: 0, s0: 0, w: 0, t: 0 } };
     }
     const H = this.react, C = H.C;
     if (!C) return null;
     const dur = Math.max(0.05, R.clip?.dur ?? 0.3), u = R.t / dur;
     const st = H.st;
     st.C = C;
+    st.t = R.t;
     st.s0 = 0;
     st.s = H.peak * smooth(0, P.to, u) ** 0.8;
     st.w = P.w * smooth(0, 0.08, u) * (1 - smooth(P.out, 1, u));
     return st.w > 0.003 ? st : null;
+  }
+
+  /** The body he is drawn with (`?anatomy=react`): the hips of the hit clip that plays, into the pose `p` before his legs are laid
+   *  (duelist/drawnReact.js `under`). The clip's own legs stood where the model's guard has them: his feet were half a metre off
+   *  their spots in one frame, and back in another as it let go. They stand and step like any man's; all over them is the clip's.
+   *  → how much of the clip there is. */
+  under(p) {
+    const st = this._reactNow();
+    if (!st) return 0;
+    const C = st.C, x = frameAt(C, st.s, false);
+    _q2.setFromEuler(_e.set(p[P.pelvX], p[P.pelvY], p[P.pelvZ]));
+    _e.setFromQuaternion(_q2.slerp(sampleQ(C, x, HIPS, false, _q1), st.w));
+    p[P.pelvX] = _e.x;
+    p[P.pelvY] = _e.y;
+    p[P.pelvZ] = _e.z;
+    sampleHip(C, x, false, _h);
+    sampleHip(C, frameAt(C, st.s0, false), false, _h0);
+    p[P.bodyX] += (_h.x - _h0.x) * st.w;
+    p[P.bodyY] += (_h.y - _h0.y) * st.w;
+    p[P.bodyZ] += (_h.z - _h0.z) * st.w;
+    return st.w;
   }
 
   _deathNow() {
@@ -391,10 +421,14 @@ export class TripoMotion {
     const yaw = Number.isFinite(pl?.yaw) ? pl.yaw : r.root.rotation.y;
     const fwd = sp > 1e-3 ? ((g.x || 0) * Math.sin(yaw) + (g.z || 0) * Math.cos(yaw)) / sp : 0;
     const M = TRIPO_MOTION;
-    const loco = !mv && anim.key === 'loco' && sp > M.minSpeed ? smooth(M.straight[0], M.straight[1], Math.abs(fwd)) : 0;
-    if (dt > 0) this.wLoco += (loco - this.wLoco) * Math.min(1, dt / M.fade);
-    if (loco > 0.01) this.dir = fwd < 0 ? -1 : 1;
+    // (turning about, forward to back: the clip goes out first and comes in again the other way round. Run backward at once it threw a leg; and
+    // forward, for a way that is behind him by then, it swung his hips right round over the foot he stood on)
+    const dir = clipDir(anim, fwd < 0), over = !!anim.pieces?.walk && ((dir !== this.dir && this.wLoco > 0.05) || dir * fwd < 0);
+    const loco = !over && !mv && anim.key === 'loco' && sp > M.minSpeed ? smooth(M.straight[0], M.straight[1], Math.abs(fwd)) : 0;
+    if (dt > 0) this.wLoco += (loco - this.wLoco) * Math.min(1, dt / (over ? 0.04 : M.fade));
+    if (loco > 0.01) this.dir = dir;
     const wm = mv ? mv.w : 0;
+    anim.clipGoes = this.wLoco;
     if (this.wLoco < 0.003 && wm < 0.003) {
       this.wLoco = Math.max(0, this.wLoco);
       return;
@@ -408,13 +442,20 @@ export class TripoMotion {
     const kT = smooth(M.walkRun[0], M.walkRun[1], sp);
     if (dt > 0) this.k += (kT - this.k) * Math.min(1, dt / M.mixFade);
     const k = this.k;
+    // (the body he is drawn with, `?anatomy=walk`: the clip on that animator's own stride, going the way he goes)
+    const own = !!anim.pieces?.walk && !!W && !!Rn;
+    if (own) {
+      this.marks ??= [W, Rn].map((C) => gaitMarks(anim, (j, u, q) => sampleQ(C, frameAt(C, u * C.dur, true), T.TRIPO_CLIP_JOINTS.indexOf(j), true, q), (u) => sampleHip(C, frameAt(C, u * C.dur, true), true, _h).y));
+      mixStep(anim.clipStep, this.marks[0], this.marks[1], k);
+    }
     if (W && Rn && dt > 0 && loco > 0) {
       const stride = (1 - k) * W.speed * W.dur + k * Rn.speed * Rn.dur;
       if (stride > 0.05) this.u = (((this.u + (this.dir * dt * Math.max(sp, 0.4)) / stride) % 1) + 1) % 1;
     }
-    const wl = this.wLoco * (1 - wm);
+    const wl = this.wLoco * (1 - wm), stands = wm > 0.003 && mv !== this._dst && !!anim.pieces?.react && !!anim.reacts?.on; // (`under`)
     if (wl > 0.003 && W && Rn) {
-      const xw = frameAt(W, this.u * W.dur, true), xr = frameAt(Rn, this.u * Rn.dur, true);
+      const uw = own ? clipPhase(this.marks[0], anim, this.dir) : this.u, ur = own ? clipPhase(this.marks[1], anim, this.dir) : this.u;
+      const xw = frameAt(W, uw * W.dur, true), xr = frameAt(Rn, ur * Rn.dur, true);
       for (let j = 0; j < this.joints.length; j++) {
         const J = this.joints[j];
         if (!J) continue;
@@ -429,16 +470,21 @@ export class TripoMotion {
       r.body.rotation.z *= 1 - wl;
       r.body.position.y += (DIM.pivot + _h.y - r.body.position.y) * wl;
       r.body.position.x += (_h.x - r.body.position.x) * wl;
+      if (own) {
+        r.body.position.y += (clipLift(this.marks[0], uw) * (1 - k) + clipLift(this.marks[1], ur) * k) * wl;
+        clipWay(r, anim, wl, this.dir);
+      }
     }
+    anim.clipLegs = Math.max(wl, stands ? 0 : wm);
     if (wm > 0.003) {
-      const C = mv.C, x = frameAt(C, mv.s, false), hit = mv !== this._dst;
+      const C = mv.C, x = frameAt(C, mv.s, false), hit = mv !== this._dst, w = stands ? wm * smooth(0, TRIPO_REACT.in, mv.t) : wm;
       // (a hit clip: the sword arm keeps most of its turn IN THE WORLD, not on the chest: the clips are unarmed and
       // their chest twist alone swung the sword out flat at his side. Its turn before the clip, then put back below)
       const up = r.arms.R.upper;
       if (hit && up) up.getWorldQuaternion(_uq0);
       for (let j = 0; j < this.joints.length; j++) {
         const J = this.joints[j];
-        if (J) J.quaternion.slerp(sampleQ(C, x, j, false, _q1), hit ? wm * this.hitW[j] : wm);
+        if (J && !(stands && UNDER[j])) J.quaternion.slerp(sampleQ(C, x, j, false, _q1), hit ? w * this.hitW[j] : wm);
       }
       if (hit && up?.parent) {
         up.parent.updateMatrixWorld(true);
@@ -450,9 +496,11 @@ export class TripoMotion {
       // the body: the clip's hips from where they stood at its start (its sway and its sink), over the animator's
       sampleHip(C, x, false, _h);
       sampleHip(C, frameAt(C, mv.s0, false), false, _h0);
-      r.body.position.x += (_h.x - _h0.x) * wm;
-      r.body.position.z += (_h.z - _h0.z) * wm;
-      if (hit) r.body.position.y += (_h.y - _h0.y) * wm;
+      if (!stands) {
+        r.body.position.x += (_h.x - _h0.x) * wm;
+        r.body.position.z += (_h.z - _h0.z) * wm;
+      }
+      if (hit) r.body.position.y += stands ? 0 : (_h.y - _h0.y) * wm;
       else {
         // (the fall: its hips' height as it is, not from his: the animator's death pose sinks and tilts him already,
         // and the clip's drop over it left him half a metre under the floor)
@@ -486,5 +534,17 @@ export function installTripo(anim, rig, pilot, host) {
     return res;
   };
   anim._tripo = motion;
+  motion.chestRest = chestRest;
   return motion;
+}
+
+const OWN = new Set(['rig', 'pilot', 'host', 'chestRest']);
+/** The same clips over the animator he is drawn with (duelist/drawnBody.js `D`), from where `d`'s own are. */
+export function overTripo(D, d) {
+  const from = d.anim._tripo;
+  if (!from) return;
+  if (from.chestRest) d.rig.chest.quaternion.copy(from.chestRest);
+  const own = installTripo(D.B, d.rig, D.pilot, D.view);
+  copyState(own, from, OWN);
+  if (D.B.reacts) D.B.reacts.under = (p) => own.under(p);
 }

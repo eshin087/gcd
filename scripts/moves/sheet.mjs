@@ -21,6 +21,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
+import net from 'node:net';
 import path from 'node:path';
 import url from 'node:url';
 import { HERO_ALIAS } from './moves.js';
@@ -105,6 +106,30 @@ const PRELUDE = (seed) => `(() => {
   window.requestAnimationFrame = (cb) => raf((t) => { if (window.__game) return; cb(t); });
 })();`;
 
+/** Nobody listens on `port`: a browser that is still closing holds its own for a while after the tool that ran it is done (half a minute on
+ *  a busy PC), and one started meanwhile never opens it. Waits up to `ms` for that; false: it is still taken. */
+async function portFree(port, ms = 60000) {
+  let said = false;
+  for (const t = Date.now(), end = t + ms; ; await sleep(300)) {
+    const ok = await new Promise((r) => {
+      const s = net.createServer();
+      s.once('error', () => r(false));
+      s.listen(port, '127.0.0.1', () => s.close(() => r(true)));
+    });
+    if (ok || Date.now() > end) return ok;
+    if (!said && Date.now() > t + 5000) said = !console.error(`port ${port} is taken: waiting for the browser on it to go`);
+  }
+}
+/** Remove a browser's profile. It holds its files as long as its port: what cannot go yet is left to a helper that tries for two minutes. */
+function clear(dir) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch {
+    const again = "let n = 0; (function go() { try { require('fs').rmSync(process.argv[1], { recursive: true, force: true }); } catch { if (++n < 60) setTimeout(go, 2000); } })()";
+    spawn(process.execPath, ['-e', again, dir], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  }
+}
+
 export class Rig {
   constructor(o = {}) {
     this.port = Number(o.port ?? 5191);
@@ -125,6 +150,7 @@ export class Rig {
     const browser = BROWSERS.find((p) => fs.existsSync(p));
     if (!browser) throw new Error('no Chrome or Edge found; set MOVES_BROWSER to its path');
     fs.mkdirSync(this.outRoot, { recursive: true });
+    if (!(await portFree(this.cdpPort))) throw new Error(`port ${this.cdpPort} is taken: another browser is still on it`);
     this.profile = fs.mkdtempSync(path.join(os.tmpdir(), 'gcd-moves-'));
     const [w, h] = this.size;
     const b = spawn(browser, [
@@ -134,7 +160,8 @@ export class Rig {
     ], { stdio: 'ignore' });
     this.procs.push(b);
     let tab = null;
-    for (let i = 0; i < 100 && !tab; i++) {
+    // (up to 45 s: on a PC that is busy with something else a browser takes its time)
+    for (let i = 0; i < 225 && !tab; i++) {
       try {
         const list = await (await fetch(`http://127.0.0.1:${this.cdpPort}/json`)).json();
         tab = list.find((t) => t.type === 'page');
@@ -148,7 +175,9 @@ export class Rig {
       const d = JSON.parse(m.data);
       if (d.id && this.pending.has(d.id)) { this.pending.get(d.id)(d); this.pending.delete(d.id); }
       if (d.method === 'Runtime.exceptionThrown') this.lastError = d.params?.exceptionDetails?.exception?.description ?? d.params?.exceptionDetails?.text;
+      if (d.method === 'Inspector.targetCrashed') this.lost('the page crashed');
     };
+    this.ws.onclose = () => this.lost('the browser is gone');
     await this.send('Page.enable');
     await this.send('Runtime.enable');
     await this.send('Page.addScriptToEvaluateOnNewDocument', { source: PRELUDE(this.seed) });
@@ -156,7 +185,15 @@ export class Rig {
     return this;
   }
 
+  /** Nothing answers any more: whoever waits is told, and whoever asks from now on. */
+  lost(why) {
+    this.gone ??= why;
+    for (const r of this.pending.values()) r({ error: { message: this.gone } });
+    this.pending.clear();
+  }
+
   send(method, params = {}) {
+    if (this.gone) return Promise.resolve({ error: { message: this.gone } });
     return new Promise((r) => {
       const i = ++this.id;
       this.pending.set(i, r);
@@ -195,6 +232,7 @@ export class Rig {
     for (let i = 0; i < 200 && !ok; i++) {
       await sleep(150);
       try { ok = await this.eval("!!(window.__game && window.__game.flow && window.__game.pipeline && typeof window.__tick === 'function')", 5000); } catch { /* navigating */ }
+      if (this.gone) throw new Error(this.gone);
     }
     if (!ok) throw new Error(`the game did not start on ${level}${this.lastError ? `: ${this.lastError.split('\n')[0]}` : ''}`);
     await this.eval(`(async () => { window.__M = await import('/__moves/page.js?v=${Date.now()}'); return true; })()`);
@@ -202,12 +240,12 @@ export class Rig {
   }
 
   async stop() {
-    try { await this.send('Browser.close'); } catch { /* gone */ }
+    try { await Promise.race([this.send('Browser.close'), sleep(3000)]); } catch { /* gone */ } // (one that is gone before it answers never does)
     try { this.ws?.close(); } catch { /* gone */ }
     for (const p of this.procs) try { p.kill(); } catch { /* gone */ }
     for (const s of this.servers) try { s.close(); } catch { /* gone */ }
     await sleep(300);
-    if (this.profile) try { fs.rmSync(this.profile, { recursive: true, force: true }); } catch { /* the OS tmp is cleaned */ }
+    if (this.profile) clear(this.profile);
   }
 }
 

@@ -2,6 +2,7 @@
 // fold move with a rising shoulder instead of cutting through the upper
 // sleeve. The face and hood peak stay on the original head transform.
 import { Matrix4, Vector3 } from 'three';
+import { put, take } from '../points.js';
 const v = (...a) => new Vector3(...a);
 const m = () => new Matrix4();
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
@@ -95,26 +96,28 @@ function elbow(rig) {
     for (let k = 0; k < raw.length; k += 3) if (raw[k + 1] < -0.072 || (k >= 615 * 3 && k < 675 * 3)) mask.push(k);
     const P = v(),
       D = v(),
-      inv = m();
+      inv = m(),
+      frame = m(),
+      centre = v(),
+      radial = v();
+    const parts = [rig.legs.R.thigh, rig.legs.R.shin].map((obj) => ({ obj, a: v(), axis: v(), span: 0 }));
     return () => {
       inv.copy(mesh.matrixWorld).invert();
-      const tunic = m().multiplyMatrices(inv, rig.chest.matrixWorld);
-      const centre = pt(tunic, -0.009, 0.173, 0.108);
-      const radial = centre.clone().setY(0),
-        reach = radial.length();
+      centre.set(-0.009, 0.173, 0.108).applyMatrix4(frame.multiplyMatrices(inv, rig.chest.matrixWorld));
+      const reach = radial.copy(centre).setY(0).length();
       const width = clamp(reach - 0.056, 0.051, 0.17);
       radial.normalize();
-      const parts = [rig.legs.R.thigh, rig.legs.R.shin].map((obj, i) => {
-        const frame = m().multiplyMatrices(inv, obj.matrixWorld);
-        const a = pt(frame, 0, -0.045, -0.015),
-          b = pt(frame, 0, i ? -0.18 : -0.384, i ? -0.032 : -0.016);
-        const axis = b.sub(a),
-          span = axis.length();
-        return { a, span, axis: axis.normalize() };
-      });
+      for (let i = 0; i < 2; i++) {
+        const { obj, a, axis } = parts[i];
+        frame.multiplyMatrices(inv, obj.matrixWorld);
+        a.set(0, -0.045, -0.015).applyMatrix4(frame);
+        axis.set(0, i ? -0.18 : -0.384, i ? -0.032 : -0.016).applyMatrix4(frame).sub(a);
+        parts[i].span = axis.length();
+        axis.normalize();
+      }
       let active = false;
       for (const k of mask) {
-        P.fromArray(raw, k);
+        take(P, raw, k);
         // The scan has a small disconnected piece of the lining on the
         // outside of the upper sleeve. Seat this fold against the lining
         // through a turn, preserving its shape and the arm's outside edge.
@@ -133,7 +136,8 @@ function elbow(rig) {
             active = true;
           }
         }
-        if (reach < 0.233) {
+        // (Short of this the press below is zero, whatever the zone.)
+        if (reach < 0.233 && P.dot(radial) - width > -0.011) {
           const zone =
             sat((-0.057 - P.y) / 0.056) * sat((P.y + 0.303) / 0.059) * sat((0.15 - Math.abs(centre.y - P.y)) / 0.059);
           const squeeze = soft(P.dot(radial) - width, 0.011) * zone;
@@ -142,7 +146,7 @@ function elbow(rig) {
             active = true;
           }
         }
-        P.toArray(points, k);
+        put(P, points, k);
       }
       return active;
     };

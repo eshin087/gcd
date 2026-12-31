@@ -13,15 +13,17 @@ import path from 'node:path';
 import url from 'node:url';
 import { assemble, noticeLines } from './page.mjs';
 import { lockHosts, siteLockJs } from './sitelock.mjs';
-import { whatsNewEntries, whatsNewModule } from './history.mjs';
+import { historyVersion, whatsNewEntries, whatsNewModule } from './history.mjs';
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
 
-// the copyright notice in the page and in the script (page.mjs noticeLines), with Vercel's commit
+// the copyright notice in the page and in the script (page.mjs noticeLines), with the version and the
+// commit of main it is built from (release.json's on live, else Vercel's; ADR-auto-version)
+const VERSION = historyVersion(root);
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const license = fs.readFileSync('LICENSE', 'utf8').replace(/\r\n?/g, '\n');
-const NOTICE = noticeLines({ pkg, license, commit: process.env.VERCEL_GIT_COMMIT_SHA || '' });
+const NOTICE = noticeLines({ pkg: { ...pkg, version: VERSION.version }, license, commit: VERSION.commit || process.env.VERCEL_GIT_COMMIT_SHA || '' });
 const LOCK = lockHosts({ pkg, env: process.env });
 
 // The store build: STORE_BUILD is true in the bundle, and the Lab is swapped for its stand-in, so the
@@ -63,6 +65,7 @@ const bundle = result.outputFiles[0].text;
 // (its longest plain run: the minifier may quote and escape the rest its own way)
 const newest = whatsNewEntries(root)[0];
 const plain = (newest?.title.match(/[A-Za-z0-9 ,.]+/g) ?? []).sort((a, b) => b.length - a.length)[0] ?? '';
+if (!bundle.includes(VERSION.version)) throw new Error(`the build does not hold its version (${VERSION.version})`);
 if (plain.length >= 6 && !bundle.includes(plain)) throw new Error(`the build's WHAT'S NEW list lacks changes/ ("${newest.title}")`);
 // (what only the Lab's own code holds: its panel's class names)
 const hasLab = /lab-hint|lab-close/.test(bundle);
@@ -78,7 +81,7 @@ const html = assemble({
 
 fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('dist/index.html', html);
-console.log(`Built dist/index.html (${(html.length / 1024).toFixed(0)} KB)${STORE ? ', the store build: no Lab, no ?tech=, no console aids' : ''}`);
+console.log(`Built gcd ${VERSION.version}: dist/index.html (${(html.length / 1024).toFixed(0)} KB)${STORE ? ', the store build: no Lab, no ?tech=, no console aids' : ''}`);
 console.log(`  runs on: ${LOCK.hosts.join(', ')}${LOCK.spans.map(([a, b]) => `, ${a}*${b}`).join('')}, this PC and the home network`);
 
 // the recorded music (ADR-117) is fetched next to the page: dist/assets/audio/. Opened

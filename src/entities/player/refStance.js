@@ -35,6 +35,8 @@ import { DIM } from './heroDims.js';
 import { standLife } from './stances.js';
 import { REF11_FIST_POSE } from './gear/ref11.js';
 import { tripoGuard } from './tripoPose.js';
+import { COILED, GUARD_ARM, STANCES, asHold, guardRow, write } from './heroStance.js';
+import { refined } from './refine.js';
 
 const ANK = DIM.ankle;
 const DEG = Math.PI / 180;
@@ -231,6 +233,9 @@ HOLDS.l = {
   rF: [-0.16, 0.31], lF: [0.2, -0.28], hip: 0.34,
   two: 1, body: [-0.17, 0.02, 0.26, -0.55, -0.12, 0], knees: [-0.5, 0.45], lD: [0.1, -0.5, 0.86], lN: [-0.9, 0, 0.3], hs: 0, roll: 40, toes: [-0.3, 0.75],
 };
+// (`?heroStance=`, heroStance.js: the stance redrawn, or the coiled guard with a few numbers changed: holds too, `s` + the option's letter)
+for (const id of Object.keys(STANCES)) HOLDS['s' + id] = asHold(STANCES[id]);
+for (const id of Object.keys(COILED)) HOLDS['s' + id] = { ...HOLDS.e, ...COILED[id] };
 export const HOLD_IDS = Object.freeze(['a', 'ref', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'k', 'l']);
 export const HOLD_NAMES = Object.freeze({ a: 'the middle guard, the blade at the foe (the owner’s pick before; the headless default)', ref: 'the two-handed hold before, the blade up and out (ADR-207)', b: 'the high guard, the blade upright by his head (turned down)', c: 'the sword fingers, one hand (turned down)', d: 'the low trailing guard, one hand (turned down)', e: 'the coiled middle guard: A sunk, wide, turned (the owner’s pick before)', f: 'the low middle: the point at the chest, across (to try)', g: 'side-on low: both hands at the hip, the point down (to try)', h: 'the one-hand lead: the blade up across (to try)', k: 'the middle guard fixed: the chest square, the fists ahead and to the right, the elbow down and out, the point at the throat (the owner’s pick, the default)', l: 'the low guard: k with the fists at the right hip, the point at the knee across the centre (to try)' });
 /** The hold the game opens in: E, the coiled guard, the owner's pick 2026-12-06 for the stance taken while locked on
@@ -242,6 +247,8 @@ const HPICK = { id: 'ref', h: REF_HOLD };
 export const holdMode = () => HPICK.id;
 /** The fight habits (grip, shift, loosen: both hands on the grip, about the hold's blade) only in a two-handed hold. */
 export const holdHabits = () => HPICK.h.two === 1;
+/** How far the sword elbow goes to where the fist would have it in the hold drawn now (heroStance.js `fist`); null: as ever. */
+export const holdFist = () => (HPICK.h.row ?? HPICK.h.habit)?.fist ?? null;
 /** Lab / tests: switch the fight hold live. Copies its numbers into REF_READY. Returns the id now set. */
 export function setHold(id) {
   const k = HOLDS[String(id)] ? String(id) : HOLD_DEFAULT, H = HOLDS[k];
@@ -249,9 +256,12 @@ export function setHold(id) {
   HPICK.h = H;
   for (const f of ['rH', 'rP', 'sw', 'lH', 'lP', 'rF', 'lF']) for (let i = 0; i < H[f].length; i++) REF_READY[f][i] = H[f][i];
   REF_READY.hip = H.hip;
+  const own = H.row ?? H.habit;
+  REF_READY.roll = own?.roll ?? null; // (where the fight's habits hold the flat, idles.js; null: FLAT_ROLL, the holds of before)
+  REF_READY.turn = own?.turn ?? 1;
   return k;
 }
-setHold(q('hold') ?? HOLD_DEFAULT);
+setHold(q('hold') ?? (refined('heroStance') !== '0' ? 's' + refined('heroStance') : HOLD_DEFAULT));
 
 // ---------------------------------------------------------------- the fight stance switch (ADR-no-fight-stance)
 /** Whether he takes the fight stance (the hold above) in a fight. The owner, 2026-12-01: "i really hate the
@@ -368,6 +378,7 @@ export function refStand(p, P, A) {
 
 /** The fight's two-handed hold (the whole body over guard()'s). */
 export function refReady(p, P, A) {
+  if (HPICK.h.row) return write(p, P, HPICK.h.row, A.time, flatRolled);
   const m = standLife(Number.isFinite(A.time) ? A.time : 0, true), S = REF_READY, H = HPICK.h, B = H.body;
   p[P.bodyX] = 0.008 * m.sw;
   p[P.bodyY] = B[0] + 0.006 * m.br; // the knees soft
@@ -417,6 +428,22 @@ export const GUARD_BLADE_ID = (() => {
   return v && GUARD_BLADE[v] ? v : '0';
 })();
 
+/** The guard's arms on the way up out of his stance, `s` (0..1) of it (heroStance.js `rise`): over, not straight there. */
+export function riseGuard(p, P, A, s, from, to) {
+  const R = GUARD_ARM[guardRow(A)]?.rise;
+  if (!R) return;
+  let dot = 0, a = 0, b = 0;
+  for (let i = P.swD; i < P.swD + 3; i++) (dot += from[i] * to[i]), (a += from[i] * from[i]), (b += to[i] * to[i]);
+  const k = 4 * s * (1 - s) * Math.min(1, 1 - dot / Math.max(1e-6, Math.sqrt(a * b))), { hand } = R; // (none where the blade is there already)
+  for (let i = 0; i < 3; i++) {
+    p[P.rH + i] += hand[i] * k;
+    p[P.lH + i] += hand[i] * k;
+  }
+  p[P.swD + 1] += R.blade * k;
+  const n = Math.hypot(p[P.swD], p[P.swD + 1], p[P.swD + 2]);
+  for (let i = 0; i < 3; i++) p[P.swD + i] /= n;
+}
+
 /** The guard's upper body and crouch (anim.js blockPose writes the feet, the breath, the recoil). */
 export function refGuard(p, P, A) {
   const G = REF_GUARD, t = Number.isFinite(A.t) ? A.t : 1;
@@ -446,6 +473,20 @@ export function refGuard(p, P, A) {
   else set3(p, P.swF, -0.12, 0, 1); // the flat to the foe
   set3(p, P.lH, G.lH[0], G.lH[1], G.lH[2]);
   set3(p, P.lP, G.lP[0], G.lP[1], G.lP[2]);
+  // (`?heroStance=`, heroStance.js: the sword arm a touch lower (b, d, e), or the edge to the foe and the forearm along the blade (c))
+  const low = GUARD_ARM[guardRow(A)];
+  if (low?.elbow && TG) {
+    if (low.hand) { // (`f`, `g`: both hands and the blade's line are its own)
+      set3(p, P.rH, low.hand[0], low.hand[1], low.hand[2]);
+      set3(p, P.lH, low.hand[0] - 0.07 + LEFT_FROM_RIGHT, low.hand[1] - 0.07, low.hand[2]);
+      dir(p, P.swD, low.sw[0], low.sw[1]);
+    } else {
+      p[P.rH + 1] -= low.low;
+      p[P.lH + 1] -= low.low;
+    }
+    set3(p, P.rP, low.elbow[0], low.elbow[1], low.elbow[2]);
+    if (low.flat) set3(p, P.swF, low.flat[0], low.flat[1], low.flat[2]);
+  }
   p[P.twoHand] = 1;
   p[P.offAt] = 0;
   p[P.hs] = 0;

@@ -991,7 +991,7 @@ export class DuelBrain {
     clip.steps = reactSteps(this.K.id, kind); // (`?bossBody=steps`: knocked back, he steps; null: the feet are the clip's)
     this._ahead(0);
     this.modeT = 0;
-    if (BODY.joins.stop.has(kind)) d.anim.joins?.reset(); // (his blade was stopped: nothing of its speed carries on)
+    if (BODY.joins.stop.has(kind)) d.eachAnim((A) => A.joins?.reset()); // (his blade was stopped: nothing of its speed carries on)
     // (a guard's contact pose is its first frame, which a hit-stop holds: no cross-fade into it)
     this._play(clip, GUARD_KINDS.has(kind) ? 0 : kind === 'flinch' ? 0.05 : 0.08);
     return true;
@@ -1693,6 +1693,11 @@ export class DuelBrain {
     else if (D.lift) d.position.y = Math.max(0, track(D.lift, u));
     d.beatMotion?.(b, u, s, dt);
     d.groundVelSet((d.position.x - x0) / Math.max(dt, 1e-4), (d.position.z - z0) / Math.max(dt, 1e-4));
+  }
+
+  /** The share (0..1) of beat b's dash that is behind him at move time t (the drawn body's feet read it ahead: footwork.js). */
+  dashDone(b, t) {
+    return dashShare(b, t);
   }
 
   /** How far beat def D's dash takes him with the hero `dist` m off (m). */

@@ -539,6 +539,7 @@ export class Training {
     this.t0 = 0; // game time the situation's go() ran
     this.loop = false;
     this.moveAnswer = 'parry'; // the answer to a BOSS MOVES situation
+    this.lock = false; // a free situation starts with him locked on (?show=dummy&lock=1)
     this.events = new Map(); // what happened since go(): name → count
     this.blow = 0; // the boss's glints since go()
     this.pending = []; // answers due: { at, mode, i }
@@ -931,8 +932,10 @@ export class Training {
     this.afterT = -1;
     this.t0 = this.game.time;
     this._phase('run');
-    if (typeof s.go === 'function') s.go(this);
-    else {
+    if (typeof s.go === 'function') {
+      s.go(this);
+      if (s.free && this.lock) this.p?.takeLock?.(); // (?show=dummy&lock=1: he starts locked on; Tab lets go)
+    } else {
       const name = s.move ?? this._roles()[s.role];
       // (a later phase's move: a duelist is put into that phase at once, without its transition)
       if (s.move && fin(s.phase, 1) > fin(d.phase, 1) && typeof d.enterPhase === 'function') d.enterPhase(s.phase);

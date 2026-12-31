@@ -5,20 +5,24 @@
 // New entries are NOT written here (ADR-history-fragments): each is the "## What's new" list of a file
 // in changes/, beside its CHANGELOG headline. The dev server and the build serve those as the module
 // ./whatsNew.gen.js (scripts/history.mjs; it is never a file in the repo), and they lead the LATEST
-// release below. The entries written here are the ones from before 2026-11-30 and the released ones
-// (`npm run history -- release <x.y.z>` folds changes/ into this file). tests/changelogcheck.mjs holds both.
+// release below, or the release Deploy live cut them in (ADR-auto-version). The entries written here are
+// the ones from before 2026-11-30. tests/changelogcheck.mjs holds both.
 
 // The entries from changes/, newest first. Without the dev server or the build in front (a headless
 // test, another static server) there are none: the list is then the entries written here.
-let FROM_CHANGES = [];
+let GEN = {};
 try {
-  FROM_CHANGES = (await import('./whatsNew.gen.js')).ENTRIES ?? [];
+  GEN = await import('./whatsNew.gen.js');
 } catch {
-  FROM_CHANGES = [];
+  GEN = {};
 }
 
-/** The version the game calls itself (package.json `version`). */
-export const GAME_VERSION = '0.4.0';
+/**
+ * The version the game calls itself, worked out from the release tags and changes/ (scripts/version.mjs,
+ * ADR-auto-version): '0.5.0' on the site, '0.6.0-dev.7' on a checkout with seven changes waiting. Never
+ * typed here: without the dev server or the build it is package.json's '0.0.0-dev'.
+ */
+export const GAME_VERSION = GEN.VERSION ?? '0.0.0-dev';
 
 /**
  * Releases, newest first. `version`: null for the work since the last release (it ships to the
@@ -1645,14 +1649,15 @@ export const RELEASES = [
   },
 ];
 
-// changes/ leads the LATEST release (made when a release has just moved the last one under a version)
-if (FROM_CHANGES.length) {
-  let latest = RELEASES.find((r) => r.version == null);
-  if (!latest) {
-    latest = { version: null, label: 'LATEST', summary: `Everything since ${GAME_VERSION}. It reaches the site as each piece lands.`, entries: [] };
-    RELEASES.unshift(latest);
-  }
-  latest.entries.unshift(...FROM_CHANGES);
+// changes/ by release, newest first; the ones waiting for the next Deploy live are LATEST. The LATEST
+// entries written above are older than all of them, so they close the oldest of these.
+const GROUPS = GEN.GROUPS ?? [];
+if (GROUPS.length) {
+  const at = RELEASES.findIndex((r) => r.version == null);
+  const written = at < 0 ? [] : RELEASES.splice(at, 1)[0].entries;
+  const made = GROUPS.map((g) => (g.version ? { version: g.version, date: g.date, entries: [...g.entries] } : { version: null, label: 'LATEST', summary: 'Merged, and on the site with the next deploy.', entries: [...g.entries] }));
+  made[made.length - 1].entries.push(...written);
+  RELEASES.unshift(...made);
 }
 
 /** A stable id for an entry: its date and title (not its release, so cutting a version keeps it read). */

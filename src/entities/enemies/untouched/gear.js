@@ -378,11 +378,13 @@ const SHELL = [
   { y: 1.475, rx: 0.166, rz: 0.1, cz: 0.003 },
   { y: 1.505, rx: 0.094, rz: 0.076 },
 ];
-const rings = (d) => SHELL.map((r) => ({ ...r, rx: r.rx + d, rz: r.rz + d, gap: 0, y: ySp(r.y) }));
+/** … as his coat lies over it (its rings, spine space; drawnSkin.js sews it). */
+export const coatRings = () => SHELL.map((r) => ({ ...r, rx: r.rx + 0.01, rz: r.rz + 0.01, gap: 0, y: ySp(r.y) }));
 /** The coat's seams: down each side and a closed front edge down the middle. */
 const coatSeams = (x, y, z) => (z > 0.04 ? 0.5 + 9 * Math.abs(x) - 0.55 : 0.5 + 0.7 * Math.sin(Math.atan2(x, z) * 2 + 0.6));
 /** b: the robe's crossed front (the left lapel over the right, down to the waist). */
 const crossFold = (x, y, z) => (z > 0 ? 0.5 + 10 * (x - 0.02 + (ySp(1.5) - y) * 0.55) : 0.5);
+export const coatFold = (look) => (look === 'b' ? crossFold : coatSeams);
 
 /**
  * The high stand collar (chest space): a band standing round the neck from the collar line up beside
@@ -408,7 +410,7 @@ function collarGeometry(top, open, flare = 0.012, fall = 0.03, flip = false) {
 function buildChest(ctx) {
   const { spine, chest, M, mesh } = ctx;
   const look = wjLookNow();
-  mesh(spine, foldLines(shellGeometry(rings(0.01), { sub: 3, cols: 28 }), look === 'b' ? crossFold : coatSeams), M.coat);
+  mesh(spine, foldLines(shellGeometry(coatRings(), { sub: 3, cols: 28 }), coatFold(look)), M.coat);
   // the high stand collar to the jaw, nearly closed in front (c: a dark collar on the pale coat)
   const args = look === 'b' ? [1.6, 0.34, 0.01, 0.06] : [1.63, 0.2, 0.012, 0.03];
   mesh(chest, sub(collarGeometry(...args), 0), M.collar);
@@ -448,6 +450,7 @@ function buildArms(ctx) {
   const free = buildFreeHand(ctx, M.skin);
   const D = dressOf(ctx.root, look);
   D.handR = [fist, wrist];
+  D.handK = HK; // (his drawn hands' size: drawnHands.js)
   return { offHand: free.offHand, keep: [fist, wrist, ...free.keep] };
 }
 

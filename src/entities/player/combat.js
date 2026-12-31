@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../../core/math.js';
 import { DIM } from './model.js';
 import { heavyThrustClip } from './heavyEntry.js';
+import { refined } from './refine.js';
 
 // Attack data + the blade sweep used for hit detection. No stamina: pacing comes from windup /
 // recovery only (docs/COMBAT.md). Moveset (ADR-041; owner concept sheet "Combat key poses"):
@@ -188,7 +189,9 @@ export const HEAVY = [
 export function heavyAfter(def) {
   // Quick uses a common entry on tap and hold. Keep the branch definitions
   // available to the other combos and the riposte that uses Rising Crescent.
-  if (def?.motionSpan) return HEAVY[0];
+  // (`?cleanJoin=a`: after a light out of the run or the roll as well. They count as hit 1 but carry no span of
+  // their own, so the press after them made the first branch, which has no fitted take: the clip before Quick showed whole)
+  if (def?.motionSpan || (LIGHT[0].motionSpan && def?.kind === 'light' && refined('cleanJoin') !== '0')) return HEAVY[0];
   const n = def?.kind === 'light' ? Math.round(Number(def.combo) || 0) : 0;
   return HEAVY[n >= 1 && n <= 4 ? n : 0];
 }

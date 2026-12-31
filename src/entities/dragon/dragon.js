@@ -32,6 +32,7 @@ import { fixOn } from './motionFix.js';
 import { tailFlowWreckPad } from './polish/tail.js'; // (?tailFlow: the tail's own sway is not a blow on the world)
 import { Brood } from './brood.js';
 import { wyrmTopKnobs } from './faces.js';
+import { drawnWyrm, undrawnWyrm } from './drawn/body.js';
 import { hindDraw, hindUndraw } from './polish/hind.js'; // (?wyrmHind, the wyrm polish pass)
 
 // VAELGRIM, THE CINDER WYRM — the boss. Public contract: see docs/ARCHITECTURE.md (Dragon).
@@ -637,6 +638,8 @@ export class Dragon {
 
   turnToward(target, rate, dt) {
     if (!Number.isFinite(target)) return;
+    this._turnTo = target; // (read by the drawn body's feet: drawn/stride.js)
+    this._turnMax = rate;
     const before = this.yaw;
     if (fixOn() && dt > 0) {
       // (the motion audit) a turn speeds up over a few frames instead of jumping to full speed in one (0 to
@@ -877,14 +880,14 @@ export class Dragon {
     if (charging && limb.hind) this.game.shake?.(0.07);
     // (a charging hind foot's print: the run stays on the floor; scars.mark keeps one in SCAR.mark.step.gap m)
     if (charging && limb.hind) wyrmMark(this, limb.pos.x, limb.pos.z, 'step', TUNING.world.marks.step, this.fwd.x, this.fwd.z);
-    const n = limb.hind ? 5 : 3;
+    const n = limb.hind ? 5 : 3, drawn = !!this.glb?.body?.worn; // (?anatomy=wyrm: the drawn paws raise their own dust, drawn/fires.js)
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       this.fx._spawn(this.fx.alpha, {
         x: limb.pos.x, y: 0.2, z: limb.pos.z,
         vx: Math.cos(a) * 2.2 * S, vy: 0.5 + Math.random(), vz: Math.sin(a) * 2.2 * S,
         life: 0.5 + Math.random() * 0.3, size: 0.35 * S, sizeEnd: 0.8 * S, glyph: ",.`",
-        color: [0.18, 0.17, 0.15], alpha: 0.6, alphaEnd: 0, drag: 3,
+        color: [0.18, 0.17, 0.15], alpha: drawn ? 0 : 0.6, alphaEnd: 0, drag: 3,
       });
     }
   }
@@ -1055,7 +1058,9 @@ export class Dragon {
       if (this.glb?.ready) {
         const hd = hindDraw(this.rig, vdt); // (?wyrmHind=a: the hind legs' weight, drawn on the GLB only; off again below)
         try {
+          undrawnWyrm(this);
           this.glb.sync(vdt);
+          drawnWyrm(this, vdt); // (?anatomy=wyrm: the body he is drawn with, drawn/body.js)
           // the GLB's painted eyes are smaller than a letter at the game camera: the wyrm's eye glints burn on them
           if (this.glb.eyes && this.state !== 'dying') this.fx.eyeGlints(vdt, this.glb.eyes, Math.max(0.6, this.rig.s.eyes ?? 0));
         } catch (e) {

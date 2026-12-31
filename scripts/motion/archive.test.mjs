@@ -1,4 +1,4 @@
-import {markedFrame,findView} from './library.js';
+import {markedFrame,findView,pictureType} from './library.js';
 import {cardWriter,readCards} from './cards.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -46,6 +46,13 @@ test('playback only exposes named media and static modules. Posters use the corr
     const poster=await get('still/demo-A/1.jpg');
     assert.equal(poster.headers.get('content-type'),'image/jpeg');
     assert.equal(await poster.text(),'two');
+    const webp=Buffer.concat([Buffer.from('RIFF'),Buffer.alloc(4),Buffer.from('WEBPVP8 ')]);
+    saveClip(dir,'demo-A',{frames:data.frames,images:[Buffer.from('one'),webp]});
+    assert.equal((await get('still/demo-A/0.jpg')).headers.get('content-type'),'image/jpeg');
+    assert.equal((await get('still/demo-A/1.jpg')).headers.get('content-type'),'image/webp');
+    assert.equal(pictureType(new Uint8Array([255,216,255,224])),'image/jpeg');
+    assert.equal(pictureType(new Uint8Array(webp)),'image/webp');
+    saveClip(dir,'demo-A',{frames:data.frames,images:[Buffer.from('picture one'),Buffer.from('two')]});
     const movie=await get('demo-A.frames');
     assert.equal(await movie.text(),'picture onetwo');
     const tag=movie.headers.get('etag');

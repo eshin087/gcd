@@ -8,7 +8,7 @@ import {
 import { toDragonLook } from '../ashDisciple/bodyArt.js';
 import { FOX_ART } from './bodyArt.js';
 import { foxLookNow } from './look.js';
-import { foxTripo, buildTripoSlot } from './tripo.js';
+import { foxTripo, buildTripoSlot, tripoCharm } from './tripo.js';
 
 // Wen Yao's outfit (ADR-147): gear items `fox.*` on the hero's skeleton, so he and each of his five
 // paper selves are built by the same buildHero(U, FOX_LOADOUT) and driven by the same animator. One
@@ -546,7 +546,7 @@ const TRIPO_TAILS = Object.freeze({ at: [0.02, 1.43, -0.17], len: [0.42, 0.56], 
 function backTripo(ctx) {
   const T = TRIPO_TAILS, L = T.len;
   const { s0, s1 } = tails(ctx, ctx.chest, [T.at[0], yCh(T.at[1]), T.at[2]], ctx.M.facing, L, T.w, 0.013);
-  return { streamers: [{ segs: [s0, s1], len: L, out: 0.24, lag: 1.0, max: 2.2, inMax: [0.2, 0.6], w: [0.19, 0.18, 0.15], wrap: 0.25 }] };
+  return { keep: tripoCharm(ctx, s1), streamers: [{ segs: [s0, s1], len: L, out: 0.24, lag: 1.0, max: 2.2, inMax: [0.2, 0.6], w: [0.19, 0.18, 0.15], wrap: 0.25 }] };
 }
 
 /** The long coat's skirt (h3): to the knee, open at the front (the vermilion lining shows), slit at

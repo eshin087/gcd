@@ -121,7 +121,6 @@ const PAYLOAD = {
   'dragon:hurt': { damage: 'n', part: 's', hp: 'n', crit: 'b' },
   'dragon:parried': { attack: 's', tell: 't', hit: 'n', last: 'b' },
   'dragon:returned': { kind: 'n', damage: 'n', x: 'n', y: 'n', z: 'n' },
-  'combat:deflectChain': { count: 'n' },
   'dragon:phase': { n: 'n' },
   'dragon:plunged': { execution: 'b' },
   'dragon:posture': { posture: 'n', max: 'n' },
@@ -4644,6 +4643,7 @@ async function scenarioLab() {
     assert(F.situationHits(s, 'sweep TAIL') && F.situationHits(s, '') && !F.situationHits(s, 'tail parry'), 'find: every word must match, any order, any case');
     const q = F.showRequest('?level=fox&show=move-twinPearl&answer=perfect&speed=0.5');
     assert(q?.show === 'move-twinPearl' && q.answer === 'perfect' && q.speed === 0.5 && q.loop && F.showRequest('?level=fox') === null && F.showRequest('?show=x&speed=99').speed === 1, 'find: ?show= is read (answer, speed clamped)');
+    assert(q.lock === false && F.showRequest('?show=dummy&lock=1').lock === true, 'find: &lock=1 asks for a start locked on');
     const u = new URL(F.shareUrl({ level: 'fox', show: 'move-twinPearl', answer: 'parry', speed: 0.25, live: false }));
     assert(u.searchParams.get('show') === 'move-twinPearl' && u.searchParams.get('level') === 'fox' && u.searchParams.get('speed') === '0.25' && !u.searchParams.has('lab') && !u.searchParams.has('training'), `find: the share link (${u.search})`);
     assert(F.isTyping({ target: { tagName: 'INPUT', type: 'search' } }) && !F.isTyping({ target: { tagName: 'INPUT', type: 'range' } }) && !F.isTyping({ target: null }), 'find: a text box is typing, a slider is not');

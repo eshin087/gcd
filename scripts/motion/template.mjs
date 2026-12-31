@@ -33,13 +33,13 @@ export function reviewHash(page){
 
 export function checkTemplate(compareShared=true){
   const live=['app.js','index.html','reviewTools.js','portable.js'].map(file=>read(resolve(root,file)));
-  assert.equal(digest(JSON.stringify(live)),'0cb8e56e8af3714fb5b2109f6fddb526e948acfb47bce4e439fb8b769cd94308','Live controls changed. Check both players and update the pin.');
+  assert.equal(digest(JSON.stringify(live)),'027bca6a197f21c7459a7b8aee687dd49edf3e425e70449c8ae85af52b3337af','Live controls changed. Check both players and update the pin.');
   const shell=read(resolve(root,'portable.html'));
-  assert.equal(digest(shell),'873a7bfdbedde2639fde2001b2c5b5701a66590657b57f79660d06693fa29e8e','Unexpected Motion Lab interface. Review changes and update the pin.');
+  assert.equal(digest(shell),'dbb925b6c82ef55f09cd8e9b01f3969deb28114dab8795eb403ce1e37e60c78f','Unexpected Motion Lab interface. Review changes and update the pin.');
   assert.equal(digest(stripExample(shell)),digest(shell),'Remove private example data');
   if(compareShared && shared && (process.env.MOTION_LAB_MASTER || existsSync(shared))){
     assert.equal(digest(readFileSync(shared)),masterHash,'Shared master changed. Reconcile before review.');
-    assert.equal(digest(readFileSync(shared.replace(/\.html$/, '/README.md'))),'2126239b13c22349c90aa226d0a57ba88a175b99620328599a4c10d0849236bc','Shared guide changed. Review before handoff.');
+    assert.equal(digest(readFileSync(shared.replace(/\.html$/, '/README.md'))),'3839a81380d45f92278b1b5622116908d93c01fea57c315df167af95312cd911','Shared guide changed. Review before handoff.');
     assert.equal(digest(stripExample(read(shared))),digest(shell),'Shared controls differ');
   }
   return digest(shell);

@@ -25,9 +25,17 @@ test('side, front and close views restore game pose, camera and render uniforms 
     const state=()=>JSON.stringify([camera.position,camera.quaternion,camera.matrixWorld.elements,
       U,game.player.lean,game.dragon.lean]);
     const before=state();
-    let seen=0,throwing=false;
+    let seen=0,throwing=false,projected=0;
+    game.heroMotion={deferBlade:false,projectBlade(){
+      assert.equal(this.deferBlade,true);
+      assert.ok(U.uCamPos.value.equals(camera.position));
+      assert.equal(game.player.lean.x,camera.position.x);
+      assert.equal(game.player.lean.y,camera.position.z);
+      projected++;
+    }};
     const pipeline=game.pipeline={render(value){
       assert.equal(this,pipeline);
+      assert.equal(projected,seen+1);
       if(throwing)throw Error('Failed to draw');
       seen++;
       assert.notEqual(state(),before);
@@ -42,7 +50,8 @@ test('side, front and close views restore game pose, camera and render uniforms 
       assert.throws(()=>check([1,NaN]),/height track/);
     }
     let frame=0;
-    cameraFor(game,{actor:'player',angle},{frames:2,closeHeight:[2,14]},()=>frame);
+    const original=pipeline.render;
+    const restore=cameraFor(game,{actor:'player',angle},{frames:2,closeHeight:[2,14]},()=>frame);
     assert.equal(pipeline.render(42),42);
     assert.equal(seen,1);
     assert.equal(state(),before,angle);
@@ -55,6 +64,9 @@ test('side, front and close views restore game pose, camera and render uniforms 
     throwing=true;
     assert.throws(()=>pipeline.render(),/Failed to draw/);
     assert.equal(state(),before,angle);
+    restore();
+    assert.equal(game.heroMotion.deferBlade,false);
+    assert.equal(pipeline.render,original);
   }
 });
 

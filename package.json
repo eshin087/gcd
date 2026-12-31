@@ -1,6 +1,6 @@
 {
   "name": "gcd",
-  "version": "0.4.0",
+  "version": "0.0.0-dev",
   "scripts": {
     "sync": "node scripts/gcd-sync.mjs",
     "worktree": "node scripts/gcd-sync.mjs worktree",

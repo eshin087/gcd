@@ -783,7 +783,7 @@ export class Rig {
 
   update(dt, pose, visual = true) {
     const s = this.s, m = this.m, pt = this.pt;
-    const snap = this.needsSnap;
+    const snap = (this.snapped = this.needsSnap); // (kept as a note: drawn/body.js starts afresh with it)
     this.needsSnap = false;
     this.time += dt;
     this._frame++;

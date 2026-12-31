@@ -34,6 +34,9 @@ const file = (p) => new RegExp(`^${esc(p)}$`);
 // the world's shared pieces: what every level stands on
 const WORLD = ['world', 'integ', 'life', 'groundfx', 'dpfloor', 'dragonProps', 'dggrass'];
 const PRINT = ['dpfloor', 'dragonProps', 'dggrass', 'groundfx', 'world'];
+// what runs in the garbage budget's fight on the Ashfall Courtyard (tests/integration/garbage.mjs), of the files the
+// rules below give to a few suites only
+const GARBAGE_FIGHT = /^src\/((combat|game|audio|dev|entities\/enemies\/ashDisciple)\/|(levels\/ashfall|world\/(colliders|life\/(letterBatch|ship)))\.js$)/;
 
 export const RULES = [
   // docs and repo housekeeping: CI passes a docs-only PR at once; the WHAT'S NEW check reads CHANGELOG.md
@@ -41,13 +44,16 @@ export const RULES = [
   // the history's fragments (ADR-history-fragments): changelogcheck reads them all, the dev server serves
   // changes/ to WHAT'S NEW
   [/^(changes|docs\/(devlog|adr|roadmap))\//, ['changelogcheck']],
-  [dir('scripts/motion'), ['motioncheck']],
+  [dir('scripts/motion'), ['motioncheck', 'bosslabcheck']],
+  // the boss review (scripts/bosses/lab) and what it films and lists them with
+  [/^(scripts\/bosses\/(lab\/.*|film\.js|geometry\.js|inventory\.mjs)|tests\/bosslabcheck\.mjs)$/, ['bosslabcheck']],
   [file('tests/motioncheck.mjs'), ['motioncheck']],
-  [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck']],
+  [file('scripts/history.mjs'), ['changelogcheck', 'servecheck', 'pagecheck', 'versioncheck']],
+  [/^(scripts\/(version|release)|tests\/versioncheck)\.mjs$/, ['changelogcheck', 'servecheck', 'pagecheck', 'versioncheck']], // the version and the release (ADR-auto-version)
   [/^(scripts\/gcd-sync\.mjs|tests\/synccheck\.mjs|\.claude\/settings\.json|\.codex\/hooks\.json|AGENTS\.md)$/, ['synccheck']],
   [/^(scripts\/serve|scripts\/moves\/(decide|clipServe)|tests\/servecheck)\.mjs$/, ['servecheck']], // the dev server and the decision page's: this PC only, no private files, no crash on a bad range
   [file('vercel.json'), ['gatecheck', 'pagecheck']], // what Vercel builds, and the headers it answers with
-  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|\.github\/workflows\/deploy-live\.yml)$/, ['gatecheck']],
+  [/^(scripts\/vercel-ignore\.mjs|tests\/gatecheck\.mjs|\.github\/workflows\/deploy-live\.yml)$/, ['gatecheck', 'versioncheck']],
   [/^(scripts\/keep-moving\.mjs|tests\/movecheck\.mjs|\.github\/workflows\/keep-moving\.yml)$/, ['movecheck']], // the bot that keeps PRs up to date
   [file('.github/workflows/ci.yml'), ['movecheck', 'pagecheck']],
   // the release page: its policy, its notice, the site lock, the store build's stand-ins
@@ -58,7 +64,7 @@ export const RULES = [
 
   // the move checks (opt-in, report-only, not in run.mjs; moveChecks.README.md): no task runs them, but
   // the grip, duel contact and Wild Forks checks also use the move harness
-  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity', 'shotcut']],
+  [file('tests/integration/moveHarness.mjs'), ['tripohands', 'duelcontact', 'sprintpose', 'runcarry', 'cleanjoin', 'cloak', 'thrust', 'refine', 'wildforks', 'combatink', 'bossbody', 'halmotion', 'clarity', 'anatomy', 'cloth', 'haulermotion', 'bosspractice', 'garbage', 'shotcut']],
   // the wyrm polish pass's tail probe (integ's tailflow scenario imports it)
   [file('tests/integration/tailFlow.mjs'), ['integ']],
   [/^tests\/integration\/move(Checks|Record|Metrics|Wyrm)\.mjs$/, []],
@@ -66,28 +72,32 @@ export const RULES = [
   // (suiteRule, before these rules); a test file no suite reads falls through to ALL
   [dir('tests/integration/life'), ['life']],
   [file('tests/cost-baseline.json'), ['cost']],
+  [file('tests/garbage-baseline.json'), ['garbage']],
   [file('tests/bossmotion-baseline.json'), ['bossmotion']],
   [file('tests/glyphcheck.mjs'), ['glyphcheck']],
+  [file('tests/namecheck.mjs'), ['namecheck']],
   [file('tests/changelogcheck.mjs'), ['changelogcheck']],
   [/^tests\/(changed|changedcheck)\.mjs$/, ['changedcheck']],
 
   // Halcyon's folder: a boss's tasks (below), and his own motions
-  [dir('src/entities/enemies/halcyon'), ['city', 'bossmotion', 'whiff', 'standard', 'bossbody', 'halmotion', 'clarity']],
+  [dir('src/entities/enemies/halcyon'), ['city', 'bossmotion', 'whiff', 'standard', 'bossbody', 'halmotion', 'clarity', 'anatomy', 'cloth']],
   // Tian Lei's: a boss's tasks, and the blade against his shots and beams
-  [dir('src/entities/enemies/ascendant'), ['asc', 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'shotcut']],
+  [dir('src/entities/enemies/ascendant'), ['asc', 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'anatomy', 'cloth', 'shotcut']],
   // one boss: his folder, his level, his set
   ...BOSSES.flatMap((b) => [
-    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity']], // (whiff: the air meter's bar walks every level, ADR-301)
+    [dir(`src/entities/enemies/${b.enemy}`), [b.suite, 'bossmotion', 'whiff', 'standard', 'bossbody', 'clarity', 'anatomy', 'cloth']], // (whiff: the air meter's bar walks every level, ADR-301)
     [file(`src/levels/${b.level}.js`), [b.suite, 'world']],
     ...b.sets.map((s) => [file(`src/world/${s}.js`), [b.suite, 'world']]),
   ]),
   // the Hauler (ADR-hauler-proto) and its level, the Interchange (ADR-interchange; no suite of its own yet: the world's
   // walk every level, whiff and bossmotion too)
-  [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion', 'standard']],
+  [dir('src/entities/enemies/hauler'), ['glyphcheck', 'world', 'whiff', 'bossmotion', 'standard', 'haulermotion']],
+  [file('scripts/bosses/haulerMeter.mjs'), ['haulermotion']], // (the suite measures with it)
   [file('src/levels/interchange.js'), ['world', 'life', 'whiff']],
   [/^src\/world\/(interchange|haulerArenas)\.js$/, ['world', 'whiff']],
   // the wyrm and Cinderwood
-  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard', 'shotcut']],
+  [dir('src/entities/dragon'), ['integ', 'whiff', 'standard', 'wyrmdrawn', 'shotcut']],
+  [file('scripts/bosses/wyrmStage.mjs'), ['wyrmdrawn']], // (the suite plays him on it)
   [file('src/levels/cinderwood.js'), ['integ', 'world']],
   [/^src\/world\/(forest|forestTuning|undergrowth)\.js$/, ['integ', 'world']],
 
@@ -108,12 +118,13 @@ export const RULES = [
   [/^src\/game\/(records|rank|rankTuning|grade|stats|recorder|eligibility)\.js$/, ['records']],
   [/^src\/combat\/deathblow(Fx|Matrix)\.js$/, ['dbfx', 'dbmatrix', 'dbsfx', 'duel']],
   [file('src/audio/deathblowSfx.js'), ['dbsfx']],
-  [file('src/ui/changelog.js'), ['changelogcheck']],
+  [file('src/ui/changelog.js'), ['changelogcheck', 'versioncheck']],
   [file('src/ui/changelogPanel.js'), ['changelogcheck']],
   [file('src/dev/astraLessons.js'), ['astrapractice']],
   // the blade against shots (ADR-shot-cut): its rules, its look, its practice range, its sounds
   [/^src\/(combat\/shotcut\/|dev\/shotCut|audio\/shotCutSfx)/, ['shotcut', 'asc', 'integ']],
   [file('src/dev/astraPractice.js'), ['astrapractice', 'integ', 'records']],
+  [/^src\/dev\/bossPractice[^/]*\.js$/, ['bosspractice']],
   [dir('src/dev'), ['integ']],
 
   // everything else under src/ (core, combat, the hero, the duelist engine, render, ui, audio, game,
@@ -159,6 +170,9 @@ export function pickTasks(files, tasks, root = '.') {
     // whatever touches the game's code may change what a level costs (the cost budget, ADR-206), and
     // every source file is read by the glyph check; both take a second or so
     if (f.startsWith('src/')) { add('cost', f); add('glyphcheck', f); }
+    // … and any module may name a method twice
+    if (/^(src|scripts|tests)\/.*\.m?js$/.test(f)) add('namecheck', f);
+    if (GARBAGE_FIGHT.test(f)) add('garbage', f);
   }
   if (files.length) add('changelogcheck', '(always)');
   return { all, names, why };

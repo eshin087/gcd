@@ -9,6 +9,7 @@ import {
 import { shatter, walls, cells, nearestCell, facet, merge, jag } from './bodyArt.js';
 import { buildArmForms, buildHandCore, buildShoulderForms } from './forms.js';
 import { fsLookNow, fsBodyRef, fsHelmet } from './look.js';
+import { fitRecord } from './drawnModel.js';
 
 // The False Saint's gear (the BODY AGENT's file; ADR-286): the hero's skeleton (buildHero, the same
 // animator) carrying TWO LAYERS, aligned, at one height in every phase (the owner's reference sheets,
@@ -107,6 +108,7 @@ export function dressOf(root) {
     pts: {}, // name → Object3D marker (partPoint)
     cover: {}, // part → (x, y, z) → its shard there (in that part's cloth joint space)
     wk: {}, // the weapon values last drawn
+    fit: fitRecord(), // the pieces drawnModel.js mends while a body of his own is drawn
   });
 }
 
@@ -956,6 +958,8 @@ function buildArms(ctx) {
     const cutU = shardPart(R, ctx, upper, P.arm, [{ g: up, mat: M.coat, wall: true }, { g: seamU, mat: M.piping }], side === 'R'
       ? { n: 5, O: [0, -0.27, -0.03], R: 0.34, amp: 0.4, freq: 2.2, depth: 0.012, tAt: [[0, 0.3], [1, 0.97]] }
       : { n: 5, O: [0, -0.27, -0.03], R: 0.34, amp: 0.4, freq: 2.2, depth: 0.012, tAt: [[0, 0.22], [1, 0.68]] }, keep);
+    Object.assign(R.fit, { sl: SL, sh: SH, bulge: fsBodyRef() ? 0.002 : 0.005 });
+    for (const e of cutU.ents) for (const m of e.meshes) if (m.material === M.piping) R.fit.seam.push(m);
     const y1 = -DIM.foreArm + 0.055;
     const fo = merge([
       sub(limb({ length: 0.09, r0: ua1 + 0.004, r1: ua1, radial: 16, rings: 3 }), 1),
@@ -1149,6 +1153,7 @@ function buildLegs(ctx) {
     const cutS = shardPart(R, ctx, shin, P.shin, [{ g: sg, mat: M.pants }], side === 'R'
       ? { n: 5, O: [0, -0.2, 0.06], R: 0.34, amp: 0.42, freq: 2.2, depth: 0.012, tAt: [[0, 0.22], [1, 0.95]] }
       : { n: 5, O: [0, -0.2, 0.06], R: 0.34, amp: 0.42, freq: 2.2, depth: 0.012, tAt: b ? [[0, 0.47], [1, 0.97]] : [[0, 0.12], [1, 0.9]] }, keep);
+    for (const e of cutS.ents) R.fit.knee.push(...e.meshes);
     // ---- the boots (black, always: the frame's feet are boots too)
     ctx.mesh(shin, sub(limb({ length: 0.11, r0: sh1 + 0.006, r1: sh1 + 0.004, radial: 14, rings: 2, capSegs: 1 }).translate(0, -DIM.shin + 0.11, 0), 1), M.welt);
     ctx.mesh(foot, ellipsoidGeometry(Ft.r[0] * 0.96, Ft.r[1] * 0.86, Ft.r[2] * 1.02, { widthSegs: 12, heightSegs: 7 }).translate(Ft.c[0], Ft.c[1] - 0.004, Ft.c[2] + 0.008), M.welt);
@@ -1218,6 +1223,7 @@ function buildLegs(ctx) {
     keep.push(m);
   }
   F.flush();
+  for (const f of R.frame) for (const m of f.meshes) if (m.material === M.pants && (m.parent === legs.R.shin || m.parent === legs.L.shin)) R.fit.knee.push(m);
   return { keep };
 }
 

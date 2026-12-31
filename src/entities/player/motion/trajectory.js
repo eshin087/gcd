@@ -274,6 +274,7 @@ function scene(h, p, last, dt) {
   // follow-through across the short default combat-ready recoil, then
   // hand back as the ordinary idle lowers the arm. Any new action wins.
   const from = last?.key === 'recover' ? last.preceding : last?.key;
+  if (from === 'roll' && anim.armsIn) return; // (`?cleanJoin=a`: out of a step back the arms are already on their way, way.js)
   const openTail = from === 'rollCut' || from === 'drawCut' || returningOpen.has(from);
   const settleTime = openTail ? 0.7 : recoverLong.has(from) ? 0.542 : 0.24;
   if (last && state === 'idle' && p.stateT < settleTime) {
@@ -296,8 +297,34 @@ const stridePulse = {
   rollCut: [133, 229, 408, 1.72],
 };
 export class ActionPose {
+  // On the way into guard the pommel turns almost half a turn while
+  // the arm is still bent. Fit the glove around the visible grip using
+  // the same contact solve as a cut. Keep the blade and its clock fixed.
+  catchCarry(h, p, dt) {
+    const guard = p.state === 'block';
+    const active = guard ? h.carry.guarding : h.carry.backstep;
+    const t = p.stateT;
+    const w = !active ? 0 : guard
+      ? ease((t + 0.01) / 0.07) * ease((0.31 - t) / 0.085)
+      : ease((0.11 - t) / 0.08);
+    if (!w) {
+      this.catchTrack = null;
+      return;
+    }
+    const inv = mat().copy(h.chest.solved).invert();
+    const prop = mat().multiplyMatrices(inv, h.entry.mount.solved);
+    const axis = Z.clone().transformDirection(prop);
+    const center = pos(prop).addScaledVector(axis, h.right.glove.local.elements[14]);
+    // A fixed elbow guide keeps the forearm outside the ribs on the
+    // quick turn. On the backstep, preserve the existing tuck instead.
+    const pole = guard
+      ? v(-0.84, -1, -0.72)
+      : pos(h.right.lower.solved).applyMatrix4(inv).sub(h.right.upper.node.position);
+    held(h, prop, false, (this.catchTrack ??= {}), center, axis, pole, 0, guard ? dt * 1.75 : dt, w);
+  }
+
   reset() {
-    this.last = this.displaySlot = null;
+    this.last = this.displaySlot = this.catchTrack = null;
   }
   present(h, closed) {
     const { grip, open, fingers } = h.rig.offHand;
@@ -344,7 +371,7 @@ export class ActionPose {
     const settle = from === 'drawCut' || from === 'rollCut';
     // Keep the original reach while the base animator comes out of
     // combat-ready. A 73ms release here caught its temporary backswing.
-    const w =
+    let w =
       key !== 'recover'
         ? 1
         : settle
@@ -352,6 +379,9 @@ export class ActionPose {
           : recoverLong.has(from)
             ? ease((0.533 - time) / 0.229)
             : ease((0.232 - time) / 0.073);
+    // A stationary dodge out of a running carry starts on the displayed
+    // hand instead of cutting directly to the roll track's first pose.
+    if (key === 'roll' && p.rollBack && h.carry?.backstep) w = ease((time + dt) / 0.125);
     // The stock combat-ready hand is still raised while the dominant arm
     // is already down. Releasing both together lifted the free elbow again
     // midway through neutral. Keep this follow-through only until the idle

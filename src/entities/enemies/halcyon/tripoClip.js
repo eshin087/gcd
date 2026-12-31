@@ -22,6 +22,8 @@ const WALK_RUN = [2.2, 3.6];
 const GATE = Object.freeze({ floorY: 0.15, minSpeed: 0.4 });
 
 let CLIPS = null, CJ = null, ATTACKS = null;
+/** The attack clips by name, once they are read (null before): { n, dur, frames: [{ q (HAL_TRIPO_JOINTS), hip }] } (clipGround.js). */
+export const attackClips = () => ATTACKS;
 
 function decode(C) {
   const bytes = (s) => {
@@ -56,6 +58,14 @@ export class HalTripoClip {
   static for(d) {
     if (!halTripoNow() || !d?.rig?.root?.userData?.halSkin) return null;
     return new HalTripoClip(d.rig);
+  }
+
+  /** Another of the same (the body he is drawn with, duelist/drawnBody.js), from where `C` is; none without one. */
+  static over(C) {
+    if (!C) return null;
+    const T = new HalTripoClip(C.rig);
+    for (const k of ['u', 'w', 'ws', 'pa']) T[k] = C[k];
+    return T;
   }
 
   constructor(rig) {
@@ -206,7 +216,7 @@ export class HalTripoClip {
   _attackNow(d) {
     const a = d.brain?.act;
     if (d.mode !== 'act' || !a) return null;
-    const t = Number.isFinite(d.pilot?.animT) ? d.pilot.animT : a.t;
+    const t = d.drawn?.on ? d.drawn.shown : Number.isFinite(d.pilot?.animT) ? d.pilot.animT : a.t; // (the drawn body's own moment: duelist/drawnClock.js)
     let beat = null;
     for (const x of a.beats) if (t >= x.start - 1e-6) beat = x;
     const spec = beat?.def?.clip;

@@ -1660,9 +1660,19 @@ function link() {
   url.hash=new URLSearchParams({...state(),...(lists.size?{list:listKey}:{})}).toString();
   return url.href;
 }
+// Every take opens on the player's own view (ASCII · Player), whichever
+// camera the take before was watched from. Takes filmed without that view
+// open on their first camera. Only a copied frame link names another one.
+const openingCamera=()=>Object.hasOwn(config.cameras,'ascii')||library.some(c=>c.spec.angle==='ascii')?'ascii':config.start.cam;
 function remember(){
   if(imported)return;
-  try{const url=link();history.replaceState(null,'',url);bookInterface?.saveFrame(url)}catch{/* Some local file readers block history updates. */}
+  try{
+    const url=new URL(link()),place=new URLSearchParams(url.hash.slice(1));
+    place.delete('cam');
+    url.hash=place.toString();
+    history.replaceState(null,'',url.href);
+    bookInterface?.saveFrame(url.href);
+  }catch{/* Some local file readers block history updates. */}
 }
 function pointsFor(role){
   return Object.keys(markers).filter(k=>k==='contact'||(k==='gripGap'&&take.frames.some(f=>f[role].metrics.gripGap!=null))||take.frames.some(f=>f[role].points[k]));
@@ -1842,7 +1852,7 @@ listButton.onclick=()=>{
 };
 function startNext(name){
   advanceTo=name;
-  activate({take:name,build:config.candidate,cam:$('cam').value,frame:0,actor:takeInfo(name).actor},true);
+  activate({take:name,build:config.candidate,cam:openingCamera(),frame:0,actor:takeInfo(name).actor},true);
 }
 function advanceTour(){
   const ix=filtered.indexOf(take.spec.name);
@@ -1907,7 +1917,7 @@ function runSearch(first=false){
     remember();
     return;
   }
-  activate({take:k,cam:$('cam').value,build:config.candidate},false);
+  activate({take:k,cam:openingCamera(),build:config.candidate},false);
 }
 // Searching or choosing a group inspects the whole library.
 $('searchLab').oninput=e=>{term=e.target.value;selectList('');clearTimeout(inputWait);inputWait=setTimeout(runSearch,330)};
@@ -2029,7 +2039,7 @@ function activate(wanted={},keep=false) {
 window.addEventListener('hashchange',()=>{
  const s=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
  if(allNames().includes(s.take)){
-     selectList(s.list??config.startList,s.take);group=term=$('groupLab').value=$('searchLab').value='';reduceList();activate(s,true);
+     selectList(s.list??config.startList,s.take);group=term=$('groupLab').value=$('searchLab').value='';reduceList();activate({cam:openingCamera(),...s},true);
  }
 });
 
@@ -2101,7 +2111,7 @@ function download(name,contents,type) {
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),20000);
 }
-$('take').onchange=()=>activate({...(take?state():config.start),take:$('take').value,cam:$('cam').value});
+$('take').onchange=()=>activate({...(take?state():config.start),take:$('take').value,cam:openingCamera()});
 $('cam').onchange=$('build').onchange=()=>activate({...state(),build:$('build').value,cam:$('cam').value},true);
 $('record').onclick=()=>$('upload').click();
 $('upload').onchange=async e=>{
@@ -2186,8 +2196,8 @@ try {
   if(!useCatalog())library=session(JSON.parse($('audit-data').textContent));
   initFilters();
   const query=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-  if(!query.take&&lists.size&&listKey&&filtered[0]!==config.start.take)activate({take:filtered[0],cam:config.start.cam,build:config.candidate});
-  else activate({...config.start,...query},true);
+  if(!query.take&&lists.size&&listKey&&filtered[0]!==config.start.take)activate({take:filtered[0],cam:openingCamera(),build:config.candidate});
+  else activate({...config.start,cam:openingCamera(),...query},true);
   if(config.autoplay&&take)play();
 }catch(e){
   $('load').hidden=true;

@@ -83,7 +83,7 @@ npm test         # headless integration sims (real game modules, mocked DOM/WebG
 npm run perf     # what a frame costs on THIS machine's GPU: draw calls / triangles by pass, GPU ms at 1080p and the phone's size,
                  # script ms by module (--all, --levels ash,city, --4k, --save a baseline, --check; ADR-206)
 npm run build    # single-file dist/index.html (what Vercel serves)
-npm run history  # the history files (changes/, docs/devlog|adr|roadmap/): -- changelog | devlog 5 | adr | check | release X.Y.Z
+npm run history  # the history files (changes/, docs/devlog|adr|roadmap/): -- changelog | devlog 5 | adr | check (and this checkout's version)
 npm run build:store  # the build that is sold: no Lab, no ?tech=, no console aids (STORE_BUILD; ADR-310)
 npm run hero-parts  # regenerate src/entities/player/heroParts.js (needs Blender 4.2+; ADR-037)
 node scripts/keep-moving.mjs --dry  # which waiting PR the Keep moving bot would update next, and why (reads only; ADR-325)
@@ -232,30 +232,22 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   speed and slowed (~0.4x), in TWO framings: a close shot of the thing itself, and the player's view (the
   game camera behind the hero, as he plays it). Seed `Math.random` and step the page with `__tick` so every
   take is the same moment; label each tile. Stills are for a quick look on top, never instead.
-- **Hand every comparison over as a decision page, never as a pile of files (the owner's rule, 2026-12-02,
-  ADR-review-pages).** The owner was lost in fourteen clips and a list of letters. Whenever the owner must watch
-  and decide, build ONE page with `node scripts/moves/decide.mjs <spec.json> --lan --port <yours>` (grid helper:
-  `decide.mjs grid <clip.mp4>`; the spec's format is at the top of the script and in `scripts/moves/README.md`),
-  run it in the background, and give the owner its link (the phone opens it too). The page holds, per DECISION:
-  a one-line heading, one plain sentence on what to look at (top = today, bottom = new), the clip with a
-  **blinking yellow box and a label on the thing to watch that fades after ~2.5 s** so the animation itself is
-  clean, **the player's camera (the game camera, as he plays it) beside the close-up, and the other angles (right,
-  front, behind)**, and the question ("keep today's, or turn on `x`?"). A close-up alone is never enough (the owner,
-  2026-12-02: the roll came with no player view): the tool is fed a `sheet.mjs --base` folder, whose `compare.mp4`
-  has both views and whose `compare-<angle>.mp4` are the angles, and it refuses a bare clip.
-  Rules: one clip per decision, two decisions per page at most unless the owner asks for more; no variants the owner need not choose between (drop the ones you
-  measured worse, say so in a line); say in one or two plain sentences what changed and what each answer means,
-  with no jargon; never `.mp4` through the dev server (it cannot seek) and never a folder path as the hand-over.
-  Stop the page's server once the owner has answered. Cost: one command and a short spec, a few thousand tokens;
-  do not hand-roll ffmpeg or HTML for this.
-  **Every page takes the owner's answers (the owner's rule, 2026-12-03: "very helpful").** Under each clip the owner
-  taps a choice (the spec's `choices`, default Yes / No) and may write a note; your questions go in the spec's
-  `questions` (tap-to-answer, recommended option first, each with a note); one yellow button copies everything for a
-  Claude session. Write the spec's `brief` so that paste ALONE lets a fresh chat carry on: the worktree and branch, what
-  was built or found, the tools and commands, the measured numbers, the rules that apply (the page adds where it was
-  built). Use the same page when you only found problems and changed nothing yet (an audit: `"choices": ["Yes, fix
-  it", "No, leave it"]`, the clips of today with the player's camera). Away from home the owner cannot open it: send
-  small phone copies of the clips with `SendUserFile` and ask in the chat.
+- **Whatever the owner must look at and judge goes in a Motion Lab review, looks and arenas included (the owner's
+  rule, 2026-12-27, ADR-motion-lab-reviews: "next time use motion lab template. deprecate the old decision
+  template").** The decision pages are retired (`scripts/moves/decide.mjs`, ADR-review-pages, and the tool outside the
+  repo): make no new one. `scripts/motion/README.md` says how a review is recorded, served and exported;
+  `node scripts/motion/template.mjs` whether this checkout's controls are current. What the old page taught stays:
+  - one take per thing to judge, a short plain **What changed** (what the player sees, before and after), and questions
+    that jump to the frame where it shows; no variant the owner need not choose between (drop what you measured
+    worse and say so in a line), no jargon;
+  - every take opens on the player's view (`ascii`); the close-up and the other sides stay one key away;
+  - two versions whose fights play out differently (another floor, other rules) are no pair: the check refuses them, so
+    record each as its own take, with the same presses;
+  - an audit that changed nothing yet is a review too: today's takes, and the question whether to fix them;
+  - the playable links go in the same message ("Review links", above). Never hand over a folder path, or an `.mp4` through
+    the dev server (it cannot seek). Away from home the owner cannot open the lab: send small copies of the clips with
+    `SendUserFile` and ask in the chat;
+  - stop the lab's server once the owner has answered, and keep their notes, picks and take names when a round goes on.
 - **Performance is a budget (ADR-206): the owner wants 60 fps on every device.** `npm test` holds a cost
   budget per level (`tests/integration/cost.mjs`, `tests/cost-baseline.json`: triangles, shadow triangles,
   meshes, bones, breakables, colliders, geometry memory, counted from the real build, never timed). A
@@ -265,6 +257,9 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   also runs `npm run perf` before and after (`--save` before, then compare) and reports the GPU ms and
   script ms it adds in the PR; the target is a frame under 16.7 ms of GPU and of script on a weak device,
   and AUTO quality (ADR-200) is the safety net, not a licence to spend. A new level gets a baseline row.
+  `npm test` also holds what one frame leaves for the browser to clean up (`tests/integration/garbage.mjs`,
+  `tests/garbage-baseline.json`: KB of garbage and the hero's three.js objects, counted over one fight). When it fails,
+  mend the line first (the usual causes: `docs/ARCHITECTURE.md` "Conventions"); its `update` is for a cost you mean.
 - **Go easy on the owner's PC (ADR-205).** Many agents share one machine, and the owner games on it.
   - While working, test only what you changed: one suite (`node tests/integration/<suite>.mjs . <scenario>`)
     or `npm test -- --only <names>`. Before opening the PR, run `npm test -- --changed` (the tasks
@@ -327,7 +322,7 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
      ADR-...)` (what changed, why, which files, which test covers it (`**Files:**`, `**Tested by:**`),
      what's next, open issues);
   2. `changes/<YYYY-MM-DD>-<slug>.md`: the CHANGELOG headline (`- **Title** (date, ADR-...). *Added:* ...
-     *Changed:* ... *Fixed:* ... *Removed:* ...`), then `## What's new` and the short player-facing notes
+     *Changed:* ... *Fixed:* ... *Removed:* ...`), the `bump:` line ("Versions and releases", below), then `## What's new` and the short player-facing notes
      (plain text) the game's WHAT'S NEW list shows under the same title. The game reads the folder
      through the dev server and the build; nothing to edit in `src/ui/changelog.js`. No count to update
      (`npm run history -- changelog` computes it);
@@ -369,8 +364,8 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   into one push. An update of a ready PR with main is a full run too: the bot does it once, when it can merge.
 - **Deploy live: the site updates only when the owner asks (ADR-319).** Vercel's production branch is
   `live`, not `main`: a merge to `main` builds and deploys nothing. The **Deploy live** workflow
-  (`.github/workflows/deploy-live.yml`) points `live` at the newest `main` and Vercel builds it, about a
-  minute. The owner presses it (the repo's Actions tab → Deploy live → Run workflow, on the PC or the
+  (`.github/workflows/deploy-live.yml`) releases the newest `main` to `live` (below) and Vercel builds it,
+  about a minute. The owner presses it (the repo's Actions tab → Deploy live → Run workflow, on the PC or the
   GitHub app); an agent runs it ONLY when the owner asks for a deploy: `gh workflow run deploy-live.yml`,
   then `gh run watch` and check https://thegcd.vercel.app. There is no schedule (the owner's call,
   2026-11-30). Never push to `live` by hand, and never deploy with the Vercel CLI (`vercel deploy`).
@@ -385,10 +380,15 @@ In Claude Code the preview config is `.claude/launch.json` (`gcd-dev`).
   Code\gcdAbyss`): it often holds someone's unfinished edits and the pull refuses. Never edit, commit in or
   start work from `gcd-latest`: the script resets it to `main` every run (`checkout -f`, `clean`), so
   anything there is lost. If you change how the script works, change the file and this bullet together.
-- **Releases**: `npm run history -- release X.Y.Z [--summary "..."]` folds `changes/` into `CHANGELOG.md`
-  (`[Unreleased]` becomes `## [X.Y.Z] - date` with its count) and `src/ui/changelog.js` (the LATEST
-  release becomes that version), bumps `version` in `package.json` and `GAME_VERSION`, and empties
-  `changes/`; then `npm test -- --only changelogcheck`, commit, tag `vX.Y.Z`.
+- **Versions and releases are automatic (ADR-auto-version): never type a version number.** Every change file
+  carries `bump: patch | minor | major` on a line of its own above `## What's new`. `patch`: a fix, polish,
+  tuning. `minor`: something new to play (a boss, a level, a technique, a feature). `major`: only when the
+  owner says so (1.0 is the launch). Each merge moves the number `main` shows (`0.6.0-dev.7`: seven changes
+  waiting to become 0.6.0); **Deploy live** is the release: it takes the biggest bump since the last one,
+  tags it, writes the GitHub Release and puts the number on the site. `node scripts/release.mjs` prints what
+  the next one would be. `package.json` and `GAME_VERSION` stay `0.0.0-dev`; `release.json` lives only on
+  `live`; never make, move or delete a `v*` tag by hand; `changes/` is never emptied, and a released file
+  there is never renamed (it would count as a new change).
 
 ## Showing the owner a change: a local server first, a Vercel preview last (cost control)
 The owner's Vercel plan has a monthly limit and every preview build spends it (the owner's call, 2026-11-29).
