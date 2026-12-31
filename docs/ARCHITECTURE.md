@@ -782,7 +782,7 @@ Render helpers for creature modules:
   - `tint(id, px, py, rx, ry, rgb, k = 1, dark = 0, ttl = 0.05)` (ADR-118): for `ttl` s, steel
     printed inside that ellipse of the frame (frame pixels, origin bottom-left) is dyed `rgb` (its
     white-hot heart stays white); `dark` 0..1 also blacks out the cell behind each letter. Two zones
-    at most; the same `id` set again moves its zone. Set every frame while it is wanted.
+    at most; the same `id` set again moves its zone. Set every frame while it is wanted. `untint(id)` ends it at once.
   - **Timing cues:** `DuelFx.tellFlash(tell, x, y, z, k = 1, flare = false)` draws them for every boss
     (`k` = scale, 1 a human): the flare for a moment (red, black, a blue blow with `flare`; data
     `TELL_FLARE`, three looks, `flareLook()` / `setFlareLook(k)`, `?flare=`), else the white glint
@@ -7613,7 +7613,7 @@ it, or drains `records.recent()` at boot; neither changes what is stored.
   `?tech=`, and `main.js` sets no `window.__*` aid. A new dev aid or cheat checks `STORE_BUILD`; a new member
   of the Lab read outside `src/dev` is added to the stand-in (`tests/pagecheck.mjs` fails until both are done).
 
-## The blade against shots (`combat/shotcut/`, ADR-shot-cut; `?shotcut=1`, off by default)
+## The blade against shots (`combat/shotcut/`, ADR-shot-cut; on, `?shotcut=0` turns it off)
 What it does for the player: COMBAT.md, the section of the same name. `game.shotCut` (`ShotCut`, built in main.js):
 
 - `shotCut.js`: the swing's clock and the meeting rule. `on` / `set(on)`, `reset()`, `update(dt)` (after the hero,
@@ -7657,8 +7657,8 @@ What it does for the player: COMBAT.md, the section of the same name. `game.shot
   ref, src }` (`low`: s until a falling one is within reach), read each step into a pool; `due(h, m)` is when a blade
   that reaches `m` ahead can have it, `beamDue()` s until a beam of his is poured, `thrown()` a shot still in his hand, `take(h)`
   puts the real one out, `put` sets one sent back where the blade has it, `nudge` and `slim` bring the one a swing is on its way to
-  to the very place its blade will be at (a broad one of Tian Lei's touches the hero no sooner than there: `s.slim`). **A new boss's shots get a reader here**
-  (`_ascendant`, `_wyrm` today) and a line in `SHOT_KINDS`, a look for its halves (`pieces.js LOOK`) and, if it burns in another colour, its own
+  to the very place its blade will be at (a broad one of Tian Lei's touches the hero no sooner than there: `s.slim`). **A new boss's shots get a reader in
+  `sources/`** (one for each way of throwing, `source.js` its shape: `read, thrown, nudge, slim, take, turn, at, put, steer, drop, draw`, `solid`) and a line in `SHOT_KINDS`, a look for its halves (`pieces.js LOOK`) and, if it burns in another colour, its own
   letters, light and lines (`fx.js INKS`, by `ownKind`). What the fire field has no kind for is `K_RED` (`ink.js`): the pen draws none of it as heat, and
   `pieces.js _orb` draws it by the wyrm's own `drawBullet`, through a hand that turns the ring and its core to the half that is left.
 - `pieces.js` (`Pieces`): what a cut shot becomes. Two halves of it that fly on past him (`split`; `_ending` draws by lot,
@@ -7682,7 +7682,9 @@ What it does for the player: COMBAT.md, the section of the same name. `game.shot
   s), `cutThrow(duel)` (that is on its way down it) and `cutEnd(duel, how)` with how =
   cut (a small one, cut off), back (sent home; his hands pour on till `home` tells him that it has landed), miss or left. While it is held the host draws his hands, and the duel the beam,
   from them to the blade (`x, y, z`) and past him. The owner of an orb also writes where its ball is and how big (`bx, by, bz, R`: one size throughout), each frame; `gave` (m) says how far it has driven him back since the last cut, `heave` (0..1) how hard it leans on it: it is on the steel from the block till he throws it back, and nothing is drawn between his hands and it. From his last swing on, the ball lies on the middle of the blade (`ShotCut._midst`), and its shot carries `held`, so that nothing the game draws behind a shot in flight trails it. A small beam is on its way for `duel.comes` s after it is lit, to the eye (`shotCut.comes`, `runs`: the bar from his hands to where it has come to), so that
-  it is at the steel as the blade is, whichever of his small beams it is. Today `ascendant/kiBeam.js` (phase `cut`; it asks `shotCut.meetBeam`
+  it is at the steel as the blade is, whichever of his small beams it is. **Any other boss's beam goes through `held.js` (`HeldBeam`)**, which keeps this whole contract: `new HeldBeam(d, { palm(out), stop(), reels(D), home, tone(), fire })`; the beam's own file asks
+  `held.asks(p, { big, w, damage, kb, beat })` before it strikes the hero (0: it goes on; 1: its head waits on his swing; 2: he holds it), returns while `held.frame()` is true, draws nothing while `held.on || held.waits`, and calls `held.reset()` with its own; `home`: it is thrown
+  back at where it leaves him and not at his chest (`cutAim`, `shotCut.aimed`); `tone()`: the palette it burns in. Today `halcyon/glare.js`, `falseSaint/arsenal.js`, `thousandFox/beam.js`, `untouched/spells.js`; Tian Lei's own are `ascendant/kiBeam.js` (phase `cut`; it asks `shotCut.meetBeam`
   as its head reaches the hero, and `_offer` a perfect guard) and `ascendant/kiShots.js` (the lantern; its size: `ascendant/fx.js lanternSize`; on the blade it
   is drawn where it is, `lanternOrb(..., near 0)`, not the metre toward the camera of one in flight). With the rule on both ask it before their own mashed lock
   (THE CLASH, THE PUSH); with it off nothing of them is changed.
@@ -7727,15 +7729,18 @@ What it does for the player: COMBAT.md, the section of the same name. `game.shot
   whichever camera draws it. `Pen.line(...)` is a thin line in pieces (it tapers); `Pen.rod(...)` one even line in a single piece, for a
   long one that must show no joins. `Pen.clear(balls, x, y, z)`: how far toward the camera a point must come to stand before a body made of
   spheres (the wyrm's hides whatever lies in it).
+- `tone.js`: whose fire it is. Every light, letter and line of the effects is written in Tian Lei's gold (`own(gold, stop)`), and `paint(palette)`, at the head of `draw()`, puts them in the palette of the boss's own `void` slot (the
+  levels in `HIS`), or in that of the beam on the steel (`HeldBeam.tone()`).
+- **A warning goes out with what it warned of**: `d.fx.quench(x, z)` (duelist/fx.js) ends the flares and glints at an answered shot, and `fire.untint(id)` their dye, which would colour its halves.
 - `tuning.js` (`SHOTCUT`, `SHOT_KINDS`): every number.
 
 **The Lab.** `dev/shotCutRange.js`: a practice range (training menu, `BLADE VS SHOTS`; `?show=cut-single`, `cut-red`,
 `cut-volley`, `cut-green`, `cut-disc`, `cut-orb`, `cut-beam`, `cut-ultimate`, `cut-all`, each with a `-demo` twin that
-`dev/shotCutBot.js` plays). In `cut-green` he throws nothing, stands to the hero's right (neither hides the other) and the sword is
+`dev/shotCutBot.js` plays; every boss has the ones he throws for, `HIS`; `cut-piece` needs his own arena, not `&stage=lab`). In `cut-green` he throws nothing, stands to the hero's right (neither hides the other) and the sword is
 always full: to compare what the green does in him.
 It turns the rule on for itself and gives back the game's own switch as it ends.
 `dev/shotCutPanel.js`: its panel (what to throw, the timing readout, window / green / the clash's beat).
-Tests: `tests/integration/shotcut.mjs` (`rules, swats, sweeps, green, beams, clash, orb, wyrm, demos, off`).
+Tests: `tests/integration/shotcut.mjs` (`rules, swats, sweeps, green, beams, clash, orb, wyrm, demos, off`; `bosses[:level]`: every other boss's throws one by one; `fights[:level]`: whole fights with it on).
 
 ## Event catalogue (exact names — producers → consumers)
 Player → hud/audio/fx/flow:

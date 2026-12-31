@@ -51,8 +51,11 @@ not stack history here (that is the devlog's job). Keep each section short.
   exception, ADR-249, is gone; `?pace=0` brings his old speed back); the cue is 0.35 s on all eleven. The only
   exceptions are COMBAT.md "The standard"'s: quick jabs (kept, decision 3), counters and flurries, spells, Tian
   Lei's run-in blows. `tests/integration/standard.mjs` holds it.
-- **[owner, 2026-12-24 to 2026-12-30] The blade against shots** (`?shotcut=1`, ADR-shot-cut; OFF by default until the
-  owner has compared it with Astra's): red shots can be cut and sent back like any other. A cut shot must fly on, never
+- **[owner, 2026-12-24 to 2026-12-30] The blade against shots** (ADR-shot-cut; ON for every boss with something to throw since
+  2026-12-30: "i approve everything. can we incorporate this for all bosses with projectiles"; `?shotcut=0` is the game before it).
+  Whoever threw it, it stays his: his colour, his shape. Left alone on purpose, not for a sword: ground waves, rings, what falls from the sky,
+  instant lightning, grips and pulls, sweeping beams, the Lord's Wheeling Blade (he is holding it), all of Lu Wusheng. A thrown sword cannot be cut in two, only
+  knocked away or sent home. The Howl goes back down the fox's throat. Red shots can be cut and sent back like any other. A cut shot must fly on, never
   vanish, never look bigger than it was; both halves land or both leave the picture, and which is random on purpose. What goes back is the
   shot itself, never something drawn anew, and the heavy lunges out to meet it. One swing cuts several shots one by one, each as the
   blade is at it, never all at once ("right now cant tell whats going on"). No projectile bounces: a beam on the blade
@@ -70,7 +73,7 @@ not stack history here (that is the devlog's job). Keep each section short.
   driven back up itself ("looks like the projectile is going back in time"): it goes back by a swing seen to strike it; round 4's beam that broke, a gap, and a last mass of its own after it; round 5's two clean halves ("a perfect line being split looks unnatural"), its wind-up with the beam past his hip, the beam that
   ran through him on a miss, and the thick green beam of `d`; round 7's sprays of small sparks, at the sword and on the boss; round 8's orb cut smaller, its fat uneven surges ("really fat and uneven"), and the long thick spikes out of the boss's back in `d` ("too much visual clutter and covers the character"); round 9's halves in waves, the orb knocked back a step by each cut, the stop of the world as a small beam meets the sword ("a pause in time"), and the green hits `d` in thin veins and `e` ("scraap this"). In a clash he holds the sword in both hands, right across the beam (`hold.js`). [tuned] The window (0.16 s, `SHOTCUT.window`) starts as the
   drawn blade crosses in front of him, and mashing gets a quarter of it. The green is let go only into a boss with his feet on the
-  floor. `tests/integration/shotcut.mjs` holds it.
+  floor. `tests/integration/shotcut.mjs` holds it (`bosses`: every boss's throws one by one; `fights`: whole fights with it on).
 - **[owner, 2026-12-04] Every fight has a black blow** (ADR-combat-standard): Axe Heel (Bai Wuji), the Long Walk
   (Anselm) and Stomp (the Hauler) were re-tagged. The owner wants every black blow to look "scary, epic, and very
   impactful whether it hits or misses": a look pass for the boss-effects phase.

@@ -128,10 +128,15 @@ seem like a powerful hit". So the holds are the game's own guard; the drawn swor
 - **What goes home moves the boss**: his own beam carries him back, a charged return throws him. A blow that big that left him
   standing where he was did not read as one.
 - The help: a late swing is quickened, an early one waits a breath, and mashing gets a quarter of the window.
-- Off by default behind `?shotcut=1` until the owner picks between this and Astra's.
+- **On, for every boss** (2026-12-30: "i approve everything. can we incorporate this for all bosses with projectiles"); `?shotcut=0` is the game before it.
+- **A shot stays the shot of whoever threw it.** One reader for each way of throwing (`sources/`), not one for each boss: Tian Lei's shots and Xin Yi's bullets are the same code, and so are all the stones, cars and
+  relics. What is cut or sent back keeps its boss's colour (`tone.js`) and its shape: a torn-up stone goes back as that stone.
+- **One host for all their beams** (`held.js`): a boss's beam asks one question before it strikes, and stands aside while the answer is yes. The Howl comes out of the great fox, not out of Wen Yao, and is thrown back down its throat.
+- **What is not a thing in the air is left alone**: a wave along the floor, a ring, a grip, lightning that is there at once, a beam that sweeps. A sword can meet a thing on its way to him; for the rest there is the roll.
+- **A sword is not cut in two.** The Lord's own, thrown, is knocked away or sent home. While it wheels round him it is in his hand still, and nothing answers it.
 
 **Consequences.**
-- A new boss with shots needs a reader and his kinds' weights; one with a beam, the five host calls (`duel.js`). His kinds need a look
+- A new boss with shots needs a reader (`sources/`, if he throws in a way of his own) and his kinds' weights; one with a beam, a `HeldBeam`. His kinds need a look
   in `pieces.js` (`LOOK`) for their halves.
 - The light combo's slow last blow is left out while shots keep coming, or the beat would break.
 - A heavy thrown at a shot is another swing than one thrown at the boss. `nextHeavy` and `nextCharge` choose; with no shot on
@@ -145,5 +150,6 @@ seem like a powerful hit". So the holds are the game's own guard; the drawn swor
   `arrive()`, so the one picture in which it meets a shot is the clip's own (its joints' speed limits held the arm up to
   110 degrees behind). Nothing calls them with the rule off.
 - The powered hit counts as a crushing blow: it goes through a duelist's guard, which stops every other frontal hit.
-- Not covered: called lightning, the wyrm's breath, the other nine bosses.
+- Not covered: called lightning, the wyrm's breath. Bai Wuji's barrier turns the green as it turns any blow: it stays on the sword until a cut lands on him.
+- It is there in every fight: the wyrm's and every duelist's shots are now something to swing at, so a boss who throws feeds a careful player. Numbers: `SHOTCUT.dmgK`.
 - With the rule on, THE CLASH and THE PUSH of the ascendant are never reached; with it off both are as they were (`asc` plays them).

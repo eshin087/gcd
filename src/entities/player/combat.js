@@ -206,7 +206,7 @@ export const SPRINT_ATK = {
   anim: { kind: 'clip', clip: 'sprintSlash', feet: 'dash' },
 };
 
-/** The heavy at a shot on its way to him (combat/shotcut, `?shotcut=1`; ADR-shot-cut): a lunging swing in place of the
+/** The heavy at a shot on its way to him (combat/shotcut; ADR-shot-cut): a lunging swing in place of the
  *  thrust, so that the sword's point takes the shot well clear of him. Drawn as the sprint slash (its name says so), on a
  *  heavy's slower clock; `way`: the row of combat/shotcut/sweeps.js that is measured from it. */
 export const SWAT = {

@@ -921,7 +921,7 @@ Measured with a bot making plain parries of all-white strings (a parried blue bl
 ADR-211), red blows rolled, the same strings both ways (the film, 2026-11-26): Shen Hui (full HP; Parting Wind and Ember Fan in turn) breaks on the 9th parry instead of the 12th; the Starless Lord (50 % HP; Crushing Verse, Veiled Hand, Push Opening, ...) in his 3rd string instead of his 4th, 2.7 s sooner; Xin Yi (50 % HP, a posture bar of 1100) breaks after about 42 s, where today he stands unbroken at 977 / 1100 after 45 s. A string of 7 blows
 from an empty bar breaks Shen Hui either way (the full deflect's bonus).
 
-## The blade against shots (2026-12-24, ADR-shot-cut; `?shotcut=1`, off until the owner has picked)
+## The blade against shots (2026-12-24, ADR-shot-cut; every boss, on since 2026-12-30; `?shotcut=0` turns it off)
 *Kind: **[owner, 2026-12-24: red shots can be cut and sent back like any other; slow motion for the big moments only]**,
 **[owner, 2026-12-25, round 2: a cut shot flies on and lands; what goes back is the shot itself; the streak's reward is
 the green on the sword, let go by the next hit on the boss; a charged heavy holds the beam and drives it home]**,
@@ -964,6 +964,12 @@ A swing in time with a shot answers it. Every number is `SHOTCUT` (`combat/shotc
   charged one his whirl (`SWAT_FULL`), as much of the lunge as there is time for: the tip meets the shot 2.5 to 3 m from his
   chest, 3 to 5 m from where he stood. With no shot coming both are what they always were. A lunge begun too late meets it nearer.
 - **Red.** The sword answers a red shot; guard and parry still fail against it.
+- **Whose.** All eleven bosses but Lu Wusheng, who throws nothing. Cut and sent back: the Ash Disciple's sword qi, embers and kicked stones; the Starless Lord's
+  crescents, his palm's push and torn stones, and his thrown sword (Returning Blade: no cut goes through it, a light knocks it away, a heavy sends it home); Wen Yao's pearls; Xin Yi's
+  bullets (many and quick: the window is 0.42 of the light's from one to the next, `light.hail`); Halcyon's cars and his statue's arm; Bai Wuji's crimson point and what he pulls in and lets
+  circle; the False Saint's bolts, tank and relic; the Hauler's rounds, missiles and the tank's shell (cut, a car or a tank bursts and does not hurt the hero). Small beams, one hit: Halcyon's
+  stare, the Saint's Absolution. Clashes: the Heaven-Devouring Howl (thrown back down the fox's throat), Bai Wuji's Null and Last Null, the Saint's Revelation.
+  **Not for a sword:** ground waves and fissures, rings, what falls out of the sky, instant lightning, grips and pulls, beams that sweep, held orbs and paper selves, the Lord's Wheeling Blade, dive bombs.
 - **The green.** Every shot answered feeds the green fire on his sword (a cut of a beam counts 2, a beam sent home 3);
   it grows at 1, 3, 5, 8 and 12. The next light or heavy that **lands on the boss** lets all of it go into him: 20 and 20 a
   shot (x1.25 a heavy, x1.5 a charged one), and no guard of his turns it. While he hovers over the floor a blow on him lands as ever and the green stays on
@@ -973,7 +979,7 @@ A swing in time with a shot answers it. Every number is `SHOTCUT` (`combat/shotc
   back; `b` one thin cut for every shot stored; `c` straight through him: one line out of his back into the floor, which splits on in that line; `d` erupts out of his back: his point goes straight into him, the blade empties
   in 0.07 s and all of it tears out behind him in that same picture; the world stands still for 0.1 to 0.14 s, and he is thrown along with it. For `d` the light that lets it go is a thrust into him (`POURED`, `player/combat.js`; the same harm as the light it stands in for), if he is within 3.7 m; on the wyrm, whose head is over the way of it, it is the light he would have struck.
 - **THE CLASH OF THE BLADE: one rule starts it.** A guard (a perfect one), a light or a heavy (tapped or charged) that is in time with the
-  FRONT of Heaven-Splitting Tide, or of Heaven's Lantern's orb. Nothing else does: his other beams are done with in one hit, a late
+  FRONT of an ultimate beam (Heaven-Splitting Tide; the Howl, the Null, Revelation), or of Heaven's Lantern's orb. Nothing else does: other beams are done with in one hit, a late
   or a held guard is what it always was, and leaving the line is still an answer to all of it. With the rule on it stands in the
   place of THE CLASH and THE PUSH of the ascendant (below): the mashing is gone. A guard + heavy pressed in it never is One Breath.
 - **He holds it split on his sword** and stands on guard whatever is pressed: the beam goes past him to both sides and out of the
@@ -2536,7 +2542,7 @@ s, 3 s, won at the end if at least 0.55); the camera draws back to frame both, h
 the beam grinding on the blade. He holds his position through the lock. **Won:** light travels back up the beam and bursts on his chest. His posture takes 2 × a
 won lock's (2 × 110 before the Sekiro factor), the blade lock's cinematic, he REELS for 4 s. **Lost:** the beam breaks through: 40 damage, knockdown, thrown 12 m
 along it. **[hard]** The clash is never mandatory: leaving the line is always an answer.
-(With `?shotcut=1` "The blade against shots", its clash of the blade, stands in the place of this one and of THE PUSH.)
+("The blade against shots", its clash of the blade, stands in the place of this one and of THE PUSH; both are as written here with `?shotcut=0`.)
 
 **THE PUSH** (the third wave, 2026-11-22). A PERFECT parry of Heaven's Lantern's orb stops it on the
 blade: the same blade lock at range (start 0.5, +0.085 a press, -0.3 / s, 2.6 s, won at the end if at

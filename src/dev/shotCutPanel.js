@@ -170,7 +170,7 @@ export class ShotCutPanel {
         ...choice('GREEN', 'what the green he had stored does in the boss (?greenHit=): it cracks him, stands still and bursts; one cut for every shot; straight through him; the blade empties into him: a star behind him and a short burst of shards out of his back', GREENS, () => SHOTCUT.power.look, (v) => (SHOTCUT.power.look = v)),
         ...choice('BEAT', 'the beat of the surges in a clash with his ultimate or the great orb', BEATS, () => SHOTCUT.duel.beatK, (v) => (SHOTCUT.duel.beatK = v)),
         ...choice('SPEED', 'the speed of the whole game', [['×0.25', 0.25], ['×0.5', 0.5], ['×1', 1]], () => this.game.debugTimeScale ?? 1, (v) => this.lab.setTimeScale?.(v)),
-        ...choice('IN FIGHTS', 'the rule in the game itself, outside this range (?shotcut=1)', [['off', false], ['on', true]], () => this.real, (v) => this._real(v)),
+        ...choice('IN FIGHTS', 'the rule in the game itself, outside this range (?shotcut=0: off)', [['off', false], ['on', true]], () => this.real, (v) => this._real(v)),
       ];
     } catch (err) {
       console.error('[shotcut] panel build failed', err);

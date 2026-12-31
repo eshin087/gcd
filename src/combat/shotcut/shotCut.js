@@ -6,7 +6,7 @@
 // Every one of them feeds the green on his sword (power.js); the next light or heavy that lands on the boss lets
 // it all go into him (green.js).
 // Numbers: tuning.js. The shots read: shots.js. What it looks like: fx.js, ink.js. Lab: dev/shotCutRange.js.
-// `?shotcut=1` turns it on (off by default until the owner has picked); the Lab's practice turns it on for itself.
+// On, for every boss; `?shotcut=0` turns it off. The Lab's practice turns it on for itself.
 //
 // Order in a step (main.js): the hero has moved (his swing's clock and his blade are this step's), then
 // `update(dt)` here, then the boss, his shots and beams move and look for the hero: what the blade met is already

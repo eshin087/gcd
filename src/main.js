@@ -236,7 +236,7 @@ async function boot() {
   game.gamepad = new GamepadControls(game); // inert until a pad is connected and used
   game.touch = new TouchControls(game); // inert on desktop; may pick the touch quality preset
   game.flow = new GameFlow(game);
-  game.shotCut = new ShotCut(game); // the blade against shots (combat/shotcut, ?shotcut=1)
+  game.shotCut = new ShotCut(game); // the blade against shots (combat/shotcut; ?shotcut=0: off)
   game.lab = new Lab(game);
   practice?.mount(game);
   // the settings that live in the audio, the camera rig and the HUD: now and on every change
