@@ -62,7 +62,7 @@ function record(slot) {
     vy: 0, g: 0, tx: 0, tz: 0, fall: 1, // a lobbed ember: vertical speed, gravity (0: flat), where / when it lands
     wait: 0, launch: 0, launched: true, born: 0,
     r: 0.3, t: 0, life: 4, arm: 0, group: -1,
-    cued: false, lead: false, dud: false, deflected: false, returned: false, defT: 0,
+    cued: false, lead: false, dud: false, deflected: false, returned: false, sent: 0, defT: 0,
     cueAt: Infinity, // bullet time (b.t) of the impact its cue announced; Infinity: none announced
     hold: 0, mk: 0, heatT: 0, acc4: 0, acc: 0, seed: 0,
   };
@@ -180,6 +180,7 @@ export class Bullets {
     b.arm = K.arm;
     b.group = group;
     b.cued = b.lead = b.dud = b.deflected = b.returned = false;
+    b.sent = 0; // m/s: struck back by the hero's blade (combat/shotcut/shots.js)
     b.cueAt = Infinity;
     b.defT = 0;
     b.hold = b.mk = b.heatT = b.acc4 = 0;
@@ -856,7 +857,7 @@ export class Bullets {
           distPointSegment(b.x, b.y, b.z, PA.x, PA.y, PA.z, PB.x, PB.y, PB.z) <= R ||
           distPointSegment(b.x, b.y, b.z, (A.x + PA.x) / 2, (A.y + PA.y) / 2, (A.z + PA.z) / 2, (B.x + PB.x) / 2, (B.y + PB.y) / 2, (B.z + PB.z) / 2) <= R
         ) {
-          BFX.cutSpark(fx, b.x, b.y, b.z, b.kind);
+          if (!d.game?.shotCut?.scatter(b)) BFX.cutSpark(fx, b.x, b.y, b.z, b.kind);
           this._kill(b);
           continue;
         }
@@ -894,7 +895,7 @@ export class Bullets {
     }
     const dx = head.x - b.x, dy = head.y - b.y, dz = head.z - b.z;
     const l = Math.hypot(dx, dy, dz);
-    const sp = b.returned ? K.returnSpeed : K.ricochet;
+    const sp = b.sent || (b.returned ? K.returnSpeed : K.ricochet);
     const step = sp * dt;
     if (l <= step + 1) {
       if (b.returned) this._land(b, head);

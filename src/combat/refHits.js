@@ -101,9 +101,10 @@ export class RefHits {
     const x = fin(pt?.x, fin(bp?.x)), y = fin(pt?.y, fin(bp?.y) + REF_HIT_LOOK.chest), z = fin(pt?.z, fin(bp?.z));
     this._cam();
     const heavy = !!d.heavy || d.kind === 'flurry' || fin(d.combo, 1) >= 5;
-    // (the deathblow's last cut under the kill frame's clean entry: no starburst on the wound, killFrame.js KILL_CLEAN)
-    if (big && heavy && !d.bare) this._burst(x, y, z);
-    if (cres) {
+    // (the deathblow's last cut under the kill frame's clean entry: no starburst on the wound, killFrame.js KILL_CLEAN; nor on
+    // the blow that lets the green go: that is its own burst, combat/shotcut/green.js)
+    if (big && heavy && !d.bare && !d.green) this._burst(x, y, z);
+    if (cres && !d.green) {
       if (d.heavy) this._fire(x, y, z);
       else this._cyan(x, y, z, fin(d.combo, 1) >= 3 ? 2 : 1);
     }

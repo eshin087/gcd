@@ -970,7 +970,8 @@ export class Presence {
   }
 
   /** The heavy cloak: the streamers' `breeze` (a slow swell of their flare while near still) and `windPush` (the
-   *  wind on the hem, anim.js); cleared when off. */
+   *  wind on the hem, anim.js; and `player.gale` { x, z }, what a boss's beam on his blade blows at him:
+   *  combat/shotcut/duel.js); cleared when off. */
   _sway(on) {
     const st = this.player?.rig?.streamers;
     if (!st) return;
@@ -983,7 +984,7 @@ export class Presence {
       this._swayOn = false;
       return;
     }
-    const W = PRESENCE.sway, wd = this._wind(), P = this.player;
+    const W = PRESENCE.sway, wd = this._wind(), P = this.player, B = P.gale;
     // (the gusts: along the wind, or, when it is still, behind him; swelling and easing at two rates)
     let gx = wd.x, gz = wd.z;
     const gl = Math.hypot(gx, gz);
@@ -1002,8 +1003,8 @@ export class Presence {
         S.breeze = W.breeze;
       }
       S.windPush ??= [0, 0];
-      S.windPush[0] = wd.x * W.push + gx * g;
-      S.windPush[1] = wd.z * W.push + gz * g;
+      S.windPush[0] = wd.x * W.push + gx * g + (B ? B.x : 0);
+      S.windPush[1] = wd.z * W.push + gz * g + (B ? B.z : 0);
     }
     this._swayOn = true;
   }

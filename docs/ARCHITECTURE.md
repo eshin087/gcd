@@ -68,10 +68,11 @@ owner which rule it bends. When the owner turns something down, write down WHY i
 ```
 wheel zoom → mouse ray (mouseGround) → gamepad.update(realDt) → touch.update(realDt)
 → 1 – 6 simulation steps (core/timestep.js), each of stepDt real seconds:
-    clocks → lab.update(stepDt) → flow.update(dt, stepDt) → player.update(dt) → dragon.update(dt)
+    clocks → lab.update(stepDt) → flow.update(dt, stepDt) → player.update(dt) → shotCut.update(dt)
+      → dragon.update(dt)   (shotCut: the blade against shots, between the hero's swing and the boss's shots)
   and after every SECOND step, and after the last (the world's step, ADR-199), with the time of the
   steps since its last run:
-    world.update(dt) → fx.rip → lights.update → fx.update (alpha, add, fire, shed, ripple, streak, stamp)
+    world.update(dt) → fx.rip → lights.update → shotCut.draw(fxDt) → fx.update (alpha, add, fire, shed, ripple, streak, stamp)
       (world.update: … scorch.update → life.update → atmosphere.update: the living world first, so
        the atmosphere's smoke and embers read this frame's wind; neither while the Lab hides the world)
     (input.endFrame() after the FIRST step: the frame's presses and releases are seen once)
@@ -160,7 +161,7 @@ ADR-120).
 | `events` | pub/sub: `on(name, fn)` → unsubscribe fn, `emit(name, data)` |
 | `input` | **Actions** (ADR-067, `core/bindings.js`): `act(a)`, `actPressed(a)`, `actReleased(a)` — true when any code bound to action `a` (or its virtual code `'@a'`) is down / pressed / released; `bindings` (the `Bindings` instance); the player, flow and timing trainer read only actions. Raw: `down(code)`, `pressed(code)`, `released(code)`, `mouseDown(b)`, `mousePressed(b)`, `mouseReleased(b)`, `moveAxis()` → `{x, y}` (y = up/north, from the up / down / left / right actions; keys give a unit vector, a deflected virtual stick wins with its analog length ≤ 1), `anyPressed`, `wheel`. Codes are `KeyboardEvent.code`. **Virtual sources** (touch): `setVirtual(code, down)` (code = a `KeyboardEvent.code` or `'Mouse0'`/`'Mouse1'`/`'Mouse2'`; same one-frame `pressed` / `released` edges as the real device, only on a change), `setVirtualAxis(x, y)`, `releaseVirtual()` (everything up, stick centred). Virtual holds are tracked apart from the real keys / buttons. **Gamepad source** (ADR-066): `setPad(code, down)`, `setPadAxis(x, y)`, `releasePad()` — the same semantics with their own holds (a release on one source never drops a hold on another); a deflected pad stick wins over the touch stick and the keys in `moveAxis()`. `pulse(code)`: a one-frame `pressed` edge with no hold. `dodgeToward(x, y)` (ADR-278, the touch swipe): a dodge press (`pulse('@dodge')`) with its own direction in `moveAxis()`'s space, in `dodgeAim` `{x, y, set}` for that frame only; the player takes it with the buffered press (`rollAim`) and rolls that way instead of along the stick. `kbmT`: `performance.now()` of the last real keyboard / mouse event (a mousemove only with movement). Mouse events within 1 s of a touch pointer event (browser compatibility mousedown / mouseup / mousemove) are ignored. |
 | `mouseGround` | `Vector3` — mouse ray ∩ ground plane, updated each frame (the ray from the camera without the kick's translation, `cameraRig.kickOff`); with a gamepad in use or touch controls on, their aim point (see Gamepad controls, Touch controls; shared helper `ui/aim.js` `aimWithoutCursor`) |
-| `cameraRig` | `addTrauma(0..1)` (× `shakeScale`, the player's SCREEN SHAKE 0..1, which scales `punch` and `kick` too; `distScale`: the player's CAMERA DISTANCE, × the distance the rig eases to; both set by `applyPrefs`, ADR-settings-panel), `extraZoom`, `focus`, `zoom(steps)` (2.5 m per step, clamped to the profile), `targetDistance`; `wheelDistance` (2026-11-16, ADR-120: the player's own zoom, `targetDistance` eased at 4/s without the framing, the cinematics and the punches the game adds; every update writes `camera.userData.zoomRatio` = `wheelDistance / defaultDistance` and `camera.userData.zoomArtOff` = `mobile`: what the letters follow, see "The letters follow the zoom"); distance profile `setMobile(bool, portrait = false)` / `mobile` / `portrait` / `lead`, `defaultDistance`, `minDistance`, `maxDistance`, `maxExtraZoom` (desktop: `CONFIG.camera.distance/min/max`, unlimited extra zoom; phone: `mobileDistance` 20 / `mobileMinDistance` 14 / `mobileMaxDistance` 34, extra zoom (lock-on, boss framing, title / intro shots) capped at `mobileMaxExtraZoom` 3 m). `setMobile` resets the zoom to the profile default; a phone held upright (`portrait`) stands `CONFIG.camera.portraitDistance` (1.2) × further back and looks `portraitLead` (1.5 m) south of the focus, so the hero stands above the middle of the screen (ADR-097). `fovFor(aspect)` (exported by `core/cameraRig.js`, applied by main.js on every resize): the vertical field of view, `CONFIG.camera.fov` in landscape, opened in a window taller than wide until the view is as wide as a square window's (`portraitMaxFov` 68 at most). `punch(m)`: the zoom punch (`game.punch`). `kick(dx, dy, dz, m)`: the directional kick (`game.kick`): `kickX` / `kickY` (m along the screen's right / up axes; the camera and its look point move together, so the view direction and the figures' lean are unchanged) and their velocities `kickVX` / `kickVY`, a damped spring (`KICK`: ω 30, ζ 0.55, ≤ 0.5 m per axis) stepped in real time after the frame's offset is drawn (the kick's frame shows the whole throw); `kickOff` (Vector3): the world translation the kick put on the camera this frame (0 without one; main.js takes it off the mouse ray, so `mouseGround` and the aim never wobble with a landed cut); `snap()` zeroes it and the punch. `cine = { zoom, x, z, w }`: flow.cinematic's pull-in (zoom m added to the distance at the desktop distance, scaled by `defaultDistance / CONFIG.camera.distance` on the phone like the punch; negative = closer; the follow focus leans toward (x, z) by w; all 0 when no moment runs). **Keep-in-view** (`FIT` in `core/cameraRig.js`): `keep(x, y, z, r = 1, must = false)` asks for a world sphere to stay on screen this frame (≤ 16 per frame; non-finite input is ignored). After the usual follow / distance damping the rig projects the subjects with the real camera and eases a ground-plane pan (`fitX` / `fitZ`, ≤ 30 m) and extra distance (`fitZoom`: ≤ 6 m to fit every subject, ≤ 12 m for `must` ones; phone 1.5 / 3 m) until they sit inside the NDC box (\|x\| 0.9, top 0.86, bottom 0.78). `must` subjects (the hero) are never cropped to fit the others. Damped (5/s, 12/s while a must subject is off the box), eased back to 0 with no requests, reset by `snap()`. `focus` = the damped follow focus + the pan. **Hold** (ADR-154, the fox's Howl): `hold(m, x, z, w)` asks for `m` desktop metres of pull-back this frame (scaled for the phone like a cinematic; eased in at 4/s, out at 2.5/s; `held` the eased value) and, with a finite (x, z) and w > 0, leans the follow focus w toward that point (`holdLean`; the strongest ask of the frame wins); inert unless called, so it can hold a framing longer than `flow.cinematic` (3 s) and past the phone's `maxExtraZoom`. |
+| `cameraRig` | `addTrauma(0..1)` (× `shakeScale`, the player's SCREEN SHAKE 0..1, which scales `punch` and `kick` too; `distScale`: the player's CAMERA DISTANCE, × the distance the rig eases to; both set by `applyPrefs`, ADR-settings-panel), `extraZoom`, `focus`, `zoom(steps)` (2.5 m per step, clamped to the profile), `targetDistance`; `wheelDistance` (2026-11-16, ADR-120: the player's own zoom, `targetDistance` eased at 4/s without the framing, the cinematics and the punches the game adds; every update writes `camera.userData.zoomRatio` = `wheelDistance / defaultDistance` and `camera.userData.zoomArtOff` = `mobile`: what the letters follow, see "The letters follow the zoom"); distance profile `setMobile(bool, portrait = false)` / `mobile` / `portrait` / `lead`, `defaultDistance`, `minDistance`, `maxDistance`, `maxExtraZoom` (desktop: `CONFIG.camera.distance/min/max`, unlimited extra zoom; phone: `mobileDistance` 20 / `mobileMinDistance` 14 / `mobileMaxDistance` 34, extra zoom (lock-on, boss framing, title / intro shots) capped at `mobileMaxExtraZoom` 3 m). `setMobile` resets the zoom to the profile default; a phone held upright (`portrait`) stands `CONFIG.camera.portraitDistance` (1.2) × further back and looks `portraitLead` (1.5 m) south of the focus, so the hero stands above the middle of the screen (ADR-097). `fovFor(aspect)` (exported by `core/cameraRig.js`, applied by main.js on every resize): the vertical field of view, `CONFIG.camera.fov` in landscape, opened in a window taller than wide until the view is as wide as a square window's (`portraitMaxFov` 68 at most). `punch(m)`: the zoom punch (`game.punch`). `kick(dx, dy, dz, m)`: the directional kick (`game.kick`): `kickX` / `kickY` (m along the screen's right / up axes; the camera and its look point move together, so the view direction and the figures' lean are unchanged) and their velocities `kickVX` / `kickVY`, a damped spring (`KICK`: ω 30, ζ 0.55, ≤ 0.5 m per axis) stepped in real time after the frame's offset is drawn (the kick's frame shows the whole throw); `kickOff` (Vector3): the world translation the kick put on the camera this frame (0 without one; main.js takes it off the mouse ray, so `mouseGround` and the aim never wobble with a landed cut); `snap()` zeroes it and the punch. `cine = { zoom, x, z, w }`: flow.cinematic's pull-in (zoom m added to the distance at the desktop distance, scaled by `defaultDistance / CONFIG.camera.distance` on the phone like the punch; negative = closer; the follow focus leans toward (x, z) by w; all 0 when no moment runs). **Keep-in-view** (`FIT` in `core/cameraRig.js`): `keep(x, y, z, r = 1, must = false)` asks for a world sphere to stay on screen this frame (≤ 16 per frame; non-finite input is ignored). After the usual follow / distance damping the rig projects the subjects with the real camera and eases a ground-plane pan (`fitX` / `fitZ`, ≤ 30 m) and extra distance (`fitZoom`: ≤ 6 m to fit every subject, ≤ 12 m for `must` ones; phone 1.5 / 3 m) until they sit inside the NDC box (\|x\| 0.9, top 0.86, bottom 0.78). `must` subjects (the hero) are never cropped to fit the others. Damped (5/s, 12/s while a must subject is off the box), eased back to 0 with no requests, reset by `snap()`. `focus` = the damped follow focus + the pan. **Hold** (ADR-154, the fox's Howl): `hold(m, x, z, w)` asks for `m` desktop metres of pull-back this frame (scaled for the phone like a cinematic; eased in at 4/s, out at 2.5/s; `held` the eased value) and, with a finite (x, z) and w > 0, leans the follow focus w toward that point (`holdLean`; the strongest ask of the frame wins); inert unless called, so it can hold a framing longer than `flow.cinematic` (3 s) and past the phone's `maxExtraZoom`. **Near** (ADR-shot-cut, a beam held on the hero's blade): `near(m, x, z, w)` is its opposite, `m` desktop metres CLOSER while it is asked for each frame, the focus leaned `w` toward (x, z); it eases in at 1.5/s and out at 1.9/s, never a snap, and the subjects are still kept by `keep()`. |
 | `touch` | touch controls (`ui/touch.js`, below): `active`, `phone`, `portrait`, `autoAim`, `setActive(bool)`, `update(realDt)` |
 | `gamepad` | gamepad controls (`ui/gamepad.js`, below): `active`, `connected`, `layout` (`'xbox'`/`'ps'`), `autoAim`, `focus`, `label(token)`, `rumble([ms, strong, weak])`, `update(realDt)` |
 | `shake(a)` | camera trauma (0.15 light hit … 0.7 huge slam) |
@@ -781,7 +782,7 @@ Render helpers for creature modules:
   - `tint(id, px, py, rx, ry, rgb, k = 1, dark = 0, ttl = 0.05)` (ADR-118): for `ttl` s, steel
     printed inside that ellipse of the frame (frame pixels, origin bottom-left) is dyed `rgb` (its
     white-hot heart stays white); `dark` 0..1 also blacks out the cell behind each letter. Two zones
-    at most; the same `id` set again moves its zone. Set every frame while it is wanted.
+    at most; the same `id` set again moves its zone. Set every frame while it is wanted. `untint(id)` ends it at once.
   - **Timing cues:** `DuelFx.tellFlash(tell, x, y, z, k = 1, flare = false)` draws them for every boss
     (`k` = scale, 1 a human): the flare for a moment (red, black, a blue blow with `flare`; data
     `TELL_FLARE`, three looks, `flareLook()` / `setFlareLook(k)`, `?flare=`), else the white glint
@@ -1062,7 +1063,7 @@ Render helpers for creature modules:
   combo's line; `Player._tryHit` holds the contact until it is (or until 95 % of the active window), so the hit-stop
   and the impact frames freeze the blade through him.
 - The hit looks (ADR-kill-frame, `?bigHit=0|a` default `a` (the owner's pick; `0` headless), `?crescent=0|a` default `0`): **`combat/refHits.js` `RefHits`**
-  (`game.refHits`, stepped by `ui/tells.js`) listens to `player:hitDragon` (not guarded, shards, `execute` or a dying
+  (`game.refHits`, stepped by `ui/tells.js`) listens to `player:hitDragon` (not guarded, shards, `execute`, a `green` one or a dying
   boss): `bigHit` draws a starburst, rings and drops on a heavy / flurry / 5th combo hit, its look a row of `BURSTS`
   (`a`, the owner's pick; b - e were shown and turned down, 2026-12-04);
   `crescent` a fire crescent through him on a heavy, else one or two steel crescents and a cyan `fire.tint` zone
@@ -1093,6 +1094,10 @@ motion to `game.heroAction` for the draw. Only presentation reads that record.
 a sprint exit before the state changes. `SlashFx` reports its own additive
 particle indices to `heroMotion.trail.emitted` so a draw can hide those cells
 without changing the pool's lifetime, damage events or the random stream.
+`hurry(s)`: a rule that ran a swing's clock `s` seconds ahead of the game's says so
+(combat/shotcut), and the next pose is drawn that much further along its lead-in.
+`arrive()`: the next pose is the clip's own, with no limit on how fast a joint may turn to it: the picture in
+which such a swing meets something. `entering` is true while a swing's lead-in still blends.
 
 Run 03 (ADR-run-carry) stages the sword arm before the pose graph reads the
 stride. The heavy button can start a low charge pose while the attack clock
@@ -2313,6 +2318,8 @@ takeHit({ damage, part, point:{x,y,z}, dir:{x,z}, cut:{x,z}, poise, heavy, crit,
                                         // exact: the damage is final (no part / broken multipliers); posture:
                                         // add exactly this much instead of the weapon gain (onPlunge);
                                         // flash: the most the hurt flash may be (the flurry's cuts);
+                                        // spark: false (dragon and duelists): no sword's spark at the point,
+                                        // the caller draws its own (what comes home, ADR-shot-cut);
                                         // reel (a duelist): 1 thrown as by a heavy blow, 2 staggered;
                                         // with reel 1, keepOpen (the deathblow's read a, ADR-264) leaves him
                                         // in a reeling / recoil / stagger with most of it still to run, and
@@ -7606,15 +7613,146 @@ it, or drains `records.recent()` at boot; neither changes what is stored.
   `?tech=`, and `main.js` sets no `window.__*` aid. A new dev aid or cheat checks `STORE_BUILD`; a new member
   of the Lab read outside `src/dev` is added to the stand-in (`tests/pagecheck.mjs` fails until both are done).
 
+## The blade against shots (`combat/shotcut/`, ADR-shot-cut; on, `?shotcut=0` turns it off)
+What it does for the player: COMBAT.md, the section of the same name. `game.shotCut` (`ShotCut`, built in main.js):
+
+- `shotCut.js`: the swing's clock and the meeting rule. `on` / `set(on)`, `reset()`, `update(dt)` (after the hero,
+  before the boss), `draw(fxDt)` (once a drawn frame, BEFORE the fire field and the particles age: it writes
+  one-frame particles and held heat), `see()` (in `view.render()`, right after the hero's drawn pose is put on him and
+  before the pipeline draws: where the blade of THIS picture is, and how it came since the last). What the hero asks of it, all of it
+  nothing with the rule off: `aimYaw(p, swing)` (the yaw to a shot about to arrive, or to the boss when he is about to pour a
+  beam; else null), `hurry(p)` (x a swing in its windup is quickened, or slowed a breath when it would cut too soon),
+  `nextLight(def, next)` (the chain leaves its slow last blow out while shots keep coming), `chains(a)` (how much of its recovery a
+  light waits before the next: less after a cut in a stream of them), `nextHeavy(def)` and `nextCharge(def)`
+  (the lunging swings of `player/combat.js` with something on its way to him: `SWAT`, `SWAT_FULL`, and `SWAT_HOLD` or `BAT` for a beam;
+  in a clash `CALL` for a surge and `SEND` for the last of it, and `nextLight` gives the five `CLIMB`s in turn),
+  `busy(a)` (this swing's blow is taken up by a beam: it does not also land on the boss), `crushes(a)` (it carries the green
+  in: no guard of his turns it), `quiets(a)` (a swing at a shot, or the one that lets the green go, draws its own light: `player.js` leaves
+  its `edgeGlint` and `arcGlint` out and `slashFx.js _finish` the line at its end, all three laid by the sim's sword, beside the
+  drawn one, where a freeze would hang them in the air; it also passes over the floor's slabs, `_cutWorld`), `wards` (in a clash he stands on guard whatever is held), `waits` (an attack asked
+  for while he winds up stays asked for until the last of it is thrown), and `holding`.
+- **The contact is on the sword that is seen.** `player/motion` poses the hero for the picture only, and a quickened or
+  chained swing is drawn 2 to 8 frames behind its own clock, so an effect on his sword must never be laid by the sim's
+  blade. `steel(p, lead)` gives the drawn one (`lead` pictures ahead); `_contact` pulls a shot to it (`lean`, 1.3 m at
+  most), `_tip` sets a heavy's on the very point, and the shot nearest the blade is the one a swing cuts. `_hurry` sets the swing's
+  speed so that steel and shot come to one place in one step (`_stops` holds the shot for that step), and `_drives` flashes, freezes,
+  sounds and sends it there and then. `aim` is the shot he swings at (its own record: the stop, the sound and the streak are its). What else the
+  blade goes through is met on the step it does so (`_now`, `_goesBy`: the measured way against the shot), and `_gathers` bends what flies
+  by near enough onto that way. The one he swings at stays his till that swing is over, though it is bent out of its own way
+  (`shots.collect(aim)`: it still counts as coming), or the swing slows down for a shot it has already lost.
+- **The lean.** Every human is drawn sheared away from the camera (`player/model.js`, `p.lean`, `d.lean`: `k` m along the
+  camera's ground direction for each m of height); shots and the wyrm are not. `sweeps.js` is measured upright, and `_leans` puts
+  the lean back. Leave it out and a contact sits up to a metre off the sword.
+- **A cut opens one picture after it is made.** A picture's effects are laid before its pose is known, so the one where the
+  blade meets the shot shows it still whole (`pieces.hold`) with the drawn sword through it; `see()` reads that sword, and
+  the next picture (`foretell`, `_lay`, `_open`) parts the halves and lays the line where the steel really was. In that
+  first picture a quickened swing's pose is the clip's own (`HeroMotion.arrive()`).
+- **A cut's line is the way the drawn sword goes**, measured, not guessed: `sweeps.js` is a generated table (one row per
+  drawn swing: the blade in the hero's own frame, picture by picture), `way.js` reads it (`sweepOf(def, take)`,
+  `bladeAt(W, t, o)`). `node tests/integration/shotcut.mjs . sweeps` holds it true to the clips; after a change to a swing's
+  clip or its `Tripo` retargeting run `... . sweeps update`. A swing the rule quickens tells the picture so
+  (`HeroMotion.hurry(s)`: its lead-in blend runs on game time and would leave the sword behind). An attack may name another take
+  than its own (`def.take`, read by `motion/clock.js`) and the row it is measured in (`def.way`).
+- `shots.js` (`ShotList`): every shot of the boss in one shape, `{ kind, x, y, z, dx, dz, speed, r, red, huge, eta, low,
+  ref, src }` (`low`: s until a falling one is within reach), read each step into a pool; `due(h, m)` is when a blade
+  that reaches `m` ahead can have it, `beamDue()` s until a beam of his is poured, `thrown()` a shot still in his hand, `take(h)`
+  puts the real one out, `put` sets one sent back where the blade has it, `nudge` and `slim` bring the one a swing is on its way to
+  to the very place its blade will be at (a broad one of Tian Lei's touches the hero no sooner than there: `s.slim`). **A new boss's shots get a reader in
+  `sources/`** (one for each way of throwing, `source.js` its shape: `read, thrown, nudge, slim, take, turn, at, put, steer, drop, draw`, `solid`) and a line in `SHOT_KINDS`, a look for its halves (`pieces.js LOOK`) and, if it burns in another colour, its own
+  letters, light and lines (`fx.js INKS`, by `ownKind`). What the fire field has no kind for is `K_RED` (`ink.js`): the pen draws none of it as heat, and
+  `pieces.js _orb` draws it by the wyrm's own `drawBullet`, through a hand that turns the ring and its core to the half that is left.
+- `pieces.js` (`Pieces`): what a cut shot becomes. Two halves of it that fly on past him (`split`; `_ending` draws by lot,
+  whether both land or both leave the picture, never one way more than twice running; where the pieces go is rolled from a stream of their
+  own, `ink.js Dice`, stirred with the moment of the cut, never from the pen's: that one hangs on what the camera sees; they pass him one on
+  either side, `ACROSS`, and burn down to `LEFT` of their size), burning bits that
+  fall, slide and lie burning (`gobs`; 14 of them at most, and none within 1.7 m of him, `_rest`),
+  a flame coming apart (`tear`), the shot whole for the picture of its cut (`hold`), and a shot on the point of a heavy, pressed
+  flat and then drawn out (`struck`; its own drawing is off meanwhile, `s.mute`). They move in the
+  step and are drawn once a frame; they hurt nobody and mark the world a little (`groundBlow`, `scorch.burnCircle`,
+  `destructibles.stop`).
+- `duel.js` (`Duel`): a beam or the great orb on the blade. `big` (his ultimate, the orb: the clash) or a small one, done with in one hit;
+  `phase` hold (surge by surge; `hold.js HOLDS`: what he stands in after each cut), last (he holds it still while the boss puts all he has left into the same
+  beam, and that comes down it: `called`, `thrown`),
+  pile (all of it on the steel, on real time while the freeze lasts). Where it breaks, `x, y, z`, is a place on the steel that is seen: `hold.at` (0 the hilt .. 1 the point) goes from what one guard
+  asks for to what the next does while the blade turns (`_place`, each step and again as it is drawn). **There is one beam from the first of it to the last**: whatever the phase, something draws it
+  whole, from the boss's hands to the blade (the duel all of it: two drawings of one beam show where they overlap), and what goes home is drawn from the blade up that same line, over what still
+  comes (`shotCut.js _drawHome`), till it is in him. A missed one ends on the hero's chest (`over`): it carries him back (`_carries`: he is in `guardBreak`, in a pose of its own, `struck.js`: he folds over the front of it, is laid back on it and carried off his feet) for as long as the host's hands pour, then throws him down (`knockdown`). It is begun by `shotCut.meetBeam(host, p, o)` (an attack on its way: true, false, or 'wait') or
+  `shotCut.meetGuard(host, p, o)` (a perfect guard; `o.big` only), `o`: `{ big, w, fire, damage, kb, dx, dz }`. Its **host** is the boss's own module and gives
+  `cutBegin(duel)` (false: not now; he drops every picture of his own beam at once, what an ink pass remembers of it too), `cutPalm(out)` (where it leaves his hands), `cutGather(duel)` (the end is called: he puts all he has left into it, for `last.pour`
+  s), `cutThrow(duel)` (that is on its way down it) and `cutEnd(duel, how)` with how =
+  cut (a small one, cut off), back (sent home; his hands pour on till `home` tells him that it has landed), miss or left. While it is held the host draws his hands, and the duel the beam,
+  from them to the blade (`x, y, z`) and past him. The owner of an orb also writes where its ball is and how big (`bx, by, bz, R`: one size throughout), each frame; `gave` (m) says how far it has driven him back since the last cut, `heave` (0..1) how hard it leans on it: it is on the steel from the block till he throws it back, and nothing is drawn between his hands and it. From his last swing on, the ball lies on the middle of the blade (`ShotCut._midst`), and its shot carries `held`, so that nothing the game draws behind a shot in flight trails it. A small beam is on its way for `duel.comes` s after it is lit, to the eye (`shotCut.comes`, `runs`: the bar from his hands to where it has come to), so that
+  it is at the steel as the blade is, whichever of his small beams it is. **Any other boss's beam goes through `held.js` (`HeldBeam`)**, which keeps this whole contract: `new HeldBeam(d, { palm(out), stop(), reels(D), home, tone(), fire })`; the beam's own file asks
+  `held.asks(p, { big, w, damage, kb, beat })` before it strikes the hero (0: it goes on; 1: its head waits on his swing; 2: he holds it), returns while `held.frame()` is true, draws nothing while `held.on || held.waits`, and calls `held.reset()` with its own; `home`: it is thrown
+  back at where it leaves him and not at his chest (`cutAim`, `shotCut.aimed`); `tone()`: the palette it burns in. Today `halcyon/glare.js`, `falseSaint/arsenal.js`, `thousandFox/beam.js`, `untouched/spells.js`; Tian Lei's own are `ascendant/kiBeam.js` (phase `cut`; it asks `shotCut.meetBeam`
+  as its head reaches the hero, and `_offer` a perfect guard) and `ascendant/kiShots.js` (the lantern; its size: `ascendant/fx.js lanternSize`; on the blade it
+  is drawn where it is, `lanternOrb(..., near 0)`, not the metre toward the camera of one in flight). With the rule on both ask it before their own mashed lock
+  (THE CLASH, THE PUSH); with it off nothing of them is changed.
+- **What must lie on the drawn sword is laid last.** `draw()` runs before the hero is posed for the picture, so what it lays on the steel is a picture behind it. `see()` runs after that and before the frame is rendered: there `bares(p)` draws the steel over whatever burns round it (`beamFx.js blade`,
+  while `fx.bare` is up), the green that leaves it (`drains`) and the glint of a perfect hit (`gleams(wait)` → `glint`). A tool that draws one moment from several cameras has to call it too.
+- **Its halves go the way the drawn steel throws them** (`Duel._throws` → `leans`, `_way`): each is one straight bar from the steel till it is out of the picture, and the whole of it turns with the blade (`Streams`, `TURNS`). `split.rise` keeps them off the level: a bar that lies dead level over the picture is ruled in the rows of its letters.
+- **How he holds it** (`hold.js`, `Hold`, `duel.stance`). In a clash no clip poses him: `clash(P, A, B, k, o)` writes the pose from where the steel has to be (`at`, `on`, `way`: where it crosses the beam, how far up the blade that is, which way it points),
+  and the hands follow from that; `HOLDS` are one guard (`guard`: the game's own, `refStance.js refGuard`: the grip at his right shoulder, elbows bent and down, the blade up across his face) with six slants of the blade, both hands on the grip (`o.heave`: his weight thrown through a cut), his left palm is behind the blade in `BRACE` and `PRESSED`. An attack of `player/combat.js` with `clash: [from, to]` goes from one hold to the next over its windup. `anim.recast(key)` (`HeroAnimator.play`; null with the rule off) puts the
+  pose key `clash` in the place of `block`, `loco` or `attack` while a great one is on his sword, and `motion/clock.js` then lends no take of its own. `stance.gone` is the swing that throws it back: from there on that is an attack as any other. A new hold is a row there: look at it from close by, at the hands (`handSword`, `body`), and run `shotcut sweeps update`.
+- **A clip held in a beam.** `held { from, cross, to, enter }` on an attack says which frame of its take it is left in and crossed into; `heave`, `rate`, `out`: how it drives on through. `motion/clock.js` reads it. `legs { token, frame, in }` lends him the hips, legs and feet of another take: he steps into it over the
+  windup, both feet off the floor, and is down in it as the blade bites. The waist takes up the difference; nothing above it moves (`performance.js Reader`, `track.stands`). A track
+  of the stage `hold` is no stride: the passes that fit his feet to a swing's recorded steps leave it alone (`performance.js fold`).
+- `power.js` (`Power`): the green on the sword: `n` shots answered, `level` 0..5, `k` 0..1 (what `swordMystic.js` and
+  the lights read). It is let go on `player:hitDragon` (`_release`) if he has his feet on the floor (`_stands`: within `HIGH` 0.8 m of it; the wyrm
+  always): the blow knocks him off the steel in a few pictures (`_takes`),
+  the freeze holds him `G.hold` s, then `_letGo` throws him and the damage lands. `green.js` (`Green`): what it does in him, four ways (`GREEN_HITS`: a, b, c, d; `?greenHit=`,
+  `greenHitFromSearch`), on the body he is drawn with (`contact.js ContactBody`; the wyrm's `hurtSpheres`, joined by `HANGS`), on
+  real time while the freeze lasts. `Duelist.shudder(sec, amp, x, z)` shakes him where he is drawn. **His body answers though the world stands
+  still:** his reactions (`duelist/react.js HitReact`, drawn only) run on game time, which a freeze all but stops, so the green sets
+  `hitReact.quick` (x of real time they go on at) and `hitReact.strain` (0..1, how far he is bent back over it, shaking; `REACT.strain`), jolts him with `hit()`, and
+  puts both back to 0 as he is thrown (`Green._holds`). For `d` the light he strikes it with is `POURED` (`spends(def)`: green stored, no shot near, a duelist within its reach): it turns him to the boss, its pose is reached at once (`HeroMotion.arrive()`), its event is `bare`
+  (no mark of an ordinary cut on him), and `green.lit {s0, k}` says how much of the steel still has the green in it, which `ShotCut.bares` draws on the blade. A beam driven home does the same while it runs through him (`ShotCut._bows`).
+- A shot sent back is **the boss's own shot**, still drawn by his own effects and moved by his own code: `shots.js`
+  `turn(h)` marks it `sent` (his hit rules skip it), `steer` aims it, `drop` ends it.
+- **What comes home carries him.** `_driven(d, far, dx, dz)` moves the boss back along the thing's own way (0.45 s, his feet
+  ploughing the floor) whatever it has done to him; the host's reaction then takes no step of its own (`cutEnd` with home,
+  `cutReel(sec, carried)`). **He is bent by it before the freeze holds him** (`_beaten`, `_takes`): a freeze that begins on the pose he
+  threw in shows a man the blow has not touched. While he reels, his own aura is out (`d.auraOut`, s; `ascendant/fx.js formAura`), and half a
+  second in he drops to one knee and is held there for the rest of it (`_kneels`: the `executed` reaction, its clip stopped at `KNEE`). A charged return and a green hit of level 4 or 5 go through the game's own throw instead
+  (`takeHit({ slam })`, duelist/slam.js).
+- **What a beam blows at him** while it is on his blade is `player.gale` {x, z}, added to the wind on his outfit's streamers
+  (`player/presence.js _sway`, `windPush`); the duel sets it each step and `ShotCut.update` lets it die down when no duel is on.
+- **The great beam lies on one level line from the step it is met** (`Duel.line`, `_lies`; its height `LEVEL`, 1.45 m: what the guard's blade crosses at his chin): the holds say where on it their blade crosses it (`HELD`, `BRACED`, `CRUSHED`: `ahead`, `side`, `gap`), `_stand` moves his feet to that, and `_crosses` finds the steel that is seen
+  on it. It goes home along it (`_home`) and breaks over him along it (`_drawOver`). Its two halves, on their way past
+  him, leave room for his drawn body (`Duel._way`) and run on until they are behind the camera. Look at a change here with the boss east, west and south of the hero too: the
+  ranges put him north, where the lean runs along the beam and hides a gap of most of a metre.
+- `fx.js` (its records), `beamFx.js` (a beam: `bar`, `swell`, `Streams`, `bite`, `burst`, `slash` (the one line of a cut or a parting, along the way the drawn blade goes), `shaft`, `slug`, `pressed`; the orb: `corona`, `comet`), `manga.js` (a clash and a hit as a
+  manga draws them, for one frame each: `star`, `strike`, `forks`, `crawls`, `gusts`, `shaves`, `rush`, `shards` (the green out of his back), `engulf`, `wedges`, `sparks`, `Rubble`; `Blow`: what a beam or the orb does as it lands in the boss, on the clock it is given), `smash.js` (`Smash.go(P, tone, x, z, ux, uz, reach, k, wide, after)`, one of them, `shotCut.smash`: the floor behind him breaks, a fan of slabs; the small beam home and green `d`), `black.js` (`Black`: ink that
+  darkens, laid with `Pen.black(...)`, only ever inside something bright), `letters.js` (sparks and
+  grit, one small letter each), `needles.js` (flying lines), `ink.js` (`Pen`: the strokes and the heat they are made of): the
+  drawing. A slash or a clash keeps its way in the world and works out each frame how that lies on the picture, so it faces
+  whichever camera draws it. `Pen.line(...)` is a thin line in pieces (it tapers); `Pen.rod(...)` one even line in a single piece, for a
+  long one that must show no joins. `Pen.clear(balls, x, y, z)`: how far toward the camera a point must come to stand before a body made of
+  spheres (the wyrm's hides whatever lies in it).
+- `tone.js`: whose fire it is. Every light, letter and line of the effects is written in Tian Lei's gold (`own(gold, stop)`), and `paint(palette)`, at the head of `draw()`, puts them in the palette of the boss's own `void` slot (the
+  levels in `HIS`), or in that of the beam on the steel (`HeldBeam.tone()`).
+- **A warning goes out with what it warned of**: `d.fx.quench(x, z)` (duelist/fx.js) ends the flares and glints at an answered shot, and `fire.untint(id)` their dye, which would colour its halves.
+- `tuning.js` (`SHOTCUT`, `SHOT_KINDS`): every number.
+
+**The Lab.** `dev/shotCutRange.js`: a practice range (training menu, `BLADE VS SHOTS`; `?show=cut-single`, `cut-red`,
+`cut-volley`, `cut-green`, `cut-disc`, `cut-orb`, `cut-beam`, `cut-ultimate`, `cut-all`, each with a `-demo` twin that
+`dev/shotCutBot.js` plays; every boss has the ones he throws for, `HIS`; `cut-piece` needs his own arena, not `&stage=lab`). In `cut-green` he throws nothing, stands to the hero's right (neither hides the other) and the sword is
+always full: to compare what the green does in him.
+It turns the rule on for itself and gives back the game's own switch as it ends.
+`dev/shotCutPanel.js`: its panel (what to throw, the timing readout, window / green / the clash's beat).
+Tests: `tests/integration/shotcut.mjs` (`rules, swats, sweeps, green, beams, clash, orb, wyrm, demos, off`; `bosses[:level]`: every other boss's throws one by one; `fights[:level]`: whole fights with it on).
+
 ## Event catalogue (exact names — producers → consumers)
 Player → hud/audio/fx/flow:
 - `player:attack {kind:'light'|'heavy'|'slam'|'cleave'|'thrust', combo, charge, name}` (swing starts; combo 1–5 = the chain hit, slam = hit 5, the sprint slash and the roll cut report 1; heavy = a heavy branch, combo 0–4 = the light it followed (ADR-115; the Earthbreaker after the fourth is kind slam); cleave = the charge's release, thrust = the execution against a duelist; name = the attack's data name, combat.js),
   `player:charge {t}` (charge start; t = seconds to full charge), `player:slam {x, z}` (the slam meets the ground: shard burst),
-  `player:hitDragon {damage, part, point, heavy, crit, kind, guarded, combo, weight, shards, bare}` (heavy = slam / cleave / thrust / plunge; kind 'plunge' = the
+  `player:hitDragon {damage, part, point, heavy, crit, kind, guarded, combo, weight, shards, bare, green}` (heavy = slam / cleave / thrust / plunge; kind 'plunge' = the
   head-stab, crit on an execution; guarded = a duelist's guard turned it: damage 0; point = where the cut is drawn
   (on a duelist: after his shove, where he is drawn in the held frame);
   bare = the deathblow's last cut run through him under the kill frame's clean entry (deathblow.js deathblowBareHit,
   killFrame.js KILL_CLEAN): nothing is drawn where the blade goes in (no damage number, starburst or hit spark);
+  green = the blow lets the green of the answered shots go (ADR-shot-cut): of the hit itself only that burst is drawn (no contact
+  burst, edge flash, cleave ring or starburst);
   combo = the chain hit 1-5 (1 outside the chain); weight = the cut's look and sound tier, the attack's contact:
   light, sweep, point, slam, cleave or execute; the plunge's has neither; shards = true when only the slam's ground
   shards hit (the blade is in the ground: weight null, no cut drawn, no blade sound)), `player:hurt {damage, kind, hp}`,
@@ -7623,7 +7761,10 @@ Player → hud/audio/fx/flow:
   apart, 1 = single; it can run across two strings; light = a deflected bullet: a lighter clash; perfect = pressed within
   `DEFENSE.perfectParryWindow`: with light, the bullet is returned; x / y / z = where the blades met, the clash's
   crossing, ADR-clash-gust), `player:guardBreak {attack}`,
-  `player:guardOpen {attack, black}` (black = a black, charged, blow met on the guard or a parry: the whole meter at once, ADR-118; else the guard meter ran out on a blocked blow: the blow was blocked, the guard is knocked open for a
+  `player:shotcut {kind, n, streak, power}` (the blade against shots, ADR-shot-cut, only with the rule on; kind =
+  cut, deflect, reflect, carved (a small beam cut off), lock, carve, last and pile (the clash: held on a guard, a surge cut, the end of it called
+  or come, all of it on the steel), miss, left, off, unleash or lost; n = shots met, cuts still to
+  go, or the shots' worth of green let go or lost; power = the green on the sword now; one object, reused), `player:guardOpen {attack, black}` (black = a black, charged, blow met on the guard or a parry: the whole meter at once, ADR-118; else the guard meter ran out on a blocked blow: the blow was blocked, the guard is knocked open for a
   short stagger; ADR-095; HUD "GUARD DOWN", audio the guard break's crack, the pad rumbles),
   `player:dodge {kind}` (an attack passed through i-frames), `player:perfectDodge {attack, tell, streak}` (every perfect dodge:
   flurry, plunge, in place or Ghostep; not on an execution; streak = perfect dodges in a row, this one included),

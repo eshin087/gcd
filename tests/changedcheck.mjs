@@ -49,8 +49,8 @@ const expect = (files, want) => {
   const got = names(pickOf(files));
   if (got !== want) fail(`pick for ${files.join(' + ')}: got ${got}, want ${want}`);
 };
-expect(['src/entities/enemies/halcyon/halcyon.js'], 'anatomy,bossbody,bossmotion,changelogcheck,city,clarity,cloth,cost,glyphcheck,halmotion,namecheck,standard,whiff');
-expect(['src/entities/enemies/ashDisciple/disciple.js'], 'anatomy,bossbody,bossmotion,changelogcheck,clarity,cloth,cost,duel,garbage,glyphcheck,namecheck,standard,whiff');
+expect(['src/entities/enemies/halcyon/halcyon.js'], 'anatomy,bossbody,bossmotion,changelogcheck,city,clarity,cloth,cost,glyphcheck,halmotion,namecheck,shotbosses,shotfights,standard,whiff');
+expect(['src/entities/enemies/ashDisciple/disciple.js'], 'anatomy,bossbody,bossmotion,changelogcheck,clarity,cloth,cost,duel,garbage,glyphcheck,namecheck,shotbosses,shotfights,standard,whiff');
 expect(['tests/garbage-baseline.json'], 'changelogcheck,garbage');
 expect(['docs/DEVLOG.md', 'CHANGELOG.md'], 'changelogcheck');
 expect(['changes/2026-11-30-a.md', 'docs/devlog/2026-11-30-a.md', 'docs/adr/a.md', 'docs/roadmap/2026-11-30-a.md'], 'changelogcheck');

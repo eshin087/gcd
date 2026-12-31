@@ -200,7 +200,8 @@ function celestial(s, c, d, e, n, ring) {
       color = q.returned ? I.STEEL : ring ? I.GOLD : I.VOID;
     const k = hanging ? 0.67 : 1.73;
     s.dot(q, color, stone ? 0.131 : 0.102, k, I.BEAD);
-    if (!hanging && Number.isFinite(q.dx + q.dz)) {
+    // (q.held: it lies on the hero's sword and flies nowhere, combat/shotcut)
+    if (!hanging && !q.held && Number.isFinite(q.dx + q.dz)) {
       s.axis(q.dx, q.dz);
       const rise = Number.isFinite(q.yTo + q.y0) ? (q.yTo - q.y0) / max(0.5, q.yLen ?? 1) : 0;
       const L = min(q.path ?? 0.76, stone ? 0.65 : 0.96);

@@ -106,6 +106,7 @@ function recoverGrip(h, c, hand, slot, dir, distal, save, baked, whole, kept) {
 }
 
 const one = 1 / 16384;
+const upright = v(0, 1, 0);
 class Reader {
   use(track, takes) {
     const { samples, stride, count } = takes.get(track.token, track.stage);
@@ -114,19 +115,40 @@ class Reader {
     this.i = Math.floor(f) * stride;
     this.j = Math.min(count - 1, Math.floor(f) + 1) * stride;
     this.w = f - Math.floor(f);
+    // Another stance under the same blade (AttackClock._stands): the hips, the legs and the feet of a second frame, turned about
+    // the upright axis. The waist takes up the difference, so that everything above it stays where it was. On the way there both
+    // feet are off the floor.
+    const to = track.stands;
+    this.under = null;
+    if (to?.k > 0) {
+      this.under = this.second ??= new Reader();
+      this.under.use(to, takes);
+      this.share = to.k;
+      this.turned = q().setFromAxisAngle(upright, to.turn);
+    }
     // (on its way from one take into another that goes the same way: clock.js `lean`)
     const { lean } = track;
     this.part = lean ? 1 - smooth(lean.u) : 0;
     if (lean) (this.other ??= new Reader()).use({ token: lean.token, stage: track.stage, frame: track.frame + lean.by }, takes);
   }
   float(k) {
-    const x = (this.data[this.i + k] * (1 - this.w) + this.data[this.j + k] * this.w) * one;
-    return this.part ? x + (this.other.float(k) - x) * this.part : x;
+    let own = (this.data[this.i + k] * (1 - this.w) + this.data[this.j + k] * this.w) * one;
+    if (this.part) own += (this.other.float(k) - own) * this.part;
+    if (!this.under || (k > 2 && k < 74)) return own;
+    const to = this.under.float(k);
+    return k < 3 ? own + (to - own) * this.share : this.share < 1 ? 0 : to;
   }
   vec(k) {
     return v(this.float(k), this.float(k + 1), this.float(k + 2));
   }
   orient(k) {
+    const own = this.joint(k);
+    if (!this.under) return own;
+    if (k === 3) return own.slerp(this.under.joint(3).premultiply(this.turned), this.share);
+    if (k === 7) return this.orient(3).invert().multiply(this.joint(3)).multiply(own);
+    return k > 18 && k < 43 ? own.slerp(this.under.joint(k), this.share) : own;
+  }
+  joint(k) {
     const own = q()
       .fromArray(this.data, this.i + k)
       .normalize()
@@ -457,7 +479,10 @@ export class SwordPerformance {
   fold(h, p, dt) {
     const previous = this.moving;
     this.moving = null;
+    // (a blade held in a beam is no stride: his feet are down where its stance has them, as in a guard)
     const ready =
+      this.stride?.stage !== 'hold' &&
+      !this.stride?.stands &&
       !p.anim.toss?.eff &&
       !p.anim.fidget?.name &&
       !p.atk?.exec &&
@@ -662,7 +687,7 @@ export class SwordPerformance {
   // His sword arm goes there on a way of its own (way.js), `round` ticks at the most.
   // (and the same out of a run round his foe, a step back or a guard, `old`, when his chest is that far off)
   unwind(c, old) {
-    if (c.match || c.fromSprint) return;
+    if (c.match || c.fromSprint || c.at !== undefined) return; // (`at`: into a beam, he has the way there and the time for it of his own: clock.js `_into`)
     const r = this.sample,
       room = c.stage === 'roll' ? UNWIND.roll : (c.preparation ?? c.span);
     r.use(c, this.takes);
@@ -793,7 +818,7 @@ export class SwordPerformance {
     // A coarse update can span both sides of the torso during this
     // reversal. Transport the tracked arms in increments of at most
     // one game tick. Sample the clock and plant the feet only once.
-    if (c?.walking && dt * 60 > 1.0001 && c.age < 12) {
+    if (c?.walking && dt * 60 > 1.0001 && c.age < 12 && !this.arriving) {
       const count = Math.ceil(dt * 60 - 0.0001),
         step = dt / count;
       if (c.switched) return this.pose(h, p, 1 / 60, c, fresh, fingers, dt);
@@ -969,6 +994,10 @@ export class SwordPerformance {
       // the entry interval fixed even if the same pose is repainted.
       if (this.cross && lifting) this.cross.time = c.age + Math.min(1, this.cross.lead + 0.1 * c.age);
     }
+    // A hurried swing whose blade is at its shot now (HeroMotion.arrive). One that turns in a beam never left it.
+    const free = this.arriving && !c?.wind ? Math.PI : 0;
+    if (free) this.cross = null;
+    this.arriving = false;
     let w = c?.weight ?? 0;
     const old = this.tail?.old ?? this.cross?.old;
     const u = this.cross ? clamp(this.cross.time / this.cross.span) : 1;
@@ -1086,7 +1115,7 @@ export class SwordPerformance {
       // A compressed transition may take a whole rise out of a deep
       // crouch in two frames. Carry the rise through the loaded leg,
       // using the last drawn hip height and the actual elapsed time.
-      if (idx < 0 && prev?.nodes?.[0] && striking && !c.study && c.token[0] === 'L') {
+      if (idx < 0 && prev?.nodes?.[0] && striking && !c.study && c.token[0] === 'L' && !free) {
         const start = prev.nodes[0].elements[13];
         const amount = m.elements[13] - start;
         const span = (amount > 0 ? 0.097 : 0.127) * dt * 60;
@@ -1193,8 +1222,8 @@ export class SwordPerformance {
           prev.world[i],
           goal,
           component,
-          speed * dt * turnScale,
-          dt * turnScale * (stepIn ? (idx === 55 ? 36 : 43) : idx === 55 ? 52 : idx === 59 ? 57 : 43)
+          free || speed * dt * turnScale,
+          free || dt * turnScale * (stepIn ? (idx === 55 ? 36 : 43) : idx === 55 ? 52 : idx === 59 ? 57 : 43)
         );
         orientation.copy(base.invert().multiply(turn));
       }
@@ -1335,7 +1364,7 @@ export class SwordPerformance {
         prev.hand,
         hand,
         ride?.hand ?? over,
-        dt *
+        free || dt *
           turnScale *
           ((tumbling
             ? 42
@@ -1346,9 +1375,9 @@ export class SwordPerformance {
                 : 37) +
             near * (c?.stage === 'strike' && c.token === 'RL' ? 11 : 18) +
             (ride && reversal ? 3 : 0)),
-        60 * dt * turnScale
+        free || 60 * dt * turnScale
       );
-      slot = prev.slot.clone().rotateTowards(slot, dt * turnScale * (ride ? 27.5 : 22));
+      slot = prev.slot.clone().rotateTowards(slot, free || dt * turnScale * (ride ? 27.5 : 22));
     }
     // An arm that is late round the swing takes the short way, which dips the blade on its way to a level line. It may be
     // late sideways. Its tilt stays the take's.

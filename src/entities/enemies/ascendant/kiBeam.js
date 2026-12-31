@@ -53,17 +53,29 @@ const DEG = Math.PI / 180;
 const fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 
 /** The clip he holds his beam in through the clash, compiled round each form's stance (built once). */
-let CLASH_CLIPS = null;
-function clashClip(form) {
-  if (!CLASH_CLIPS) {
-    const pose = MOVES.heavenTide?.clashPose;
-    CLASH_CLIPS = pose ? FORM_POSES.map((P) => {
-      const c = P.compileClip([{ t: 0, ...pose }, { t: 4, ...pose }], 4, { hold: true });
-      c.name = 'beamClash';
+const HOLDS = {}; // (by the name of the pose: `clashPose`; `holdPose`, against the hero's blade: combat/shotcut/duel.js)
+function clashClip(form, of = 'clashPose') {
+  const L = (HOLDS[of] ??= MOVES.heavenTide?.[of] ? FORM_POSES.map((P) => {
+    const pose = MOVES.heavenTide[of], c = P.compileClip([{ t: 0, ...pose }, { t: 4, ...pose }], 4, { hold: true });
+    c.name = 'beamClash';
+    return c;
+  }) : []);
+  return L[clamp(form | 0, 1, L.length) - 1] ?? null;
+}
+
+/** ... and the one in which, held off by the blade, he puts all he has left into it: down and forward over his hands, that stay where
+ *  they are (combat/shotcut/duel.js; tuning.js duel.last: he has `pour` s). */
+let LAST_CLIPS = null;
+export function lastClip(form) {
+  if (!LAST_CLIPS) {
+    const M = MOVES.heavenTide, out = M?.holdPose, bear = M?.lastPose;
+    LAST_CLIPS = out && bear ? FORM_POSES.map((P) => {
+      const c = P.compileClip([{ t: 0, ...out }, { t: 0.08, ...out, bY: out.bY + 0.04 }, { t: 0.4, ...bear }, { t: 4, ...bear }], 4, { hold: true });
+      c.name = 'beamBear';
       return c;
     }) : [];
   }
-  return CLASH_CLIPS[clamp(form | 0, 1, CLASH_CLIPS.length) - 1] ?? null;
+  return LAST_CLIPS[clamp(form | 0, 1, Math.max(1, LAST_CLIPS.length)) - 1] ?? null;
 }
 
 export class BeamMoves {
@@ -77,6 +89,7 @@ export class BeamMoves {
     this._wo = { kind: 'blast', by: 'boss', dx: 0, dz: 0, y: 1.2, src: -1 };
     this._to = { kind: 'blast', by: 'boss', dx: 0, dz: 0, src: -1, scar: true, mark: 'beam', hot: true, len: NaN }; // (its trench: scars.mark `beam`, a station's stretch)
     this.B = { on: false, phase: 'off' };
+    this._co = { big: false, w: 1, fire: 2, damage: 0, kb: 0, dx: 0, dz: 1, kind: '', how: '' }; // (what the blade is asked: _offer)
     this.stats = { beams: 0, first: 0, ticks: 0, blocked: 0, clashes: 0, won: 0, lost: 0, tops: 0 };
     this._form = 0;
     this._formAt = 0;
@@ -104,14 +117,14 @@ export class BeamMoves {
     return !!this.B.on;
   }
 
-  /** The live beam's phase: 'off' | 'lit' | 'clash' | 'split' | 'surge' | 'fade'. */
+  /** The live beam's phase: 'off' | 'lit' | 'clash' | 'cut' | 'split' | 'surge' | 'fade'. */
   get phase() {
     return this.B.on ? this.B.phase : 'off';
   }
 
   /** A move of this kind starts (brain.startAct → d.onActStart): false = it cannot start now. */
   begin(act) {
-    if (this.B.on && (this.B.phase === 'lit' || this.B.phase === 'clash')) return false;
+    if (this.B.on && (this.B.phase === 'lit' || this.B.phase === 'clash' || this.B.phase === 'cut')) return false;
     if (act?.def === MOVES.heavenTide) this._greatAt = this._now();
     return true;
   }
@@ -185,8 +198,9 @@ export class BeamMoves {
     }
     // the lit window: the sweep is dragged toward the hero's side; the great beam follows him
     if (!this.B.on || this.B.beat !== b || this.B.phase !== 'lit') return;
-    // (the sweep: up to `arc` deg; the great beam: on through its whole lit window, one way)
-    if (bm.kind === 'sweep' || great) {
+    // (the sweep: up to `arc` deg; the great beam: on through its whole lit window, one way; but not while it waits on the hero's blade: it
+    // is met on the line it came by, and keeps to that one)
+    if (bm.kind === 'sweep' || (great && !(this.B.waitT > 0 && !this.B.first))) {
       const B = this.B, step = C.turn * DEG * dt, left = (C.arc ?? 360) * DEG - Math.abs(B.swept);
       if (left > 0) {
         const st = Math.min(step, left) * B.sign;
@@ -217,6 +231,8 @@ export class BeamMoves {
     B.t = 0;
     B.lit = Math.max(0.1, b.A + b.S);
     B.first = false;
+    B.waitT = 0; // (s its head has waited on the hero's swing: _cut)
+    B.inT = 0; // (s he has stood in it)
     B.taken = 0; // (ticks dealt to a hero who was not blocking: capped, then he is thrown clear)
     B.nextTick = this.T.active + this.T.tick * 0.5;
     B.worldNext = 0;
@@ -264,6 +280,9 @@ export class BeamMoves {
         case 'clash':
           this._clash(dt);
           break;
+        case 'cut':
+          this._cutFrame(dt);
+          break;
         default:
           this._fade(dt);
       }
@@ -287,10 +306,21 @@ export class BeamMoves {
     B.len = this._lineLen(B.ox, B.oz, B.dx, B.dz, C.len, C.w, great);
     // the hero in its strip
     const p = this.game.player;
+    let waits = false;
     B.guardAt = false;
     if (p?.alive && p.position) {
-      const inside = this._inStrip(p.position.x, p.position.z, B.len, B.w);
-      if (!B.first && B.t <= this.T.active + 1e-6 + dt * 0.5) {
+      // (a swing at it steps off its line for the blade's sake: shotCut.js `_sidles`. That dodges nothing)
+      const by = this.game.shotCut?.beside?.(p), inside = this._inStrip(p.position.x - (by?.x ?? 0), p.position.z - (by?.z ?? 0), B.len, B.w);
+      B.inT = inside ? B.inT + dt : 0;
+      // the hero's blade in its head (combat/shotcut): held on it, or its head waits on a swing on its way; a
+      // sweeping one meets it as it comes onto him
+      const cut = inside && (!B.first || B.taken === 0) && B.inT <= 0.12 + B.waitT ? this._cut(p) : false;
+      if (cut === true) return;
+      if (cut === 'wait') {
+        B.waitT += dt;
+        B.guardAt = waits = true;
+        B.nextTick = Math.max(B.nextTick, B.t + dt);
+      } else if (!B.first && B.t <= this.T.active + B.waitT + 1e-6 + dt * 0.5) {
         if (inside) {
           B.first = true;
           this._firstContact(p);
@@ -305,16 +335,33 @@ export class BeamMoves {
     // the world
     if (B.t >= B.worldNext) {
       B.worldNext += this.T.world.every;
-      this._world();
+      // (its head waiting on the hero's swing goes no further than his feet: nor does what it tears)
+      this._world(B.waitT > 0 && B.guardAt && B.taken === 0 && !B.first ? (p.position.x - B.ox) * B.dx + (p.position.z - B.oz) * B.dz - 0.9 : B.len, !waits);
     }
     // drawn: a short white peak, then the held beam gold (the owner: bright letters are flashy)
     const k = B.t < L.peak ? 1 : L.held;
     let end = B.len;
+    if (waits) {
+      // (on its way to the steel of a swing on its way: there as the blade is, and not at his body before it)
+      const sc = this.game.shotCut, m = (this._wm ??= { x: 0, y: 0, z: 0 }), u = Math.max(sc.comes(p, m), 0.08);
+      if (great) {
+        // (by its own line, that it keeps to from here to the end of it, level: never turned to look for the blade)
+        const y = sc.duel.level, l = Math.max(0.6, ((m.x - B.ox) * B.dx + (m.z - B.oz) * B.dz) * u);
+        d.fx.beam?.(B.ox, y, B.oz, B.ox + B.dx * l, y, B.oz + B.dz * l, B.w, 1, dt, B.form);
+      } else {
+        // (a small one: his hand's end of it alone is his own, as it is once the steel is in it: _cutFrame)
+        const x = B.ox + (m.x - B.ox) * u, y = B.oy + (m.y - B.oy) * u, z = B.oz + (m.z - B.oz) * u, s = Math.min(1, 0.9 / Math.max(0.1, Math.hypot(x - B.ox, z - B.oz)));
+        d.fx.beam?.(B.ox, B.oy, B.oz, B.ox + (x - B.ox) * s, B.oy + (y - B.oy) * s, B.oz + (z - B.oz) * s, B.w, 1, dt, B.form);
+        sc.runs(B.ox, B.oy, B.oz, x, y, z);
+      }
+      if (great) this._keepPair(false);
+      return;
+    }
     if (B.guardAt && p) {
       const along = (p.position.x - B.ox) * B.dx + (p.position.z - B.oz) * B.dz;
       if (along > 0.6 && along < end) end = Math.max(0.6, along - 0.35);
     }
-    this._draw(end, k, dt, B.guardAt ? 1 : B.top ? 1 : L.splash);
+    this._draw(end, k, dt, waits ? 0 : B.guardAt ? 1 : B.top ? 1 : L.splash); // (it has met nothing yet: no splash of it on him)
     if (great) this._keepPair(false);
     if (B.t >= B.lit) this._toFade();
   }
@@ -486,7 +533,12 @@ export class BeamMoves {
 
   /** The beam going out (or split, or surging on after a lost clash). */
   _fade(dt) {
-    const B = this.B, L = this.T.look;
+    const B = this.B, L = this.T.look, over = this.game.shotCut?.duel?.over;
+    if (over?.on && over.host === this) {
+      // (his hands still pour what goes on over the hero: combat/shotcut/duel.js)
+      this._origin();
+      return;
+    }
     B.fadeT += dt;
     const T = B.phase === 'split' ? 0.35 : B.phase === 'surge' ? 0.5 : L.fadeOut;
     if (B.phase === 'surge' && B.fadeT < T) {
@@ -513,9 +565,9 @@ export class BeamMoves {
   // ---------------------------------------------------------------- the world
   /** Every `world.every` s while lit: what stands in it is blasted (and on past its end to `carry` m:
    *  a butte's top comes off), the floor under it is trenched, the ground outside the ring catches. */
-  _world() {
+  _world(len = this.B.len, trench = true) {
     const B = this.B, W = this.T.world, wd = this.game.world, D = wd?.destructibles;
-    if (!wd) return;
+    if (!wd || !(len > 0.5)) return;
     const great = B.kind === 'great';
     const o = this._wo;
     o.dx = B.dx;
@@ -523,17 +575,18 @@ export class BeamMoves {
     o.y = W.y;
     if (D?.sweep) {
       o.src = D.swing?.() ?? -1;
-      const ax = B.ox + B.dx * 0.4, az = B.oz + B.dz * 0.4, ex = B.ox + B.dx * B.len, ez = B.oz + B.dz * B.len;
+      const ax = B.ox + B.dx * 0.4, az = B.oz + B.dz * 0.4, ex = B.ox + B.dx * len, ez = B.oz + B.dz * len;
       D.sweep(ax, az, ex, ez, B.w * 0.5 + 0.2, W.sweep, o);
       // on past the drawn end: the light carries on (the great beam reaches the buttes)
-      const far = Math.max(B.len, W.carry);
+      const far = len < B.len ? 0 : Math.max(B.len, W.carry);
       if (far > B.len + 0.5) D.sweep(ex, ez, B.ox + B.dx * far, B.oz + B.dz * far, W.carryR, W.sweep, o);
     }
+    if (!trench) return; // (one on its way to the hero's blade goes into that, not into the floor: combat/shotcut)
     // the trench: world.impact stations on a grid along the line (each spot once per beam)
     const t = this._to, step = W.step, power = great ? W.trenchGreat : W.trench, H = RING.half ?? 15;
     t.dx = B.dx;
     t.dz = B.dz;
-    for (let s = 1.0; s <= B.len; s += step) {
+    for (let s = 1.0; s <= len; s += step) {
       const x = B.ox + B.dx * s, z = B.oz + B.dz * s;
       const key = Math.round(x / step) * 4096 + Math.round(z / step);
       if (this._stations.has(key)) continue;
@@ -543,10 +596,131 @@ export class BeamMoves {
     }
   }
 
+  // ---------------------------------------------------------------- THE BLADE IN IT (combat/shotcut/duel.js)
+  /** Ask the hero's blade: true = it holds the beam (phase 'cut'), 'wait' = it is on its way, false. */
+  _cut(p) {
+    const sc = this.game.shotCut;
+    return sc?.on ? sc.meetBeam(this, p, this._offer()) : false;
+  }
+
+  /** The beam that is lit, as the blade is asked. */
+  _offer() {
+    const B = this.B, C = B.C, o = this._co;
+    o.kind = 'beam';
+    o.big = B.kind === 'great';
+    o.w = B.w;
+    o.damage = C.first.damage;
+    o.kb = C.first.knockback;
+    o.dx = B.dx;
+    o.dz = B.dz;
+    return o;
+  }
+
+  /** The hand it leaves from. */
+  cutPalm(out) {
+    const B = this.B;
+    out.x = fin(B.ox, this.d.position.x);
+    out.y = fin(B.oy, 1.3);
+    out.z = fin(B.oz, this.d.position.z);
+    return out;
+  }
+
+  /** The blade holds it: his move stands still in its lit window, he in the clash's hold. */
+  cutBegin() {
+    const d = this.d, B = this.B, a = d.brain.act;
+    if (!B.on || B.phase !== 'lit' || !a || a !== B.act || d.broken) return false;
+    B.phase = 'cut';
+    B.holdT = Math.min(a.t, fin(B.beat?.end, a.t + 0.1) - 0.1);
+    // (what is remembered of it to be drawn, 0.08 s: from here on it is the one on the blade that is seen, and no other under it)
+    this.game.fx?.astra?.pass('@boss')?.sig?.beams?.reset();
+    const clip = clashClip(d.phase, 'holdPose');
+    if (clip) d.brain._play?.(clip, 0.06);
+    this.stats.cuts = (this.stats.cuts ?? 0) + 1;
+    return true;
+  }
+
+  /** Each frame of it: his hands (the beam is drawn where it is fought over, all of it, from his hands on: combat/shotcut/duel.js, and
+   *  shotCut.js `_drawHome` on its way back; a second drawing of its first metre was a pale lump at them). */
+  _cutFrame(dt) {
+    const d = this.d, B = this.B, p = this.game.player, sc = this.game.shotCut, D = sc?.duel, back = sc?.back;
+    const held = !!D?.on && D.host === this, thrown = !!back?.on && back.host === this;
+    if ((!held && !thrown) || !p || d.brain.act !== B.act || d.mode !== 'act') {
+      if (held) D.drop();
+      if (thrown) back.host = null;
+      this._toFade();
+      return;
+    }
+    B.act.t = B.holdT; // (the brain has just run it on)
+    if (held) d.yaw = Math.atan2(D.dx, D.dz); // (it keeps to the line it was on, wherever the hero has stepped)
+    this._origin();
+    this._keepPair(true);
+    if (held) {
+      D.dx = B.dx;
+      D.dz = B.dz;
+    }
+    if (!held && (back.hit || back.left < 1)) {
+      // (it has come home: nothing pours any more)
+      B.cx = B.ox;
+      B.cy = B.oy;
+      B.cz = B.oz;
+      B.len = 0.6;
+      return;
+    }
+    // (all he has left goes into it: his hands blaze)
+    if (held && D.phase === 'last' && D.fill > 0) d.fx.beamCharge?.(B.ox, B.oy, B.oz, 0.25 + 0.5 * D.fill, dt, B.form);
+    const s = Math.min(1, 0.9 / Math.max(0.1, Math.hypot(D.x - B.ox, D.z - B.oz)));
+    B.cx = B.ox + (D.x - B.ox) * s;
+    B.cy = B.oy + (D.y - B.oy) * s;
+    B.cz = B.oz + (D.z - B.oz) * s;
+    B.len = Math.max(0.6, (B.cx - B.ox) * B.dx + (B.cz - B.oz) * B.dz);
+  }
+
+  /** He leans into it with all he has left; and that is on its way. (his hands stay where they are: the beam comes out of them all along) */
+  cutGather() {
+    const clip = lastClip(this.d.phase);
+    if (clip) this.d.brain._play?.(clip, 0.12);
+    this.game.world?.forest?.ambience?.flare?.(0.6);
+  }
+
+  cutThrow(D) {
+    const d = this.d, B = this.B;
+    d.fx.muzzle?.(B.ox, B.oy, B.oz, D.dx, D.dz, 1, B.form);
+    this.game.world?.forest?.ambience?.flare?.(1);
+  }
+
+  /** What became of it: 'cut' (a small one, cut off), 'back' (all of it on its way home, then 'home', as it lands), 'miss' (nothing met
+   *  a surge: it broke over him), 'left' (he rolled out of it). */
+  cutEnd(D, how) {
+    const d = this.d, B = this.B;
+    if (!B.on || B.phase !== 'cut' || how === 'back') return;
+    if (d.mode === 'dying' || d.mode === 'dead') {
+      this._toFade();
+      return;
+    }
+    if (how === 'home') {
+      B.phase = 'split';
+      B.fadeT = 0.3;
+      if (!d.broken && d.mode !== 'broken') {
+        d.emit?.('dragon:stagger');
+        if (d.brain.startReact('reeling')) {
+          this._reel = D.reel;
+          if (D.back > 0) d.brain.react.travel = 0; // (it carries him back with it: shotCut.js _driven)
+        }
+      }
+      return;
+    }
+    // (cut off: there is none left to pour. Met by nothing: all of it goes on over where he stood, drawn where it was fought over: duel.js `over`)
+    B.phase = 'split';
+    B.fadeT = 0.3;
+    if (how === 'left') this.game.shake?.(0.25);
+    d.brain._toFoot?.(0.6);
+  }
+
   // ---------------------------------------------------------------- THE CLASH
   /** A perfect parry of the great beam's head: the blade lock at range. False if it cannot start. */
   _startClash(p) {
-    const d = this.d, B = this.B, K = this.T.clash;
+    const d = this.d, B = this.B, K = this.T.clash, sc = this.game.shotCut;
+    if (sc?.on) return sc.meetGuard(this, p, this._offer()); // (the blade against shots: another clash, however it is met)
     const dist = Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z);
     B.phase = 'clash';
     const ok = d.brain.startLock({ start: K.start, push: K.push, decay: K.decay, dur: K.dur, hold: K.hold, dist, camera: { zoom: this._pairZoom(K.margin), weight: 1 } });

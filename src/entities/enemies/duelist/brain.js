@@ -625,7 +625,7 @@ export class DuelBrain {
     const C = d.T.crescent;
     if (d.fx?.crescents && C) {
       for (const c of d.fx.crescents) {
-        if (!c.alive || c.done || c.flashed >= 0 || answerOf(c.tell) === ans) continue;
+        if (!c.alive || c.done || c.sent || c.flashed >= 0 || answerOf(c.tell) === ans) continue;
         const speed = c.speed ?? C.speed, rx = pp.x - c.x, rz = pp.z - c.z, along = rx * c.dx + rz * c.dz;
         const t = L.now + Math.max(0, along - (c.radius ?? C.radius) - pr) / Math.max(1, speed);
         if (Math.abs(t - at) >= sep) continue;
@@ -636,7 +636,7 @@ export class DuelBrain {
     }
     if (d.fx?.shots) {
       for (const s of d.fx.shots) {
-        if (!s.alive || answerOf(s.tell) === ans) continue;
+        if (!s.alive || s.sent || answerOf(s.tell) === ans) continue;
         if (s.kind === 'glaive' && s.phase === 'fly') {
           // the thrown blade still going AWAY: two crossings, estimated as the ledger estimates them
           // (it used to be timed as if it came straight at the hero, so the turn was never seen).

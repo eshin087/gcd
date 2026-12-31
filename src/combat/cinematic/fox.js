@@ -287,6 +287,7 @@ function verdict(s, c, d) {
     if (i % 3 === 0 && gain > 0.61) s.bit(f, 0.7, 1.13, 0.3, IRON, "'", 0.31, -0.8);
   }
   if (B.on) {
+    if (h.held.on || h.held.waits) return; // (on the hero's blade: drawn there, combat/shotcut)
     s.axis(B.dx, B.dz);
     const k = B.k,
       drop = s.pt(B.ox + B.dx * B.len, 0.18, B.oz + B.dz * B.len);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TELL, RESULT } from '../../../combat/rules.js';
+import { HeldBeam } from '../../../combat/shotcut/held.js';
 import { turnToward, wrapAngle } from '../../../core/math.js';
 import { TUNING_ARSENAL } from './tuningArsenal.js';
 import { formPoint, formsOn } from './forms.js';
@@ -142,6 +143,18 @@ export class FsArsenal {
     this.k = Object.fromEntries(WANT.map((k) => [k, 0]));
     this._drove = Object.fromEntries(OWN.map((k) => [k, false]));
     this._hand = false;
+    // his palm's beam and the core's on the hero's blade (combat/shotcut/held.js)
+    this.held = new HeldBeam(d, {
+      palm: (o) => {
+        const k = this.B.kind;
+        this._origin(this.B, k);
+        const S = d.seenAt(k === 'core' ? 'core' : 'palmR', this._w.set(this.B.ox, this.B.oy, this.B.oz));
+        o.x = S.x;
+        o.y = S.y;
+        o.z = S.z;
+      },
+      stop: () => this._beamOff(false), // (it never got past his steel: no trench glows along it)
+    });
     this._boltLand = (r) => this._onBolt(r);
     this._boltHome = (r) => this._onBoltHome(r);
     this._boltOn = (r) => this._onBoltCarry(r);
@@ -188,6 +201,7 @@ export class FsArsenal {
    *  not yet fired are dropped. What already flies keeps flying (it is cued), unless he is dying. */
   stop() {
     this._beamOff(false);
+    this.held.reset();
     if (this.L.on && this.L.phase === 'track') this._lanceOff();
     this.K.on = false;
     const d = this.d;
@@ -778,6 +792,7 @@ export class FsArsenal {
     }
     // lit: the palm's / the core's sweep (his facing, the beam with it) and the palm's walk
     const B = this.B;
+    if (this.held.on || this.held.waits) return; // (on the hero's sword: it stays on the line it was on)
     if (!B.on || B.b !== b || kind === 'twin') {
       if (kind === 'twin') {
         this._want('fsPalmK', 1);
@@ -861,6 +876,7 @@ export class FsArsenal {
 
   _cannonLit(B, a, dt) {
     const d = this.d, b = B.b, kind = B.kind;
+    if (this.held.on && (this.held.frame() || !B.on)) return;
     const C = kind === 'palm' ? this.T.absolution : kind === 'flame' ? this.T.pentecost : this.T.revelation.core, Q = this.T.beams;
     const G = kind === 'palm' ? this.T.absolution : kind === 'flame' ? this.T.pentecost : this.T.revelation;
     this._origin(B, kind);
@@ -870,7 +886,9 @@ export class FsArsenal {
     B.ey = Math.max(0.3, B.oy - len * 0.05);
     // the hero in it (once)
     const p = this._hero();
+    this.held.waits = false;
     if (p && !B.hit && a.t >= b.impact - Q.hitFrom && this._inStrip(p, B.ox, B.oz, B.dx, B.dz, len, C.w)) {
+      if (kind !== 'flame' && this.held.asks(p, { big: kind === 'core', w: C.w, damage: C.damage, kb: C.knockback, beat: b })) return;
       this._beamHit(B, a.name, C.damage, C.knockback, B.ox, B.oz);
     }
     // the world: what stands in it, its cover, the trench, a scar every markEvery s

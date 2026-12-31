@@ -303,7 +303,7 @@ export class Dragon {
       sx /= sl;
       sz /= sl;
     }
-    if (pt && Number.isFinite(pt.x + pt.y + pt.z) && !deathblowBareHit(this.game?.player)) this.fx.hitSpark(pt.x, pt.y, pt.z, sx, sz, !!o.heavy || crit); // (the clean finisher: nothing at the entry)
+    if (pt && Number.isFinite(pt.x + pt.y + pt.z) && o.spark !== false && !deathblowBareHit(this.game?.player)) this.fx.hitSpark(pt.x, pt.y, pt.z, sx, sz, !!o.heavy || crit); // (the clean finisher: nothing at the entry)
     // the struck part answers (drawn only; nothing at impactK('react') 0)
     try {
       this.react.hit(o, part);

@@ -55,6 +55,10 @@ async function fight() {
   const { game, input } = G, hero = game.player, boss = game.dragon;
   new H.THREE.Scene().add(game.fx.add.mesh); // (the harness has no pipeline: the particles need a scene)
   const view = (game.heroMotion = new HeroMotion(game));
+  // (his sword against shots, wired as main.js has it)
+  const { ShotCut } = await H.imp('src/combat/shotcut/shotCut.js'), blade = (game.shotCut = new ShotCut(game)), step = boss.update.bind(boss), heat = game.fx.fire.update.bind(game.fx.fire);
+  boss.update = (dt) => (blade.update(dt), step(dt));
+  game.fx.fire.update = (dt) => (blade.draw(dt), heat(dt));
   G.run(0.2);
   game.flow.debug.toState('boss');
   hero.debug.god = true;
@@ -80,6 +84,7 @@ async function fight() {
     hero.rig.root.updateMatrixWorld(true);
     try {
       view.present();
+      blade.see();
     } finally {
       view.restore();
     }

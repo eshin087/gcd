@@ -1427,6 +1427,17 @@ export class HaulerBoss {
     }
   }
 
+  /** His own shot back in him (combat/shotcut), worth `reel` s of a man's reeling: a round only rattles his armour; a rocket or the shell rocks him, and
+   *  what he was firing stops. */
+  rocked(reel) {
+    if (!(reel >= 1) || this.broken || this._recoilT > 0 || this.state === 'dying' || this.state === 'dead') return;
+    if (this.h.mode !== 'robot' || this.h.alt > 0.1) return;
+    this.move = null;
+    this.h.doAct(ACTS.recoil);
+    this._recoilT = ACTS.recoil.dur;
+    this._thinkT = 0.7;
+  }
+
   onExecute(o = {}) {
     if (!this.broken || !this.isTargetable()) return 0;
     const dmg = Math.max(fin(o.damage), T.execution.damage);

@@ -78,6 +78,9 @@ export class HitReact {
     // CONTACT's reach (combat/contact.js `b`; duelist._reachStep): his body shifted toward the hero, root
     // frame, model m, on top of the slots (its own cap, set every frame)
     this.reach = [0, 0, 0];
+    // the green at work in him (combat/shotcut/green.js; drawn only): `quick` x of real time that the slots run at while the world
+    // stands still (0: on game time, the freeze holds them), `strain` 0..1 how far he is bent back over it
+    this.quick = this.strain = 0;
     this.legsGo = false; // the foot of a kick goes with that shift (the body he is drawn with: drawnBody.js)
     this._went = [0, 1].map(() => ({ w: 0, v: new THREE.Vector3(), down: false })); // … how much of it each goes with since it was up there, where to (world), and has it come down there
   }
@@ -107,6 +110,7 @@ export class HitReact {
     for (const s of this.slots) s.on = false;
     this.live = false;
     this.last = null;
+    this.quick = this.strain = 0;
   }
 
   /** Is the layer moving him (a slot on)? */
@@ -354,12 +358,12 @@ export class HitReact {
 
   /** The slots' sum on the joints (lean off: the upright model). dt: game time (the freeze holds it). */
   apply(dt) {
-    if (!this.live && !this.reaching) return;
+    if (!this.live && !this.reaching && !(this.strain > 0)) return;
     const R = REACT;
     const A = ACC;
     A.b[0] = A.b[1] = A.b[2] = A.p[0] = A.p[1] = A.p[2] = A.s[0] = A.s[1] = A.s[2] = A.h[0] = A.h[1] = A.h[2] = A.t[0] = A.t[1] = A.t[2] = 0;
     let any = false;
-    const step = fin(dt, 0) > 0 ? dt : 0;
+    const step = !(fin(dt, 0) > 0) ? 0 : this.quick > 0 ? Math.max(dt, this.quick * fin(this.d.game?.realDt, dt)) : dt;
     for (const s of this.slots) {
       if (!s.on) continue;
       if (step > 0) {
@@ -381,7 +385,18 @@ export class HitReact {
       }
     }
     if (!any) this.live = false;
-    if (!any && !this.reaching) return;
+    const q = Math.min(1, fin(this.strain, 0));
+    if (!any && !this.reaching && !(q > 0)) return;
+    if (q > 0) {
+      const G = R.strain, j = G.shake * q;
+      A.s[0] -= G.chest * q + this._rand(-j, j);
+      A.s[2] += this._rand(-j, j);
+      A.p[0] += G.hips * q;
+      A.h[0] -= G.head * q;
+      A.h[1] += this._rand(-j, j);
+      A.h[2] += this._rand(-j, j);
+      A.t[1] += G.lift * q;
+    }
     const cap = (v, m) => {
       const l = Math.hypot(v[0], v[1], v[2]);
       if (!(l <= m)) {

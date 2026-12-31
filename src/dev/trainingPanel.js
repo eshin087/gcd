@@ -1,5 +1,6 @@
 import { el, setText, setClass, button } from './labDom.js';
-import { CATEGORIES, ANSWERS } from './training.js';
+import { CATEGORIES, ANSWERS, bossKinds } from './training.js';
+import { shotCutSituations } from './shotCutRange.js';
 import { isTyping, keepKeys, situationHits, shareUrl, copyText, isLocalHost } from './labFind.js';
 
 // The Training panel (ADR-099): a fighting game's training menu over the game. Every situation of
@@ -261,7 +262,9 @@ export class TrainingPanel {
 
   /** (Re)build the list for the boss loaded. */
   _fill() {
-    const L = this.T.list();
+    // (the blade against shots first: a practice range, not one of the situations that end, dev/shotCutRange.js)
+    const range = shotCutSituations(bossKinds(this.game));
+    const L = [...range, ...this.T.list()];
     this.items = L;
     this.list.textContent = '';
     this.rows = [];
@@ -269,7 +272,7 @@ export class TrainingPanel {
     const lvl = this.game.level;
     setText(this.sub, `${this.game.dragon?.name ?? lvl?.name ?? ''} · ${L.length} situations`);
     let n = 0;
-    for (const cat of CATEGORIES) {
+    for (const cat of range.length ? [range[0].cat, ...CATEGORIES] : CATEGORIES) {
       const items = L.filter((s) => s.cat === cat);
       if (!items.length) continue;
       const h = el('div', 'trn-cat', `${cat}  (${items.length})`, this.list);

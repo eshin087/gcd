@@ -35,6 +35,33 @@ export class HeroMotion {
     this.trail.reset();
     this.handingBack = false;
     this.releasedAt = NaN;
+    this.ahead = 0;
+    this.arriving = false;
+  }
+
+  // A swing hurried to a shot (combat/shotcut) runs its clock ahead of the
+  // game's, `s` seconds of it since the last picture. Pose it as after that
+  // much longer a frame, so that its lead-in is over when its blade arrives.
+  hurry(s) {
+    this.ahead = Math.min(0.06, this.ahead + s);
+  }
+
+  // Is he still being eased from the last pose into this action?
+  get entering() {
+    return !!this.pose?.performance.cross;
+  }
+
+  // The blade of a hurried swing meets its shot on this very frame. Show it
+  // there, with no joint held to its usual speed on the way.
+  arrive() {
+    this.arriving = true;
+  }
+
+  catchUp() {
+    if (this.ahead > 0) this.pose.elapsed -= this.ahead;
+    this.ahead = 0;
+    this.pose.performance.arriving = this.arriving;
+    this.arriving = false;
   }
 
   accepts(r) {
@@ -106,6 +133,7 @@ export class HeroMotion {
     if (this.pose?.rig !== p.rig) this.pose = new HeroPose(this.game);
     try {
       p.rig.root.updateMatrixWorld(true);
+      this.catchUp();
       this.pose.apply(p, this.intermediate, true, true, true);
     } finally {
       this.pose.restore();
@@ -139,11 +167,17 @@ export class HeroMotion {
     this.pending = true;
     this.effects.read(p);
     this.pose.graph.contact = crossing ? duelContact : null;
+    this.catchUp();
     this.pose.apply(p, this.meta, true, true);
     const posed = this.meta.applied && !this.pose.sprinting;
     if (posed) this.pose.grip.show(p, true);
     if (!this.deferBlade) this.projectBlade();
     if (!posed) return;
+    if (this.game.shotCut?.stands) {
+      // (stopped with his blade in the boss, or on what he threw: nothing of the swing is left hanging in the air)
+      this.trail.reset();
+      return;
+    }
     this.trail.sample(p, this.action);
     this.trail.paint(p);
   }

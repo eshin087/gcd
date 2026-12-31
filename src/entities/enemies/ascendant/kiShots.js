@@ -4,6 +4,7 @@ import { answerOf } from '../duelist/director.js';
 import { RING } from '../../../world/skybreakRing.js';
 import { FORM_POSES } from './poses.js';
 import { MOVES } from './moves.js';
+import { lastClip } from './kiBeam.js';
 
 // Tian Lei's ki, the things he throws and calls: blasts, the disc, bolts, called strikes, the volley
 // from the air, the weather. THE SHOTS AGENT'S FILE (moves: moves/kiShots.js; numbers: tuningShots.js,
@@ -670,7 +671,9 @@ export class ShotMoves {
   _startPush(s) {
     const L = this.lantern, d = this.d, p = this.game.player, K = this.T.lantern.push;
     if (!p || d.broken || d.mode === 'broken' || d.mode === 'dying' || d.mode === 'dead' || !d.brain?.startLock) return false;
-    const dist = Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z);
+    const dist = Math.hypot(p.position.x - d.position.x, p.position.z - d.position.z), sc = this.game.shotCut;
+    // (the blade against shots: another clash, however it is met: combat/shotcut/duel.js)
+    if (sc?.on) return dist > 0.1 && sc.meetGuard(this, p, sc._orbs(s, (p.position.x - d.position.x) / dist, (p.position.z - d.position.z) / dist, 'guard'));
     const ok = d.brain.startLock({ start: K.start, push: K.push, decay: K.decay, dur: K.dur, hold: K.hold, dist, camera: { zoom: this._pairZoom(this.T.lantern.margin), weight: 1 } });
     if (!ok) return false;
     this.stats.pushes++;
@@ -740,6 +743,110 @@ export class ShotMoves {
     }
   }
 
+  // ---------------------------------------------------------------- the great orb on the hero's blade
+  // (combat/shotcut/duel.js: the orb is held by his swings; his move waits as it does while the orb flies)
+  cutPalm(out) {
+    const d = this.d, c = d._hs?.[1];
+    out.x = fin(c?.x, d.position.x);
+    out.y = fin(c?.y, 1.3) + 0.4;
+    out.z = fin(c?.z, d.position.z);
+    return out;
+  }
+
+  cutBegin(D) {
+    const L = this.lantern, s = L.s;
+    if (!L.on || L.phase !== 'fly' || !this._mine(s) || (s.done && D.how !== 'guard') || this.d.broken) return false; // (on his guard: it has just met that)
+    s.phase = 'push'; // (fx.js lets it be: drawn here)
+    s.held = true;
+    L.cut = D;
+    L.cutNear = 1;
+    // (as large as it flew, and from where it is: it does not jump onto the steel)
+    const R = (D.R = L.cutR = this.d.fx?.lanternSize?.(s) ?? fin(s.radius, 2));
+    L.cutOff = clamp(((D.x - s.x) * D.dx + (D.z - s.z) * D.dz) / R, 0, 1.3);
+    L.cutS = D.at.s - (s.x - D.x) * D.dz + (s.z - D.z) * D.dx;
+    D.bx = s.x;
+    D.by = Math.max(R * 0.85, s.y);
+    D.bz = s.z;
+    return true;
+  }
+
+  _cutFrame(dt) {
+    const L = this.lantern, d = this.d, s = L.s, D = L.cut, p = this.game.player;
+    if (!D.on || D.host !== this) {
+      d.fx.lanternBurst?.(s, 'guard');
+      this._lanternOff();
+      return;
+    }
+    // (one orb, as large as he threw it from first to last. Its near side lies on the steel from when it is met until it is thrown back, the rest stands beyond, pressing:
+    // where the sword goes it goes. He lets go of his guard: it comes on after him, to where the sword will be)
+    const rt = Math.max(dt, this.game.realDt || 0), R = (D.R = L.cutR), held = D.phase === 'pile', on = Math.max(0, D.phase === 'last' ? Math.max(D.fill, D.slug) : D.surge), k = 0.6 + 0.8 * on * on + D.piled;
+    L.cutNear += (0 - L.cutNear) * Math.min(1, dt * 20); // (it lies against the steel, seen from any side)
+    // (and it is heavy: it keeps to the line it came by, whichever side of it the sword is on, and only leans after that)
+    // (his last swing takes it along: it comes to lie on the middle of that blade, while the world stands still)
+    L.cutS += ((held || D.swung ? 0.8 : 0.6) * D.at.s - L.cutS) * Math.min(1, held ? 13 * rt : dt * (D.swung ? 8 : 5));
+    const by = L.cutS - D.at.s, t = (L.cutT = (L.cutT ?? 0) + rt), W = (D.press ??= { dx: 0, dz: 1, q: 1 });
+    // (driven flat on the edge by a hair, never broader for it; and never still there: it works its way in on him, is held, and comes on again)
+    W.dx = D.dx;
+    W.dz = D.dz;
+    W.q += (1 - 0.07 * Math.min(1.4, k) - W.q) * Math.min(1, 24 * rt);
+    L.cutOff += (0.95 * W.q - 0.03 * (1 + Math.sin(t * 6.3)) - L.cutOff) * Math.min(1, dt * 20);
+    const o = Math.sqrt(Math.max(0.2 * R * R, R * R - by * by)) * L.cutOff, j = 0.02 * R * k;
+    s.x = D.bx = D.x - D.dx * o - D.dz * by;
+    s.y = D.by = Math.max(R * 0.85, D.y + 0.26);
+    s.z = D.bz = D.z - D.dz * o + D.dx * by;
+    D.jx = -D.dz * j * Math.sin(t * 131 + 1);
+    D.jz = D.dx * j * Math.sin(t * 131 + 1);
+    D.jy = j * Math.sin(t * 97);
+    d.fx.lanternOrb?.(s.x + D.jx, s.y + D.jy, s.z + D.jz, R, 1 + 0.35 * on * on, s.age + (1.5 + on) * t, s.seed, L.cutNear, W);
+    if (D.phase === 'last' && D.fill > 0) {
+      const h = this.cutPalm((this._ph ??= { x: 0, y: 0, z: 0 }));
+      d.fx.beamCharge?.(h.x, h.y, h.z, 0.25 + 0.5 * D.fill, dt, d.phase);
+    }
+    const rig = this.game.cameraRig;
+    if (rig?.keep) {
+      rig.keep(d.position.x, 1.2, d.position.z, 1.6, true);
+      rig.keep(p.position.x, 1.0, p.position.z, 1.6, true);
+    }
+  }
+
+  /** He leans into it with all he has left; and that is on its way, into the back of it. */
+  cutGather() {
+    const clip = lastClip(this.d.phase);
+    if (clip) this.d.brain._play?.(clip, 0.12);
+  }
+
+  cutThrow(D) {
+    const d = this.d, h = this.cutPalm((this._ph ??= { x: 0, y: 0, z: 0 }));
+    d.fx.muzzle?.(h.x, h.y, h.z, D.dx, D.dz, 1, d.phase);
+  }
+
+  cutEnd(D, how) {
+    const L = this.lantern, d = this.d, s = L.s, q = this.game.player?.position;
+    if (!L.on || !s) return;
+    L.cut = null;
+    if (how === 'left') {
+      // (it goes on past him and bursts beyond)
+      s.phase = 'fly';
+      s.done = true;
+      s.held = false;
+      return;
+    }
+    if (how === 'miss') d.fx.lanternBurst?.(s, 'hero', q?.x ?? s.x, q?.z ?? s.z);
+    s.alive = false;
+    this._lanternOff();
+  }
+
+  /** He reels `sec` s: his orb cut to nothing, or thrown back into him (`carried`: it takes him back with it,
+   *  shotCut.js _driven, and he takes no step of his own). */
+  cutReel(sec, carried = false) {
+    const d = this.d;
+    if (d.broken || d.mode === 'broken' || d.mode === 'dying' || d.mode === 'dead') return;
+    d.emit?.('dragon:stagger');
+    if (!d.brain.startReact('reeling')) return;
+    this._reel = sec;
+    if (carried) d.brain.react.travel = 0;
+  }
+
   /** Every frame while the orb lives: the gather's end, the move held at its landing until the orb has
    *  met the hero, the push, the orb's end. */
   _lanternFrame(dt) {
@@ -768,6 +875,7 @@ export class ShotMoves {
       }
       if (a.recoveryStart > L.rec0 + 1e-6 && d.brain.clipT > L.rec0) d.brain.clipT = L.rec0;
     }
+    if (L.cut) this._cutFrame(dt);
   }
 
   _mine(s) {
@@ -785,6 +893,7 @@ export class ShotMoves {
     L.s = null;
     L.lid = 0;
     L.rec0 = -1;
+    L.cut = null;
   }
 
   /** The unit way from (ax, az) to (bx, bz) on the floor (this._dv; +z if they meet). */

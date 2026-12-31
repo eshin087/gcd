@@ -109,6 +109,11 @@ export function beamMoves(X) {
   /** ... with the cupped hands: both palms forward together, wrists touching. */
   const CLASH_CUP = F({ ...CUP_THRUST, bY: -0.4, bZ: 0.26, pitch: 0.16, rH: [0.11, 0.02, 0.56], lH: [-0.11, 0.02, 0.56], rF: [-0.24, -0.5], lF: [0.22, 0.5] });
 
+  /** ... held off by the blade (combat/shotcut/duel.js): his hands stay on the line they let go of it on, at the height of his chest, or it would
+   *  tilt; and all his weight behind them, for the last of it. */
+  const HELD = CUP ? CUP_THRUST : THRUST2, HOLD_POSE = F({ ...HELD, bY: -0.34, bZ: 0.26, pitch: 0.12, rH: [HELD.rH[0], 0.22, 0.55], lH: [HELD.lH[0], 0.22, 0.55], rF: [-0.24, -0.5], lF: [0.22, 0.5] });
+  const LAST_POSE = F({ ...HELD, bY: -0.46, bZ: 0.36, pitch: 0.24, rH: [HELD.rH[0], 0.4, 0.52], lH: [HELD.lH[0], 0.4, 0.52], rF: [-0.28, -0.72], lF: [0.24, 0.6] });
+
   /** One beam beat: kind = a tuningBeam.js block; o: beat overrides (side, tell, windup, flare ...). */
   const beamBeat = (kind, o = {}) => {
     const C = T[kind];
@@ -172,7 +177,7 @@ export function beamMoves(X) {
      *  the hero. Its head is a blue parry moment: a PERFECT parry starts THE CLASH (kiBeam.js). */
     heavenTide: {
       label: 'Heaven-Splitting Tide', phase: 3, weight: [0, 0, 1.6], cooldown: 35, band: [0, 16], recovery: 0.9, cat: 'hazard', ki: 'beamGreat',
-      clashPose: CUP ? CLASH_CUP : CLASH_POSE,
+      clashPose: CUP ? CLASH_CUP : CLASH_POSE, holdPose: HOLD_POSE, lastPose: LAST_POSE,
       beats: [beamBeat('great', { side: 'both', tell: B, flare: true, lock: true, blink: { edge: true }, cock: 0.92 })],
     },
     /** Thousand-Li Tide (form 3, the fourth wave): two fingers to the brow, he is gone and BESIDE the hero

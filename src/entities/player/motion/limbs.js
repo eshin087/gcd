@@ -659,7 +659,7 @@ export class Leg extends Limb {
       vertex = lowest(sole, m);
       low = m[1] * sole[vertex] + m[5] * sole[vertex + 1] + m[9] * sole[vertex + 2] + m[13];
     }
-    const loco = p.anim.key === 'loco' || p.state === 'heal' || p.state === 'block';
+    const loco = p.anim.key === 'loco' || p.state === 'heal' || (p.state === 'block' && p.anim.key !== 'clash');
     const near = low < 0.024 && source.y < 0.139 && p.position.y < 0.025;
     if (fresh) {
       this.planted = false;

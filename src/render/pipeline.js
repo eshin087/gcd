@@ -1652,7 +1652,7 @@ export class Pipeline {
         void main() {
           vec3 col = texture2D(tComp, vUv).rgb;
           vec3 bloom = texture2D(tBloomA, vUv).rgb * 0.6 + texture2D(tBloomB, vUv).rgb * 0.9;
-          col += bloom * uBloom;
+          col = max(col + bloom * uBloom, 0.0); // (what is to stay clear of the glow is laid under 0: combat/shotcut/black.js)
           col *= uExposure;
           col = aces(col);
           // cool shadows / slightly warm highlights

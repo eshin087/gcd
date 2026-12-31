@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, wrapAngle, turnToward } from '../../../core/math.js';
 import { TELL, RESULT, DEFENSE, GUARD, facingDelta } from '../../../combat/rules.js';
+import { HeldBeam } from '../../../combat/shotcut/held.js';
 import { perPhase } from '../duelist/realise.js';
 
 // Halcyon's eyes (ADR-160; COMBAT.md → "Halcyon"): heat from two points at his eyes. Tian Lei's beam
@@ -45,6 +46,26 @@ export class Glare {
     this._blockEvt = -Infinity;
     this.statueDone = false;
     this.first = true;
+    // the stare on the hero's blade (combat/shotcut/held.js)
+    this.held = new HeldBeam(d, {
+      palm: (o) => {
+        const e = this.eyePoint(_v);
+        o.x = e.x;
+        o.y = e.y;
+        o.z = e.z;
+      },
+      stop: () => {
+        this.B.on = false;
+        this.B.phase = 'off';
+      },
+      // (thrown back into his eyes: he drops out of the air, as when it is parried)
+      reels: (D) => {
+        this.stats.returned++;
+        d._cinematic?.('returned');
+        if (d.brain.startReact('blinded')) d.flight?.holdReact?.(D.reel);
+        return true;
+      },
+    });
   }
 
   get T() {
@@ -54,6 +75,7 @@ export class Glare {
   reset() {
     this.B.on = false;
     this.B.phase = 'off';
+    this.held.reset();
     this._stations.clear();
     this.statueDone = false;
     this.first = true;
@@ -259,6 +281,10 @@ export class Glare {
 
   _lit(dt) {
     const d = this.d, B = this.B, C = B.C;
+    if (this.held.on && (this.held.frame() || !B.on)) {
+      d.eyesK = 1;
+      return;
+    }
     const moment = B.kind === 'wild' || B.kind === 'burn';
     if (!moment && (d.brain.act !== B.act || d.mode !== 'act')) {
       this._toFade();
@@ -271,7 +297,8 @@ export class Glare {
     let ox = eye.x, oy = eye.y, oz = eye.z, ex, ey, ez, gx, gz, len, y1;
     if (B.kind === 'stare') {
       // the line from his eyes through the hero's spot (fixed), down to the floor or `len`; deflected aside by a parry
-      const ang = B.ang + B.deflect;
+      // (his eyes are where he is drawn, leaning from the camera: with the bearing from his feet it passed 1.2 m beside a hero at his side)
+      const ang = (Math.hypot(B.tx - ox, B.tz - oz) > 1.5 ? Math.atan2(B.tx - ox, B.tz - oz) : B.ang) + B.deflect;
       const dx = Math.sin(ang), dz = Math.cos(ang);
       const dist = Math.max(1, Math.hypot(B.tx - ox, B.tz - oz));
       const slope = (1.1 - oy) / dist; // to the hero's chest at his spot
@@ -349,6 +376,7 @@ export class Glare {
     // the hero
     const p = this.game.player;
     if (!moment && !B.noHero && p?.alive && p.position && now >= B.hitFrom - 1e-6) this._hero(p, gx, gz, len);
+    if (this.held.on || this.held.waits || !B.on) return; // (on his sword, on its way to it, or cut off by it just now: drawn there)
     // the world
     if (B.t >= B.worldNext) {
       B.worldNext += this.T.world.every;
@@ -382,8 +410,9 @@ export class Glare {
       inside = along >= from && along <= len + pr && Math.abs(across) <= (C.w ?? 1) / 2 + pr;
     }
     if (B.kind === 'stare') {
-      if (!B.first && B.t <= this.T.active + 0.05) {
+      if (!B.first && B.t <= this.T.active + 0.05 + this.held.waitT) {
         if (inside) {
+          if (this.held.asks(p, { w: C.w ?? 1, damage: C.first.damage, kb: C.first.knockback, beat: B.beat })) return;
           B.first = true;
           this._firstContact(p);
         }

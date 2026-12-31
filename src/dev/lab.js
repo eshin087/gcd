@@ -13,6 +13,7 @@ import { WYRM_TOPS, wyrmTop } from '../entities/dragon/faces.js';
 import { PHOENIX_LOOKS, phoenixLook, setPhoenixLook } from '../entities/dragon/phoenix.js';
 import { WYRM_LOOKS, wyrmLookId } from '../entities/dragon/looks.js';
 import { TrainingPanel } from './trainingPanel.js';
+import { ShotCutPanel } from './shotCutPanel.js';
 import { setCutStyle, cutStyle } from '../combat/cutFx.js';
 import { IMPACT } from '../combat/impact.js';
 import { STREAK_FX, setPerfectMode, perfectMode } from '../combat/streak.js';
@@ -153,6 +154,7 @@ export class Lab {
     // Training (training.js): the catalogue of situations, one click each; its panel (trainingPanel.js)
     this.training = new Training(game);
     this.trainingPanel = new TrainingPanel(game, this);
+    this.shotPanel = new ShotCutPanel(game, this); // (the blade against shots: its range's own panel)
     // the review bar (reviewBar.js, ADR-review-links): APPROVE / CHANGES on a local review link
     this.reviewBar = new ReviewBar(game);
     // model-view buttons' selection: mode 'view' (one angle) | 'spin' (turntable) | 'sheet' (every
@@ -367,6 +369,7 @@ export class Lab {
       if (this.loop.on) this._tickLoop();
       if (this._show) this._showFromUrl();
       this.training.update(rdt);
+      this.shotPanel.update(rdt);
     } catch (err) {
       this._fail('tick', err);
     }

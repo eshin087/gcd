@@ -921,6 +921,98 @@ Measured with a bot making plain parries of all-white strings (a parried blue bl
 ADR-211), red blows rolled, the same strings both ways (the film, 2026-11-26): Shen Hui (full HP; Parting Wind and Ember Fan in turn) breaks on the 9th parry instead of the 12th; the Starless Lord (50 % HP; Crushing Verse, Veiled Hand, Push Opening, ...) in his 3rd string instead of his 4th, 2.7 s sooner; Xin Yi (50 % HP, a posture bar of 1100) breaks after about 42 s, where today he stands unbroken at 977 / 1100 after 45 s. A string of 7 blows
 from an empty bar breaks Shen Hui either way (the full deflect's bonus).
 
+## The blade against shots (2026-12-24, ADR-shot-cut; every boss, on since 2026-12-30; `?shotcut=0` turns it off)
+*Kind: **[owner, 2026-12-24: red shots can be cut and sent back like any other; slow motion for the big moments only]**,
+**[owner, 2026-12-25, round 2: a cut shot flies on and lands; what goes back is the shot itself; the streak's reward is
+the green on the sword, let go by the next hit on the boss; a charged heavy holds the beam and drives it home]**,
+**[owner, 2026-12-26, round 3: a projectile never bounces; both halves of a cut shot end the same way, and which way is
+random; the heavy at a shot is a lunging swing that meets it well clear of him; the flame never makes the sword look longer]**,
+**[owner, 2026-12-26, round 4: the ultimate beam and the giant orb start one clash, by a guard, a light or a heavy in time; he climbs it
+surge by surge and chooses when to end it; it ends in one swing; one miss ends it; the green in the boss is `a`]**,
+**[owner, 2026-12-27, round 5: never two beams, one after the other: the same beam, turned round by one swing; a small beam comes faster, and its halves are half as
+thick as it was; the sword is seen to strike what it sends back; what lands in the boss bursts in him]**,
+**[owner, 2026-12-27, round 6: one guard flows into the next with the beam on the steel all the way; it tears there, in sparks, never along a clean line;
+what goes back goes dead straight; a miss is a hit that carries him off, never a beam through him; the orb pushes by itself, with no beam behind it; green `d` is a burst, no beam]**,
+**[owner, 2026-12-28, round 9: the two halves of the beam swing with his sword, nothing new to press, and the beam that comes at him stays straight; the orb keeps one size, each cut
+knocks all of it back a step and that same orb goes home; one glint up the blade is the sign for every perfect hit]**;
+the numbers are tuning.*
+
+A swing in time with a shot answers it. Every number is `SHOTCUT` (`combat/shotcut/tuning.js`).
+
+| Press | A shot | One of his smaller beams | His ultimate beam, his giant orb |
+|---|---|---|---|
+| **Light** | cut in two: both halves fly on past him, and both come down behind him or both leave the picture | torn in two on the edge: two halves, each half as thick, fly on past him (110 m/s) | starts the clash, as its first cut |
+| **Heavy** | a lunging swing smacks the shot itself back (80, faster than it came) | stops dead on the steel, all of it, while the world stands still (0.16 s); that swing goes on through and sends it back up its own line (110) | starts the clash, as its first cut |
+| **Charged heavy** | a wide lunging swing sends it back far faster and harder (125 to 215 by the charge) | the same, harder (up to 260 by the charge) | starts the clash, as its first cut |
+| **Guard**, in time (a perfect parry) | as ever | as ever | starts the clash, nothing cut yet |
+
+- **The window.** A shot is met when the drawn blade crosses straight ahead of him, 0.12 s (0.75 x `window`) for one that
+  arrives after it. A swing that has met one stays open 0.22 s longer for those right behind it. A press a little late still
+  cuts: the swing quickens (at most x2.2, a heavy x2.6) to a shot that would beat it, and waits a breath (at least x0.4) for one a little
+  behind it, so steel and shot come together. While a swing is on its way to a shot, that shot touches him no sooner than where
+  the blade will be: the broad red orbs (1.75 m from his middle) would else land before a light on the camera's side of him
+  has them.
+- **Into the thick of them.** What else is in the blade's way is cut as the blade goes through it, before the shot he swings at or after it
+  (within 0.4 m of the steel, `graze`; what flies by a little further off is drawn up to 1 m to the blade's way, `draw.by`, and never into him). A shot that
+  would miss him and that no blade comes near flies on. The stop, the sound and the streak are of the one he swung at.
+- **Shot after shot.** A light that has cut one may be followed by the next 0.05 s after its cut is through (as ever: 30 % of its
+  recovery) while more are close behind it, so a stream can be answered to its last shot.
+- **Mashing is not timing.** A swing begun within 0.35 s of one that met nothing has a quarter of the window and no
+  help. Measured (`shotcut.mjs`): an uneven masher answers a bit over half of single shots and never holds a streak;
+  the timed bot answers all of them.
+- **The heavy goes out to it.** With a shot on its way (0.95 s) a tapped heavy is his sprint cut (`SWAT`, lunge 2.2 m) and a
+  charged one his whirl (`SWAT_FULL`), as much of the lunge as there is time for: the tip meets the shot 2.5 to 3 m from his
+  chest, 3 to 5 m from where he stood. With no shot coming both are what they always were. A lunge begun too late meets it nearer.
+- **Red.** The sword answers a red shot; guard and parry still fail against it.
+- **Whose.** All eleven bosses but Lu Wusheng, who throws nothing. Cut and sent back: the Ash Disciple's sword qi, embers and kicked stones; the Starless Lord's
+  crescents, his palm's push and torn stones, and his thrown sword (Returning Blade: no cut goes through it, a light knocks it away, a heavy sends it home); Wen Yao's pearls; Xin Yi's
+  bullets (many and quick: the window is 0.42 of the light's from one to the next, `light.hail`); Halcyon's cars and his statue's arm; Bai Wuji's crimson point and what he pulls in and lets
+  circle; the False Saint's bolts, tank and relic; the Hauler's rounds, missiles and the tank's shell (cut, a car or a tank bursts and does not hurt the hero). Small beams, one hit: Halcyon's
+  stare, the Saint's Absolution. Clashes: the Heaven-Devouring Howl (thrown back down the fox's throat), Bai Wuji's Null and Last Null, the Saint's Revelation.
+  **Not for a sword:** ground waves and fissures, rings, what falls out of the sky, instant lightning, grips and pulls, beams that sweep, held orbs and paper selves, the Lord's Wheeling Blade, dive bombs.
+- **The green.** Every shot answered feeds the green fire on his sword (a cut of a beam counts 2, a beam sent home 3);
+  it grows at 1, 3, 5, 8 and 12. The next light or heavy that **lands on the boss** lets all of it go into him: 20 and 20 a
+  shot (x1.25 a heavy, x1.5 a charged one), and no guard of his turns it. While he hovers over the floor a blow on him lands as ever and the green stays on
+  the sword until he is down: spent up there it went off over the hero's head. It is one blow and then what it does: he stands still
+  for a breath, then it bursts and throws him, and the damage lands with the throw. A swing at a shot never spends it. A
+  blow that hurts him puts it out. What it looks like in the boss: `?greenHit=a` cracks of light through him, then it all goes out of his
+  back; `b` one thin cut for every shot stored; `c` straight through him: one line out of his back into the floor, which splits on in that line; `d` erupts out of his back: his point goes straight into him, the blade empties
+  in 0.07 s and all of it tears out behind him in that same picture; the world stands still for 0.1 to 0.14 s, and he is thrown along with it. For `d` the light that lets it go is a thrust into him (`POURED`, `player/combat.js`; the same harm as the light it stands in for), if he is within 3.7 m; on the wyrm, whose head is over the way of it, it is the light he would have struck.
+- **THE CLASH OF THE BLADE: one rule starts it.** A guard (a perfect one), a light or a heavy (tapped or charged) that is in time with the
+  FRONT of an ultimate beam (Heaven-Splitting Tide; the Howl, the Null, Revelation), or of Heaven's Lantern's orb. Nothing else does: other beams are done with in one hit, a late
+  or a held guard is what it always was, and leaving the line is still an answer to all of it. With the rule on it stands in the
+  place of THE CLASH and THE PUSH of the ascendant (below): the mashing is gone. A guard + heavy pressed in it never is One Breath.
+- **He holds it split on his sword** and stands on guard whatever is pressed: the beam goes past him to both sides and out of the
+  picture. **Bright surges** swell in the boss's hands (0.18 s) and run down it to the blade (0.42 s), where they lie on the steel for as long as they can still be cut: that is the whole cue. The first
+  comes 0.9 s after he has it, each one sooner (0.78, 0.68, 0.6, 0.54 s).
+- **A light in time cuts a surge**: he is carried a step closer (11 m to 7 m, never nearer than 6), turns the blade in it into the next of his five guards, and the green
+  gets 2. Five surges for the beam, three for the orb. A surge pushes him back a hand's breadth just before it is there.
+- **Its two halves follow his sword.** Two straight beams; he stands in one guard throughout, and each cut tips the blade in it to another slant, which turns them the way the steel lies. It shows what he does; it asks nothing of him.
+- **The orb is one orb, of one size.** Nothing is poured into it and nothing comes off it. It is on his sword from the block till he throws it back, and it never lets up: from one cut to the next it leans on him harder and harder and drives him back on his heels (0.12, then 0.55 m), a white
+  front runs down over it from the boss's side and is at the steel as the next beat is: that is its cue. A cut stops it dead and he takes the ground back. After the last cut he drives it in, and the one big swing sends that same orb home. It keeps to its own line, whichever side of it the sword is on, and he climbs 0.2 m a cut.
+- **When to end it is his to choose.** A heavy on any surge calls for the end; so does the last cut by itself. The more he had cut, the harder it goes
+  back: 140 damage and 90 posture for none, 320 and 220 for all five; the boss reels 2.4 to 4.2 s.
+- **The end.** He holds the beam still, and the boss puts all he has left into it: in 0.5 s it swells by a third and drives him back on his heels, till he is 9.6 m from the
+  boss (3.8 m at most), then one great front comes down it, the beam twice as thick behind that. As it is nearly there, slowed to a third, he turns the
+  blade flat across it, and there all of it stops: the world stands still for 0.36 s while it drives the steel in against his chest and him 0.4 m back over the floor. Then he heaves, a long
+  step in (0.95 m), and that same beam goes back dead straight up its own line, over what still comes, into the boss, and carries him off (2 to 4.6 m). There is one beam from the first of
+  it to the last, and until that heave it never leaves the sword. Called by a heavy, he does it by himself; after the last cut any attack pressed from `last.drop` (0.32 s) before it is there on is timed to it,
+  and none is a miss. The camera eases over to the boss as it goes home.
+- **Every perfect hit has one sign:** a glint that runs up the blade from hilt to point (0.24 s): a shot cut or sent back, each surge cut in a clash, and the guard or swing that starts it and ends it. A press that met nothing has none.
+- **One miss ends it.** A surge that nothing meets within 0.2 s, or the last of it, bursts his guard open and hits him in the chest: it ends there, thrown off him to every side, carries
+  him back some 5 m with his heels in the floor for as long as it pours, and the end of it throws him down. 0.7 x the beam's first blow, down to half that by what he had cut of it, and all the green gone. A press too soon is not yet a miss. A roll lets go of it unhurt.
+- **Room for it.** A small beam poured at him from nearer than 3.2 m drives him out to there first (2 m at most), a great one to 7.5 m
+  (3.5 m at most): any nearer, there is no beam to see. The camera eases 7 m closer while a clash lasts, both fighters in the picture, and eases out again.
+- **What comes home moves him.** His own beam or orb carries the boss back with it (2.2 to 3.4 m a small one, 2 to 4.6 m a great one). Then he
+  drops to one knee and stays there, open, till he has reeled for as long as it was worth
+  (2 to 2.6 s, 2.4 to 4.2 s); the light he fights in kindles again as he gets up. A shot sent back charged, and a green hit of the
+  top two sizes, throw him as the game's own slam does, into whatever stands behind him.
+- **Steel first, then the flash.** Every answer lands where the sword on the screen is, not where the swing's clock has
+  it: a shot he cuts is whole for the picture in which the sword is in it and opens along that sword in the next, and one
+  sent back leaves the steel in the step the two meet.
+- **Covered:** Tian Lei's thrown light, disc, orb and beams; the wyrm's embers, red orbs and fireballs. **Not:** his
+  called lightning, the wyrm's breath, and the other bosses.
+
 ## Where blows meet (2026-11-27, ADR-259; `?contact=0|a|b`, `b` the default: the owner's pick from the films)
 *Kind: **[owner, 2026-11-27: where blows meet, `?contact=b`]**; the numbers and the audit in it are tuning and measurement.*
 The owner: every hit, deflect, guard, parry and deadly blow should look like it really strikes the part it hits,
@@ -2450,6 +2542,7 @@ s, 3 s, won at the end if at least 0.55); the camera draws back to frame both, h
 the beam grinding on the blade. He holds his position through the lock. **Won:** light travels back up the beam and bursts on his chest. His posture takes 2 × a
 won lock's (2 × 110 before the Sekiro factor), the blade lock's cinematic, he REELS for 4 s. **Lost:** the beam breaks through: 40 damage, knockdown, thrown 12 m
 along it. **[hard]** The clash is never mandatory: leaving the line is always an answer.
+("The blade against shots", its clash of the blade, stands in the place of this one and of THE PUSH; both are as written here with `?shotcut=0`.)
 
 **THE PUSH** (the third wave, 2026-11-22). A PERFECT parry of Heaven's Lantern's orb stops it on the
 blade: the same blade lock at range (start 0.5, +0.085 a press, -0.3 / s, 2.6 s, won at the end if at

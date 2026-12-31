@@ -11,7 +11,8 @@
 // strokes lick up off the steel and climb cell by cell. With the streak (combat/streak.js streakTier
 // 0..5, the hero's own streak, so `?streakfx=off` does not turn it off) it burns denser and hotter,
 // tongues climb higher, the licks come faster, and toward the point the marks pale to green-white (the
-// lit head). Already there with no streak.
+// lit head). Already there with no streak. What the blade has stored by answering shots makes the whole flame
+// bigger (`_blaze`, combat/shotcut/power.js; ADR-shot-cut), until the hit that lets it out.
 //
 // How it is drawn. In the HERO'S OWN MICRO LETTERS (render/glyphs.js PIXEL_3X3: 3 x 3 marks in his 4 x 4
 // px cells at 720p, half the world letter's height), printed through a LetterBatch (world/life/
@@ -30,7 +31,8 @@ import { TAU, lerp, smoothstep } from '../../core/math.js';
 import { streakTier } from '../../combat/streak.js';
 import { LetterBatch } from '../../world/life/letterBatch.js';
 import { pixelArtOrder } from '../../render/glyphs.js';
-import { DIM } from './model.js';
+import { DIM, HERO_INK } from './model.js';
+import { bladeInk } from './bladeLook.js';
 
 const IDS = ['0', 'c'];
 export const MYSTIC_IDS = Object.freeze(IDS.slice());
@@ -139,6 +141,18 @@ export const SPELL = {
   dim: 0.45,
 };
 
+/**
+ * The flame grown (ADR-shot-cut): what he keeps of every shot he cuts or sends back burns on the steel (combat/
+ * shotcut/power.js: `k` 0..1 how much, `flare` 1 as it is fed) until a blow of his lands. The same marks, hugging the
+ * steel from the guard to the point and never past it (the owner: a flame that ran on past the point made "the sword look
+ * twice as long"): what grows is how thick it burns, how hot, and how fast.
+ *   wide   m it stands off the steel, its tongues half as much again (barely fed, full)
+ *   step   m of steel to a tongue; `pace` tongues a second at each (barely fed, full or in a swing)
+ *   cells  marks a frame at most (nearer the camera the fire is thinned, never cut off)
+ *   licks  x more strokes climbing off it; `ink` the blade's own lines, full (they pale to it, linear), `lit` x as bright
+ */
+export const BLAZE = { wide: [0.08, 0.3], step: 0.17, pace: [3.2, 6.5], cells: 900, licks: 4, ink: [0.75, 1.75, 1.15], lit: 0.7 };
+
 /** Matrix green (linear: the grade and the tone map lean a green toward mint, so the blue is kept low). */
 export const GREEN = {
   cool: [0.0, 0.5, 0.04], // a tongue's tip, a dying lick
@@ -170,6 +184,7 @@ const cellAt = (I, J, n, ci, cj) => {
   for (let k = 0; k < n; k++) if (I[k] === ci && J[k] === cj) return k;
   return -1;
 };
+
 const cmax = (c) => Math.max(c[0], c[1], c[2]);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** The flame's colour at heat h → C0. */
@@ -205,6 +220,11 @@ export class SwordMystic {
     this._cx = this._cy = this._cz = 0;
     this.sp = { k: '', n: 0, acc: 0, a0: 0 }; // the spell being written (its marks so far)
     this.surge = 0; // 0..1: how far a spell lifts the flame now (tests)
+    this.pow = 0; // 0..1: how far the green he keeps has grown the flame (shotCut.power)
+    this.flare = 0; // 1 as it is fed
+    this.lit = 1; // x the steel's own lines, by what it holds
+    this.lag = { x: 0, y: 0, on: false, tx: 0, ty: 0, tz: 0 }; // the point's way on the screen (cells), for its stream
+    this._cap = MYSTIC.cells;
     this.front = -1; // the rite: the share of the blade below his fingers (-1: no rite)
     this.stowWas = 0; // the sword's put-away last frame (the burst follows its change)
     this.stowAcc = 0;
@@ -258,6 +278,12 @@ export class SwordMystic {
     this.surge = S && S.w > 0.01 ? S.w * spellSurge(S.kind, S.u) : 0;
     // the rite's front: the share of the blade below the fingers (they climb it over u 0.34 .. 0.72)
     this.front = S && S.w > 0.01 && S.kind === 'rite' && S.u > 0.3 && S.u < 0.84 ? smoothstep(0.34, 0.72, S.u) : -1;
+    const W = g.shotCut?.on ? g.shotCut.power : null;
+    this.pow = W?.k ?? 0;
+    this.flare = W?.flare ?? 0;
+    this._cap = this.pow > 0.02 ? BLAZE.cells : MYSTIC.cells;
+    this._fdt = fdt;
+    if (W) this._steel(Math.min(1, this.pow + 0.35 * this.flare * (this.pow > 0 ? 1 : 0)));
     const tt = Math.max(t, Math.min(5, Math.round(SPELL.surge * this.surge)));
     // the put-away: the flame envelopes only the steel still there; the burst writes the steel going
     const st = Number.isFinite(P.anim?.stow) ? Math.min(1, Math.max(0, P.anim.stow)) : 0;
@@ -283,7 +309,7 @@ export class SwordMystic {
     const g = this.game, mr = Math.random;
     try {
       Math.random = rnd;
-      const lb = new LetterBatch(g, 320 + MYSTIC.cells, '|', { spawned: 320, snap: 1, rand: rnd });
+      const lb = new LetterBatch(g, 320 + BLAZE.cells, '|', { spawned: 320, snap: 1, rand: rnd });
       const order = pixelArtOrder();
       this._mcol = {};
       for (const k in MICRO) this._mcol[k] = order[MICRO[k]] ?? 0;
@@ -339,13 +365,14 @@ export class SwordMystic {
    *  green cooling as they go: the flame's tongues tearing off. */
   _licks(e, t, fdt) {
     const K = FLAME.lick, z0 = DIM.forte + 0.1, z1 = (DIM.drawnTip ?? DIM.steelTip) - 0.02;
-    this.acc = Math.min(MYSTIC.budget, this.acc + fdt * this._k(K.rate, t));
+    this.acc = Math.min(MYSTIC.budget, this.acc + fdt * this._k(K.rate, t) * (1 + BLAZE.licks * this.pow * (1 + 2 * this.flare)));
     if (this.acc < 1) return;
     const w = this._wind(), lb = this.lb;
     while (this.acc >= 1 && this.n < MYSTIC.budget) {
       this.acc -= 1;
       const f = Math.sqrt(rnd()); // the upper steel more than the forte
-      const xx = (rnd() < 0.5 ? -1 : 1) * R(0.03, 0.09), zz = z0 + (z1 - z0) * f;
+      // (the more he holds the more of them, off the whole width of the flame; never from past the point)
+      const pw = this.pow, xx = (rnd() < 0.5 ? -1 : 1) * (R(0.03, 0.09) + pw * R(0, 0.1)), zz = z0 + (z1 - z0) * f * (1 - 0.15 * pw);
       L.x = e[0] * xx + e[8] * zz + e[12] + this._cx;
       L.y = e[1] * xx + e[9] * zz + e[13] + this._cy;
       L.z = e[2] * xx + e[10] * zz + e[14] + this._cz;
@@ -469,6 +496,90 @@ export class SwordMystic {
   }
 
   // ------------------------------------------------------------------ the flame: marks enveloping the steel
+  /** The steel's own lines (his part of the hero's table), as far toward the green-white of what it holds as `k` 0..1, and
+   *  `lit` x as bright (player.js writes that). */
+  _steel(k) {
+    if (!(k > 0) && this.lit === 1) return;
+    this.lit = 1 + BLAZE.lit * k;
+    const U = this.game.U, ink = U?.uSelfPartInk?.value, rim = U?.uSelfPartRim?.value, I = HERO_INK.bladeTip, P = I.part;
+    if (!ink?.[P] || !rim?.[P]) return;
+    const B = (this._ink ??= bladeInk('bladeTip', I)), a = B.line, b = B.rimLine ?? B.line, c = BLAZE.ink;
+    ink[P].x = a[0] + (c[0] - a[0]) * k;
+    ink[P].y = a[1] + (c[1] - a[1]) * k;
+    ink[P].z = a[2] + (c[2] - a[2]) * k;
+    rim[P].x = b[0] + (c[0] - b[0]) * k;
+    rim[P].y = b[1] + (c[1] - b[1]) * k;
+    rim[P].z = b[2] + (c[2] - b[2]) * k;
+  }
+
+  /** The flame grown (BLAZE): thicker, hotter and faster round the steel, guard to point and never past it. Pointed tongues of it
+   *  stand off the side it streams to (up, and back off the way the blade goes), a low fringe burns on the other; as it is
+   *  fed, a hotter wave of it runs up the steel to the point. False: nowhere to draw it. */
+  _blaze(n, e, z0, z1, proj, put, cw, chh, bx0, bx1, byTop) {
+    const B = BLAZE, k = this.pow, fl = this.flare, q = this.player.position, lag = this.lag, r = chh / cw, t = this.t;
+    if (!proj(e[8] * z0 + e[12], e[9] * z0 + e[13], e[10] * z0 + e[14])) return false;
+    const hx = PRJ.px / cw, hy = PRJ.py / chh, X = e[8] * z1 + e[12], Y = e[9] * z1 + e[13], Z = e[10] * z1 + e[14];
+    if (!proj(X, Y, Z)) return false;
+    const tx = PRJ.px / cw, ty = PRJ.py / chh, cell = PRJ.mpp * cw, W = Math.min(26, (B.wide[0] + (B.wide[1] - B.wide[0]) * k) / cell);
+    // the stream: up, and back off the way the point goes (round him: walking is no swing)
+    const rx = X - q.x, ry = Y - q.y, rz = Z - q.z;
+    let vx = 0, vy = 0;
+    if (lag.on) {
+      const s = Math.min(2, 0.05 / Math.max(1e-3, this._fdt));
+      if (proj(X - (rx - lag.tx) * s, Y - (ry - lag.ty) * s, Z - (rz - lag.tz) * s)) {
+        vx = PRJ.px / cw - tx;
+        vy = (PRJ.py / chh - ty) * r;
+      }
+    } else lag.x = lag.y = 0;
+    lag.on = true;
+    lag.tx = rx;
+    lag.ty = ry;
+    lag.tz = rz;
+    const f = 1 - Math.exp(-this._fdt * 24);
+    lag.x += (vx - lag.x) * f;
+    lag.y += (vy - lag.y) * f;
+    const str = Math.min(1, Math.hypot(lag.x, lag.y) / 9), sx0 = lag.x * 0.3, sy0 = 1.4 + lag.y * 0.3, sl = Math.hypot(sx0, sy0) || 1, sx = sx0 / sl, sy = sy0 / sl;
+    // the steel (cells; round at the eye), its side the stream goes to, and the way a tongue stands off it: never along it
+    const ax = tx - hx, ay = (ty - hy) * r, L = Math.hypot(ax, ay);
+    if (!(L > 1)) return true;
+    const ux = ax / L, uy = ay / L, side = sy * ux - sx * uy, lee = side < 0 ? -1 : 1, nx = -uy * lee, ny = ux * lee;
+    let tp = Math.max(0.6, Math.abs(side)), ta = 0.8 * (sx * ux + sy * uy);
+    const tl = Math.hypot(tp, ta);
+    tp /= tl;
+    ta /= tl;
+    const step = Math.max(1.7, B.step / cell), top = W * 1.45 * (1 + 0.45 * fl) + 1, far = top + 1.5, band = 1 - fl;
+    const x0 = Math.max(0, Math.floor(Math.min(hx, tx) - far)), x1 = Math.ceil(Math.max(hx, tx) + far), y0 = Math.max(0, Math.floor(Math.min(hy, ty) - far / r)), y1 = Math.ceil(Math.max(hy, ty) + far / r);
+    const cover = Math.min(1, B.cells / (L * W * 1.5 + 60)), pace = B.pace[0] + (B.pace[1] - B.pace[0]) * Math.max(k, str);
+    for (let cj = y0; cj <= y1; cj++) {
+      const cy = (cj + 0.5 - hy) * r, py = (cj + 0.5) * chh;
+      for (let ci = x0; ci <= x1; ci++) {
+        const cx = ci + 0.5 - hx, v = cx * ux + cy * uy, u = v / L, o = cx * nx + cy * ny;
+        if (u <= 0.02 || u >= 0.985 || o > far || o < -far * 0.5) continue;
+        const px = (ci + 0.5) * cw;
+        if (px > bx0 && px < bx1 && py < byTop) continue;
+        // where on the steel this cell's fire stands, and how thick it burns there: nothing at the point
+        const m = o > 0 ? o / tp : -o, w0 = o > 0 ? v - m * ta : v, u0 = w0 / L;
+        if (u0 <= 0 || u0 >= 1) continue;
+        const thick = smoothstep(0, 0.2, u0) * (1 - 0.9 * smoothstep(0.45, 1, u0)), wave1 = fl > 0.02 ? Math.max(0, 1 - Math.abs(u0 - band) / 0.2) * Math.min(1, fl * 2) : 0;
+        let h;
+        if (o <= 0) {
+          const R = 0.75 + W * 0.34 * thick * (1 + 0.6 * wave1);
+          h = 1 - m / R;
+        } else {
+          // the tongues: a root of `step` cells each, to a point; each at its own height on its own clock
+          const g = w0 / step + t * 0.9, i = Math.floor(g), c = Math.abs(g - i - 0.5) * 2, clock = t * pace * (0.75 + 0.5 * hash3(i, 1, 21)) + 9 * hash3(i, 2, 22), b = Math.floor(clock), a = clock - b;
+          const tall = (0.45 + 0.75 * hash3(i, b, 23)) * (1 - 0.45 * Math.abs(2 * a - 1)), R = 0.8 + W * thick * (0.3 + 1.1 * tall * (1 - c)) * (1 + 0.35 * str) * (1 + 0.7 * wave1);
+          h = 1 - m / R;
+        }
+        if (h < 0.04 || (cover < 1 && hash3(ci, cj, 3) >= cover) || (Math.abs(o) < 1.6 && cellAt(CI, CJ, n, ci, cj) >= 0)) continue;
+        // (dark at the tips of it, green through it; pale on the steel, the more he holds)
+        const hot = clamp01(1.35 - Math.abs(o) / (1.1 + 0.3 * W * k));
+        put(ci, cj, 0.17 + 0.26 * h + (0.1 + 0.26 * k + 0.3 * wave1) * hot);
+      }
+    }
+    return true;
+  }
+
   /**
    * The steel's cells on his grid (forte → point) are found; the flame burns in the cells touching them
    * (never the steel's own, so its letters are never covered; at most one cell below it: a flame climbs).
@@ -556,7 +667,7 @@ export class SwordMystic {
     const tongue = S.tongue[t] + Math.round(SPELL.tongue * sg), tp = Math.max(this._k(S.tongueP, t), 0.7 * sg), clock = this.t;
     const G = GREEN, col = this._mcol;
     const put = (ci, cj, h) => {
-      if (this.w >= MYSTIC.cells) return;
+      if (this.w >= this._cap) return;
       const px = (ci + 0.5) * cw, py = (cj + 0.5) * chh;
       const ox = (px - ax) * mpp - (px - W * 0.5) * bias, oy = (py - ay) * mpp - (py - H * 0.5) * bias;
       // the cell's centre at the steel's depth (the camera's right / up axes), drawn toward the camera
@@ -574,6 +685,8 @@ export class SwordMystic {
       this.total++;
       this.onEmit?.('flame', ch, a, 0, 1, cmax(c) * a);
     };
+    if (this.pow > 0.02 && this._blaze(n, e, z0, z1, proj, put, cw, chh, bx0, bx1, byTop)) return;
+    this.lag.on = false;
     for (let k = 0; k < nn; k++) {
       const ci = NI[k], cj = NJ[k], u = NU[k];
       // its own beat: lit while its hash is under the coverage

@@ -303,6 +303,45 @@ export class AttackClock {
       switched: true,
     });
   }
+  /** A swing into a beam (combat.js `held`): its take from `from`, faster and faster, its steel in the beam at the end of the
+   *  windup; there it stays (`to`), or drives through, slow at first against what it throws back. */
+  _into(c, H, t, w) {
+    const way = H.cross - H.from;
+    if (t < w) {
+      const u = sat(t / w);
+      return H.from + way * (0.5 * u + 0.5 * u * u);
+    }
+    if (H.to) {
+      const on = H.to - H.cross;
+      return H.to - on * Math.exp((-(t - w) * 1.5 * way) / (w * on));
+    }
+    return this._heaves(c, H.cross, H.heave ?? 1, t - w, H.rate);
+  }
+  /** ... from frame `from`, `on` 60ths after it was stopped there: leaning on it for `heave` of them, and then it goes, `rate` frames each at most. */
+  _heaves(c, from, heave, on, rate = 1.7) {
+    const u = Math.min(1, on / heave);
+    return Math.min(dance[c.token].count - 1, from + 1.2 * u * u + (on > heave ? (on - heave) * Math.min(rate, 2.4 / heave + 0.28 * (on - heave)) : 0));
+  }
+  /** He goes on in another take: his feet gather and drive him a step on under it (`legs`). */
+  _strides(c, L, t) {
+    const S = (c.stands ??= {});
+    S.token = L.token;
+    S.frame = L.from + (L.frame - L.from) * sat(t / L.in) ** 1.4;
+    S.turn = 0;
+    S.k = 1;
+  }
+  /** What he stands in with a beam on his blade (combat/shotcut/duel.js `guard`): a frame of a take, shaking with what is on the steel. */
+  /** The stance he comes down in under a blade that goes its own way, `k` of the step there made (1: he stands in it): hips, legs
+   *  and feet of a frame of another take, `legs` { token, frame, turn } (performance.js, Reader). */
+  _stands(c, legs, k) {
+    if (legs) {
+      const S = (c.stands ??= {});
+      S.token = legs.token;
+      S.frame = legs.frame;
+      S.turn = legs.turn ?? 0;
+      S.k = smooth(k);
+    } else c.stands = null;
+  }
   sample(p, dt) {
     const time = p.anim.time,
       action = this.game.heroAction;
@@ -345,6 +384,25 @@ export class AttackClock {
       const ramp = (x) => 0.5 * (x + Math.hypot(x, 1.8));
       c.frame = Math.min(72, 17 + 2.047 * t - 0.792 * ramp(t - 15.4) + 1.17 * ramp(t - 22.8));
       title = 'Forward roll';
+    } else if (p.anim.key === 'clash') {
+      // (a great beam on his blade: anim.js has the pose of it, combat/shotcut/hold.js)
+      c = null;
+    } else if (legit && (phase === 'attack' || phase === 'heavy') && d.held) {
+      const H = d.held, w = d.windup * 60, O = H.out;
+      if (c?.atk !== a) {
+        c = this.start(O?.take ?? d.take, H.to ? 'hold' : 'strike', time, a, O?.from ?? H.from);
+        c.gather = c.fromLoad = c.swept = false;
+        c.redirect = '';
+        c.enter = O?.enter ?? H.enter;
+      }
+      if (O) {
+        c.frame = c.at = this._heaves(c, O.from, O.heave, Math.max(0, t - w), O.rate);
+        this._strides(c, O.legs, Math.max(0, t - w));
+      } else {
+        c.frame = c.at = this._into(c, H, a.pending ? 0 : t, w);
+        this._stands(c, H.legs, a.pending ? 0 : t / w);
+      }
+      title = d.label;
     } else if (
       legit &&
       phase === 'attack' &&
@@ -484,9 +542,11 @@ export class AttackClock {
       title = titles[c.token] + ((p.hb?.t ?? 0) >= 1.2 ? ' · held' : ' · charging');
     } else if (phase === 'heavy' && legit && k === 'cleave') {
       if (c?.atk !== a) {
-        const token = c?.token === 'CC' ? 'CC' : 'C',
+        // A charge let go at a shot (combat/shotcut) is drawn with the take of a wide swing, from the raise of its blade.
+        const take = a.def.take;
+        const token = take ?? (c?.token === 'CC' ? 'CC' : 'C'),
           peak = dance[token].peaks.at(-1);
-        c = this.start(token, 'strike', time, a, limits(c?.frame ?? peak - 12, peak - 35, peak - 9));
+        c = this.start(token, 'strike', time, a, take ? peak - 14 : limits(c?.frame ?? peak - 12, peak - 35, peak - 9));
       }
       const warp = pace(c, t, 0);
       c.frame = warp < c.span ? reach(warp, c.span, c.start, c.peak) : settle(c.token, c.peak, warp - c.span);

@@ -206,6 +206,16 @@ export const SPRINT_ATK = {
   anim: { kind: 'clip', clip: 'sprintSlash', feet: 'dash' },
 };
 
+/** The heavy at a shot on its way to him (combat/shotcut; ADR-shot-cut): a lunging swing in place of the
+ *  thrust, so that the sword's point takes the shot well clear of him. Drawn as the sprint slash (its name says so), on a
+ *  heavy's slower clock; `way`: the row of combat/shotcut/sweeps.js that is measured from it. */
+export const SWAT = {
+  name: 'sprintSlash', label: 'Swat', kind: 'heavy', button: 'heavy', combo: 0, damage: 54, poise: 34, heavy: true, way: 'SW',
+  windup: 0.2, active: 0.12, recovery: 0.42, chain: 0.35, lunge: 0, travel: 2.2, reach: 2.4,
+  hitstop: 0.1, shake: 0.3, bite: 1.2, contact: 'sweep', punch: 1.2, kick: 0.16,
+  anim: { kind: 'clip', clip: 'sprintSlash', feet: 'dash' },
+};
+
 /** LMB out of a forward roll: a low cut that rises out of the crouch, right → left. Counts as hit 1
  *  of the combo. */
 export const ROLL_ATK = {
@@ -238,6 +248,42 @@ export const CLEAVE = {
   hitstop: 0.15, shake: 0.45, bite: 1.5, contact: 'cleave', punch: [1.2, 2.0], kick: [0.14, 0.24],
   // (the freeze × 1 + 0.3 × charge: player.js; the bite's drag caps at 1: the blade holds where it bit)
   anim: { kind: 'clip', clip: CLEAVE_HOLD ? 'cleaveHold' : 'cleave', feet: 'dash', dashW: true },
+};
+
+/** The charge let go at a shot on its way to him (combat/shotcut, ADR-shot-cut): one wide two-handed swing from his right
+ *  shoulder, that carries him out to it. It is the cleave in all but its way: `take` the one it is drawn with
+ *  (motion/clock.js), `way` its row of combat/shotcut/sweeps.js. */
+export const SWAT_FULL = { ...CLEAVE, label: 'Great swat', way: 'SC', take: 'LLL', windup: 0.14, active: 0.14, dash: false };
+
+/** ... let go at a beam. From low behind his left hip round to flat across him: there all of the light is stopped by the steel, and
+ *  piles up on it; and from there it is driven straight ahead (combat/shotcut/duel.js). `held` (here and below: motion/clock.js): the
+ *  swing is `take` from its frame `from`, its steel in the beam at `cross`, which is the end of the windup; and it stays there, at `to`,
+ *  or goes on through (`heave`: 60ths of a second it takes him to get it moving against all that). `enter`: 60ths it is eased into. */
+export const SWAT_HOLD = { ...SWAT_FULL, label: 'Great swat, beam', way: 'KF', take: 'LL', held: { from: 57, cross: 68.4, enter: 5, heave: 4, rate: 1.35 } };
+/** ... and a tapped heavy at one: the same swing. */
+export const BAT = { ...SWAT, label: 'Swat, beam', way: 'KB', take: 'LL', held: { from: 56, cross: 68.4, enter: 5, heave: 3, rate: 1.35 }, travel: 0.5 };
+
+/** THE CLASH (combat/shotcut/duel.js): his sword in a beam that is too big for one hit, and never out of it. `clash`: he is posed by
+ *  combat/shotcut/hold.js, from the one of its holds to the other: a light tips the blade over in there, from the hold it is in into the next,
+ *  its fastest as it cuts, which is the end of the windup, and that cuts the surge that has come down it. None of them carries him: the clash does. */
+export const LUNGE = { token: 'C', from: 66, frame: 90, in: 20 };
+const climbs = (n) => ({ ...LIGHT[0], label: `Up the beam ${n}`, way: `K${n}`, clash: [n - 1, n], held: { wind: true }, lunge: 0 });
+export const CLIMB = [1, 2, 3, 4, 5].map(climbs);
+/** The light that meets such a beam as it gets to him: down across it from over his right shoulder. */
+export const MEET = { ...LIGHT[0], label: 'Into the beam, light', way: 'K0', clash: ['raised', 0], held: {}, lunge: 0 };
+/** The light that lets the green go into the boss (`?greenHit=d`): the same, a step longer: his point straight into him, and there it stays while it works. `bare`: it goes in
+ *  without the mark of an ordinary cut on him (player:hitDragon). */
+export const POURED = { ...LIGHT[0], label: 'The green, driven in', way: 'KG', take: 'C', held: { from: 62, cross: 75, to: 77, enter: 4.4 }, lunge: 0.8, reach: 2.3, bare: true };
+/** ... a heavy, tapped or let go. */
+export const INTO = { ...SWAT, label: 'Into the beam', way: 'KH', clash: ['raised', 0], held: {}, travel: 0 };
+export const INTO_FULL = { ...SWAT_FULL, label: 'Into the beam, charged', way: 'KC', take: undefined, clash: ['raised', 0], held: {}, travel: [0, 0] };
+/** The heavy that calls for the last of it: the blade wrenched round flat across him, both hands on the grip. */
+export const CALL = { ...SWAT, label: 'Call the last of it', way: 'KL', clash: ['now', 'called'], held: { wind: true }, windup: 0.17, recovery: 0.2, travel: 0 };
+/** ... and what meets that: he sets the blade flat across him, his left hand against the back of it, his feet dug in, and it all lands on the steel. It drives that in
+ *  against his chest, and from there he heaves it off and swings through, a long step in (`out`: the take he goes on in, from when he throws it back). */
+export const SEND = {
+  ...SWAT, label: 'Send it all back', way: 'KS', clash: ['now', 'brace'], windup: 0.15, active: 0.16, recovery: 0.5, travel: 0,
+  held: { wind: true, out: { take: 'LL', from: 67.6, heave: 5, rate: 1.15, enter: 4, legs: LUNGE } }, // (all of that weight on it: it goes over slower than a cut in open air)
 };
 
 /** The lunging thrust: the execution against a broken duelist (player.js _startExecuteThrust). The

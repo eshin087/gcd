@@ -17,6 +17,7 @@ import { TrackBank, TrackLoop } from './tracks.js';
 import { THUMP_SFX, Thump } from './thump.js';
 import { LIFE_SFX } from './lifeSfx.js';
 import { DB_SFX_DEFS, getDbSfx, deathblowSound } from './deathblowSfx.js';
+import { SHOTCUT_SFX } from './shotCutSfx.js';
 
 // the flash chain's ring (player:counter with a link > 1): + gain and + playback rate (pitch) per link past the first
 const CHAIN_RING = { gain: 0.12, rate: 0.07 };
@@ -245,7 +246,7 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx || ctx.state === 'closed' || typeof name !== 'string') return false;
     let o = opts && typeof opts === 'object' ? opts : EMPTY;
-    let def = SFX[name] ?? FIRE_SFX[name] ?? THUMP_SFX[name] ?? LIFE_SFX[name] ?? DB_SFX_DEFS[name];
+    let def = SFX[name] ?? FIRE_SFX[name] ?? THUMP_SFX[name] ?? LIFE_SFX[name] ?? DB_SFX_DEFS[name] ?? SHOTCUT_SFX[name];
     if (!def && ALIASES[name]) {
       const [n, extra] = ALIASES[name];
       name = n;

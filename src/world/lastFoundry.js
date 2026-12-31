@@ -676,6 +676,8 @@ function createHazards(ladles, tankDefs) {
   const explode = (x, z, by, quiet, thrown = false) => {
     const game = F._game;
     if (!game) return;
+    const cut = by === 'cut'; // (combat/shotcut: his, and harmless to him)
+    if (cut) by = 'player';
     const W = game.world, Fi = game.fx?.fire, q = W?.destructibles?.q ?? 1;
     blastO.by = by;
     blastO.src = W?.destructibles?.swing?.() ?? -1;
@@ -747,9 +749,9 @@ function createHazards(ladles, tankDefs) {
     blastEvt.r = B.blast.r;
     blastEvt.by = by;
     game.events?.emit?.('world:blast', blastEvt);
-    // the hero inside its reach: blockable, a roll clears it (never when the fairness guard quieted it)
+    // the hero inside its reach: blockable, a roll clears it (never when the fairness guard quieted it, nor one he has cut out of the air)
     const p = game.player;
-    if (!quiet && p?.alive && p.position && Math.hypot(p.position.x - x, p.position.z - z) < B.hero.r + (p.radius ?? 0.45)) {
+    if (!quiet && !cut && p?.alive && p.position && Math.hypot(p.position.x - x, p.position.z - z) < B.hero.r + (p.radius ?? 0.45)) {
       heroHit.damage = B.hero.damage;
       heroHit.knockback = B.hero.knockback;
       heroHit.from.x = x;

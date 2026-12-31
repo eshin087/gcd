@@ -3722,6 +3722,11 @@ export class HeroAnimator {
   /** Start a clip, cross-fading from the current pose over `blend` seconds (0: no fade at all, the
    *  clip's pose is the next frame's: an impact's contact pose, which a freeze-frame holds). */
   play(key, blend = 0.12, easeOut = false) {
+    // (a beam on his blade: he is posed by what that does, whatever he is in; combat/shotcut/hold.js. `recast` is null otherwise)
+    if (this.recast) {
+      key = this.recast(key);
+      if (key === 'clash' && this.key === 'clash' && this.player?.game?.shotCut?.duel.on) return;
+    }
     if (!this.poses[key]) key = 'loco';
     const pp = this.player.position;
     this.clipX = fin(pp?.x);

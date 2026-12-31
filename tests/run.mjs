@@ -143,6 +143,13 @@ const TASKS = [
   // every boss against the combat standard's floors (ADR-combat-standard)
   ['standard', ['tests/integration/standard.mjs', '.'], {}, 3],
   ['combatink', ['tests/integration/combatInk.mjs', '.'], {}, 18],
+  // the blade against shots (ADR-shot-cut): Tian Lei's and the wyrm's shots and beams, cut, sent back, carved
+  // (est 1 as whiff's: dealt last, it leaves the other tasks where they are)
+  // (four parts: 45 - 70 s each here. In one it was 260 s, and CI's machine did not get through it in the watchdog's 640)
+  ...['rules,swats,green,off', 'sweeps,orb', 'beams,clash,wyrm', 'demos'].map((parts, i) => [`shotcut ${i + 1}/4`, ['tests/integration/shotcut.mjs', '.', parts], {}, 1]),
+  // ... every other boss's, one by one; and whole fights with it on, all of them
+  ['shotbosses', ['tests/integration/shotcut.mjs', '.', 'bosses'], {}, 1],
+  ['shotfights', ['tests/integration/shotcut.mjs', '.', 'fights'], {}, 1],
   ['sprintpose', ['tests/integration/sprintPose.mjs', '.'], {}, 22],
   ['runcarry', ['tests/integration/runCarry.mjs', '.'], {}, 22],
   // the hero refinement pass (ADR-hero-refine): no old clip in any join, the cloth cloak, the level thrusts, the fight as it was
@@ -277,9 +284,9 @@ const MEM_GB = Number(process.env.ABYSS_MEM_GB) || (process.env.CI ? 18 : Infini
 // The order a share runs its tasks in: by est, except where the real seconds differ on purpose (whiff's est is 1:
 // see TASKS); run last, its seconds are the share's tail. 220 s until 2026-11; past 300 s on CI by 2026-12-01
 // (ten levels, the False Saint's the slowest), which the hang watchdog below reads, so keep it honest.
-// (bossbody: 100 - 140 s here, 0.9 GB; clarity: 75, 0.6 GB; bosspractice: 100, 2 GB; anatomy legs: 110, twin: 50 - 100; CI takes
+// (shotcut's parts: 45 - 70 s; shotbosses: 150 - 190, 390 on CI; shotfights: 70 - 85, the same there; bossbody: 100 - 140 s here, 0.9 GB; clarity: 75, 0.6 GB; bosspractice: 100, 2 GB; anatomy legs: 110, twin: 50 - 100; CI takes
 // about twice as long, too near the watchdog's least, 300 s)
-const RUN_SECS = { whiff: 340, 'bossbody 1/4': 200, 'bossbody 2/4': 200, 'bossbody 3/4': 170, 'bossbody 4/4': 170, 'clarity 1/3': 170, 'clarity 2/3': 170, 'clarity 3/3': 170, 'bosspractice 1/2': 200, 'bosspractice 2/2': 200, 'anatomy legs 1/3': 220, 'anatomy legs 2/3': 220, 'anatomy legs 3/3': 220, 'anatomy twin ash': 180, 'anatomy twin starless': 200, 'anatomy twin ring': 200, 'anatomy twin code': 200, 'anatomy twin foundry': 180 };
+const RUN_SECS = { whiff: 340, 'shotcut 1/4': 170, 'shotcut 2/4': 170, 'shotcut 3/4': 200, 'shotcut 4/4': 170, shotbosses: 390, shotfights: 160, 'bossbody 1/4': 200, 'bossbody 2/4': 200, 'bossbody 3/4': 170, 'bossbody 4/4': 170, 'clarity 1/3': 170, 'clarity 2/3': 170, 'clarity 3/3': 170, 'bosspractice 1/2': 200, 'bosspractice 2/2': 200, 'anatomy legs 1/3': 220, 'anatomy legs 2/3': 220, 'anatomy legs 3/3': 220, 'anatomy twin ash': 180, 'anatomy twin starless': 200, 'anatomy twin ring': 200, 'anatomy twin code': 200, 'anatomy twin foundry': 180 };
 
 // --shard I/N: deal every task (ALONE ones too) to N shares, longest first, each to the lightest share (PEAK_GB)
 function deal(n) {
