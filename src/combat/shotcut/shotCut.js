@@ -1240,7 +1240,7 @@ export class ShotCut {
     s.x = x;
     s.y = y;
     s.z = z;
-    if (s.ref) this.shots.put(s.src, s.ref, x, y, z);
+    if (s.ref) this.shots.place(s.src, s.ref, x, y, z);
     // (the steel is on the side of it he stands on, wherever it goes from there)
     const K = SHOT_KINDS[s.kind], own = this.fx.ownKind(s.kind), pow = ch ? 0.5 + 0.5 * k : 0.2, V = this.via, hl = s.r / (Math.hypot(x - q.x, z - q.z) || 1);
     const stop = ch ? lerp(C.stop[0], C.stop[1], k) : C.stop;
@@ -1277,7 +1277,7 @@ export class ShotCut {
       if (!s.on || !s.held) continue;
       s.x += x;
       s.z += z;
-      if (s.ref) this.shots.put(s.src, s.ref, s.x, s.y, s.z);
+      if (s.ref) this.shots.place(s.src, s.ref, s.x, s.y, s.z);
     }
     for (let i = 0; i < 2; i++) P.blob(q.x + P.rand(-0.25, 0.25), 0.14, q.z + P.rand(-0.25, 0.25), G.x * P.rand(5, 11) + P.rand(-0.8, 0.8), P.rand(0.3, 1), G.z * P.rand(5, 11) + P.rand(-0.8, 0.8), P.rand(0.3, 0.55), 0.26, 0.8, 0.4, 0, K_SMOKE, 2.6, 0.2);
   }
@@ -1572,7 +1572,7 @@ export class ShotCut {
         continue;
       }
       if (s.ref) {
-        if (off > 0) this.shots.put(s.src, s.ref, s.x + s.vx * off, s.y + s.vy * off, s.z + s.vz * off);
+        if (off > 0) this.shots.place(s.src, s.ref, s.x + s.vx * off, s.y + s.vy * off, s.z + s.vz * off);
         this.shots.steer(s.src, s.ref, s.vx, s.vy, s.vz, s.speed, dt);
       } else {
         s.x += s.vx * step;
