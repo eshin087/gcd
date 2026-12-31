@@ -125,7 +125,7 @@ try {
   check(RELEASES[2].entries.length > 100 && RELEASES[2].entries[0].title === 'Boss', 'what was written before changes/ closes the first release after 0.4.0');
 
   const notes = releaseNotes(readHistory(work).changes);
-  check(notes.indexOf('**Boss**') < notes.indexOf('**Late**') && /## New[\s\S]*## Fixes and polish/.test(notes), "the release's notes put what is new first");
+  check(notes.indexOf('**Boss**') < notes.indexOf('**Late**') && /## New[\s\S]*## Also in this version/.test(notes), "the release's notes put what is new first");
   check(releaseNotes(Array.from({ length: 4000 }, (_, i) => ({ title: `T${i}`, notes: ['x'.repeat(60)] }))).length < 125000, 'the notes fit a GitHub release');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });

@@ -14,5 +14,8 @@ The commit on `live` keeps the author of main's commit, because Vercel can refus
 
 **Tested by:** `node tests/versioncheck.mjs .` (a real release on a git repository of its own: merges, a second
 press, a failed push, the site's shallow clone, the game's list); `changelogcheck`, `gatecheck`, `pagecheck`.
+Rehearsed on GitHub: a real runner released this branch to scratch refs (`rehearsal/live`, since deleted), over a
+`live` whose workflow file differed, which GitHub's token can refuse to push. A build from that commit, one deep and
+with no tags, called itself 0.5.0. Not rehearsed: Vercel's own build of `live` (it skips every other branch).
 
 **Next.** The first Deploy live after this merges releases 0.5.0.

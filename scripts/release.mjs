@@ -23,8 +23,11 @@ const MAX_NOTES = 120000; // (GitHub refuses a release body over 125,000 charact
 /** The GitHub Release's text: the player-facing notes of its changes, the big ones first. */
 export function releaseNotes(changes) {
   const part = (title, list) => (list.length ? [`## ${title}`, '', ...list.flatMap((c) => [`**${c.title}**`, ...c.notes.map((n) => `- ${n}`), ''])] : []);
-  const big = (c) => c.bump === 'minor' || c.bump === 'major';
-  const text = [...part('New', changes.filter(big)), ...part('Fixes and polish', changes.filter((c) => !big(c)))].join('\n').trim();
+  const text = [
+    ...part('New', changes.filter((c) => c.bump === 'minor' || c.bump === 'major')),
+    ...part('Fixes and polish', changes.filter((c) => c.bump === 'patch')),
+    ...part('Also in this version', changes.filter((c) => !c.bump)), // (from before a change said its size)
+  ].join('\n').trim();
   if (text.length <= MAX_NOTES) return `${text || 'The same version, deployed again.'}\n`;
   return `${text.slice(0, text.lastIndexOf('\n', MAX_NOTES))}\n\nThe rest is in the game's WHAT'S NEW list.\n`;
 }
