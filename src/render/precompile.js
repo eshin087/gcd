@@ -112,7 +112,7 @@ export function warmDraw(renderer, scene, camera) {
 // The first Quick cut can otherwise link both programs in one combat frame.
 // Prime the actual formats and vertex layouts with empty geometry at boot.
 // Neither target is presented. The first real draw overwrites its contents.
-export function warmCombat(renderer, camera, pipeline, bolt, strokes) {
+export function warmCombat(renderer, camera, pipeline, bolt, strokes, inks = null) {
   const previous = renderer.getRenderTarget();
   try {
     // Both shaders read the scene depth. Set up its texture before sampling.
@@ -138,6 +138,16 @@ export function warmCombat(renderer, camera, pipeline, bolt, strokes) {
       } finally {
         bolt.visible = false;
         bolt.geometry.setDrawRange(start, count);
+      }
+    }
+    // (the ink of the blade against shots, combat/shotcut/black.js: one stroke of no size)
+    if (inks?.mesh && !inks.geometry.instanceCount) {
+      try {
+        renderer.setRenderTarget(pipeline.compRT);
+        inks.geometry.instanceCount = 1;
+        renderer.render(inks.mesh, camera);
+      } finally {
+        inks.geometry.instanceCount = 0;
       }
     }
     renderer.getContext().flush();

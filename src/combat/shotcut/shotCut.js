@@ -176,6 +176,11 @@ export class ShotCut {
     });
   }
 
+  /** Its own shader's mesh, for the loading screen (render/precompile.js): first drawn in the fight, the first shot of it cost a frame of 40 to 200 ms. */
+  warm() {
+    return this.fx.pen._inks();
+  }
+
   /** Everything let go: a respawn, the Lab, the switch. */
   reset() {
     if (this.duel.on) this.duel.drop();

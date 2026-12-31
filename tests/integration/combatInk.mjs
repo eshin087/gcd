@@ -52,6 +52,16 @@ async function checkWarmup(g, motion) {
   assert.equal(drawn[1][3], 3);
   assert.deepEqual(state(), before);
   assert.deepEqual(bolt.geometry.drawRange, range);
+  // the ink of the blade against shots, too: drawn once, and put back
+  const inks = { mesh: {}, geometry: { instanceCount: 0 } };
+  let seen = 0;
+  const plain = renderer.render;
+  renderer.render = (o) => { if (o === inks.mesh) seen = inks.geometry.instanceCount; };
+  warmCombat(renderer, g.camera, pipe, null, null, inks);
+  renderer.render = plain;
+  assert.equal(seen, 1);
+  assert.equal(inks.geometry.instanceCount, 0);
+  assert.equal(renderer.target, prior);
   layer.fire.alloc.copy(size);
 }
 
