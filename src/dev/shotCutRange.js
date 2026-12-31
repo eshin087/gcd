@@ -156,6 +156,21 @@ function aside(T) {
   p.yaw = Math.atan2(c, -s);
 }
 
+/** Nothing of his arena between the two (what he throws would end at it): if there is, he stands as near as may be to where he stood, in the clear. */
+function inTheClear(T) {
+  const d = T.d, p = T.p.position, q = d.position, D = T.game.world?.destructibles;
+  if (!D?.coverAt?.(p.x, p.z, q.x, q.z, 0.6)) return;
+  const x = q.x - p.x, z = q.z - p.z;
+  for (let i = 1; i <= 24; i++) {
+    const a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12), nx = p.x + x * Math.cos(a) + z * Math.sin(a), nz = p.z + z * Math.cos(a) - x * Math.sin(a);
+    if (Math.hypot(nx, nz) > 11 || D.coverAt(p.x, p.z, nx, nz, 0.6)) continue;
+    q.x = nx;
+    q.z = nz;
+    d.yaw = Math.atan2(p.x - nx, p.z - nz);
+    return;
+  }
+}
+
 function make(C, side, demo) {
   const R = C[side], S = { i: 0, free: 0, bot: null, turn: 0, was: false, asked: false, coming: false };
   const sit = {
@@ -211,6 +226,7 @@ function make(C, side, demo) {
           p.debug.teleport(0, far / 2);
           p.yaw = Math.PI;
         }
+        if (side !== 'wyrm') inTheClear(T);
         if (throwNext(T, S, R)) {
           S.free = 0;
           S.turn++;

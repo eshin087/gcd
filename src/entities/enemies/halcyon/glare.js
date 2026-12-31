@@ -297,7 +297,8 @@ export class Glare {
     let ox = eye.x, oy = eye.y, oz = eye.z, ex, ey, ez, gx, gz, len, y1;
     if (B.kind === 'stare') {
       // the line from his eyes through the hero's spot (fixed), down to the floor or `len`; deflected aside by a parry
-      const ang = B.ang + B.deflect;
+      // (his eyes are where he is drawn, leaning from the camera: with the bearing from his feet it passed 1.2 m beside a hero at his side)
+      const ang = (Math.hypot(B.tx - ox, B.tz - oz) > 1.5 ? Math.atan2(B.tx - ox, B.tz - oz) : B.ang) + B.deflect;
       const dx = Math.sin(ang), dz = Math.cos(ang);
       const dist = Math.max(1, Math.hypot(B.tx - ox, B.tz - oz));
       const slope = (1.1 - oy) / dist; // to the hero's chest at his spot

@@ -565,6 +565,26 @@ async function scenarioGlare() {
     run(G, 4, step, () => ret > 0 && d.mode === 'react');
     assert(ret === 1 && hp0 - d.hp >= TUNING.glare.returned.damage - 1 && d.brain.react?.kind === 'blinded', `a perfect parry: it goes back into his eyes (dragon:returned, ${hp0 - d.hp} damage, he reels: ${d.brain.react?.kind})`);
   }
+  // from his drawn eyes (he leans away from the camera) it still goes through the hero, on whichever side of him he stands
+  {
+    const G = build(SEED, true);
+    const { game } = G;
+    const d = game.dragon, p = game.player, got = [];
+    duel(G, { dist: 6 });
+    for (const a of [Math.PI / 2, -Math.PI / 2, 0, Math.PI]) {
+      p.debug.god = true;
+      d.position.set(0, d.position.y, 0);
+      d.yaw = a;
+      p.debug.teleport(Math.sin(a) * 6, Math.cos(a) * 6);
+      if (game.world.destructibles.coverAt(0, 0, p.position.x, p.position.z, 1)) game.world.destructibles.coverAt = () => null; // (the line is what is asked here)
+      run(G, 0.3);
+      const h0 = G.hits.length;
+      d.debug.trigger('stare');
+      run(G, 4, null, () => d.mode === 'foot' && !d.glare.busy);
+      got.push(G.hits.slice(h0).filter((h) => h.attack === 'stare').length);
+    }
+    assert(d.lean.k > 0.3 && got.every((n) => n > 0), `The Stare meets a hero who stands still on every side of him (right, left, below, above him: ${got}; his lean ${d.lean.k.toFixed(2)})`);
+  }
   // White Glare: never before its cue, one hit, a roll clears it, cover stops it
   {
     const G = build(SEED, true);
